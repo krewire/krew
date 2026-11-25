@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/krewire/krewire/version"
+
+	"github.com/krewire/ui/kiw"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
@@ -86,6 +88,11 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			ContractCheck: func(ctx *QualificationContext) error {
 				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
 				manifestPath := filepath.Join(uiDir, "kiw.pkg.json")
+				if _, err := os.Stat(manifestPath); os.IsNotExist(err) {
+					if err := kiw.GeneratePackageManifest(uiDir); err != nil {
+						return fmt.Errorf("generate ui/kiw.pkg.json: %w", err)
+					}
+				}
 				data, err := os.ReadFile(manifestPath)
 				if err != nil {
 					return fmt.Errorf("missing ui/kiw.pkg.json: %w", err)
