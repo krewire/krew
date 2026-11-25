@@ -82,7 +82,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			VersionConstraint: "^0.2.0",
 			Status:            StatusSupported,
 			Owner:             "@krewire/team-runtime",
-			Description:       "Verify @krewire/ui kiw.pkg.json manifest, Pop-Brutalist CSS tokens, and component exports",
+			Description:       "Verify @krewire/ui kiw.pkg.json manifest, clean, modern CSS tokens, and component exports",
 			ContractCheck: func(ctx *QualificationContext) error {
 				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
 				manifestPath := filepath.Join(uiDir, "kiw.pkg.json")
