@@ -12,7 +12,6 @@ import (
 
 	"github.com/krewire/krewire/version"
 
-	"github.com/krewire/ui/kiw"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
@@ -84,32 +83,24 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			VersionConstraint: "^0.2.0",
 			Status:            StatusSupported,
 			Owner:             "@krewire/team-runtime",
-			Description:       "Verify @krewire/ui kiw.pkg.json manifest, clean, modern CSS tokens, and component exports",
+			Description:       "Verify @krewire/ui component catalog (components.json), clean, modern CSS tokens, and component exports",
 			ContractCheck: func(ctx *QualificationContext) error {
 				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
-				manifestPath := filepath.Join(uiDir, "kiw.pkg.json")
-				if _, err := os.Stat(manifestPath); os.IsNotExist(err) {
-					if err := kiw.GeneratePackageManifest(uiDir); err != nil {
-						return fmt.Errorf("generate ui/kiw.pkg.json: %w", err)
-					}
-				}
-				data, err := os.ReadFile(manifestPath)
+				// The official component catalog is sourced from components/components.json
+				// (the single source of truth); no separate package manifest is required.
+				componentsManifestPath := filepath.Join(uiDir, "components", "components.json")
+				data, err := os.ReadFile(componentsManifestPath)
 				if err != nil {
-					return fmt.Errorf("missing ui/kiw.pkg.json: %w", err)
+					return fmt.Errorf("missing ui/components/components.json: %w", err)
 				}
-				var pkg struct {
-					Name       string            `json:"name"`
-					Version    string            `json:"version"`
-					Components map[string]string `json:"components"`
+				var m struct {
+					Components []json.RawMessage `json:"components"`
 				}
-				if err := json.Unmarshal(data, &pkg); err != nil {
-					return fmt.Errorf("malformed kiw.pkg.json: %w", err)
+				if err := json.Unmarshal(data, &m); err != nil {
+					return fmt.Errorf("malformed components.json: %w", err)
 				}
-				if pkg.Name != "@krewire/ui" {
-					return fmt.Errorf("invalid package name %q, want @krewire/ui", pkg.Name)
-				}
-				if len(pkg.Components) == 0 {
-					return fmt.Errorf("ui manifest exposes 0 components")
+				if len(m.Components) == 0 {
+					return fmt.Errorf("ui catalog exposes 0 components")
 				}
 				cssPath := filepath.Join(uiDir, "styles", "krewire.css")
 				if _, err := os.Stat(cssPath); err != nil {
