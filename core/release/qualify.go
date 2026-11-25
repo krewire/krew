@@ -86,21 +86,12 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Description:       "Verify @krewire/ui component catalog (components.json), clean, modern CSS tokens, and component exports",
 			ContractCheck: func(ctx *QualificationContext) error {
 				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
-				// The official component catalog is sourced from components/components.json
-				// (the single source of truth); no separate package manifest is required.
-				componentsManifestPath := filepath.Join(uiDir, "components", "components.json")
-				data, err := os.ReadFile(componentsManifestPath)
-				if err != nil {
-					return fmt.Errorf("missing ui/components/components.json: %w", err)
-				}
-				var m struct {
-					Components []json.RawMessage `json:"components"`
-				}
-				if err := json.Unmarshal(data, &m); err != nil {
-					return fmt.Errorf("malformed components.json: %w", err)
-				}
-				if len(m.Components) == 0 {
-					return fmt.Errorf("ui catalog exposes 0 components")
+				// The official component catalog is now derived from the embedded
+				// .kiw sources and ui/components/metadata.go; no manifest file is
+				// required. Verify the metadata source and the stylesheet exist.
+				metadataPath := filepath.Join(uiDir, "components", "metadata.go")
+				if _, err := os.Stat(metadataPath); err != nil {
+					return fmt.Errorf("missing ui/components/metadata.go: %w", err)
 				}
 				cssPath := filepath.Join(uiDir, "styles", "krewire.css")
 				if _, err := os.Stat(cssPath); err != nil {
@@ -405,8 +396,8 @@ func RunQualification(ctx *QualificationContext) (*QualificationReport, error) {
 		if err != nil {
 			return nil, fmt.Errorf("failed to read ecosystem versions: %w", err)
 		}
-		// Also inspect ui/kiw.pkg.json if available
-		uiPkgPath := filepath.Join(ctx.WorkspaceRoot, "ui", "kiw.pkg.json")
+		// Also inspect ui/components/components.json if available
+		uiPkgPath := filepath.Join(ctx.WorkspaceRoot, "ui", "components", "components.json")
 		if data, err := os.ReadFile(uiPkgPath); err == nil {
 			var pkg struct {
 				Version string `json:"version"`

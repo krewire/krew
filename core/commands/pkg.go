@@ -229,7 +229,7 @@ func pkgAdd(root, source string) errs.ExitCode {
 			return fail(err)
 		}
 	} else if st.IsDir() {
-		// Directory containing kiw.pkg.json
+		// Directory containing components.json
 		manifestPath := filepath.Join(sourcePath, kiwdsl.PackageManifestFile)
 		m, err := kiwdsl.LoadPackageManifest(manifestPath)
 		if err != nil {
@@ -244,7 +244,7 @@ func pkgAdd(root, source string) errs.ExitCode {
 			return fail(err)
 		}
 	} else {
-		return fail(fmt.Errorf("unsupported package source %q; expected %s archive or directory with kiw.pkg.json", source, kiwdsl.PackageExtension))
+		return fail(fmt.Errorf("unsupported package source %q; expected %s archive or directory with components.json", source, kiwdsl.PackageExtension))
 	}
 
 	var compList []string

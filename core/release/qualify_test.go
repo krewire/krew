@@ -140,7 +140,7 @@ func TestRunQualification_ContractBreakageFails(t *testing.T) {
 		},
 	}
 
-	// Running in empty temp directory will fail krewire-ui because kiw.pkg.json is missing
+	// Running in empty temp directory will fail krewire-ui because components.json is missing
 	report, err := RunQualification(ctx)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
