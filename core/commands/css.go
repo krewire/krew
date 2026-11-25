@@ -1,0 +1,38 @@
+package commands
+
+import (
+	"log/slog"
+	"os"
+	"path/filepath"
+
+	"github.com/krewire/ui/styles"
+)
+
+// optimizeKrewireCSS scans root and outDir and generates an optimized, tree-shaken
+// assets/krewire.css containing only used utility and semantic classes.
+func optimizeKrewireCSS(root, outDir string) error {
+	compiler := styles.NewCompiler(styles.WithAllSemantic(true))
+	classesRoot, _ := styles.ScanDir(root)
+	classesOut, _ := styles.ScanDir(outDir)
+
+	seen := make(map[string]bool)
+	for _, c := range classesRoot {
+		seen[c] = true
+	}
+	for _, c := range classesOut {
+		seen[c] = true
+	}
+
+	merged := make([]string, 0, len(seen))
+	for c := range seen {
+		merged = append(merged, c)
+	}
+
+	css := compiler.GenerateCSS(merged)
+	target := filepath.Join(outDir, "assets", "krewire.css")
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	slog.Info("krewirecss: tree-shaken stylesheet generated", "target", target, "used_classes", len(merged))
+	return os.WriteFile(target, []byte(css), 0o644)
+}

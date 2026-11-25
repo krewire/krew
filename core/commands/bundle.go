@@ -114,6 +114,7 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
+	_ = optimizeKrewireCSS(root, outDir)
 
 	for _, c := range created {
 		fullPath := filepath.Join(outDir, filepath.FromSlash(c))
