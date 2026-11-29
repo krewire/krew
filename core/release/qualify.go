@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/krewire/krewire/version"
-
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
