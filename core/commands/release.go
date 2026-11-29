@@ -43,7 +43,7 @@ func RegisterRelease(fs *flag.FlagSet) {
 	fs.Var(&releaseModules, "module", "module to release; repeatable ("+releaseModuleNames()+"); use with --all for every module")
 	fs.BoolVar(&releaseAll, "all", false, "release every Krewire module (maintainer mode, run inside the workspace)")
 	fs.StringVar(&releaseBump, "bump", "patch", "version component to increment: patch|minor|major")
-	fs.StringVar(&releaseTrack, "track", "stable", "release track: lts, stable, rc, beta, alpha, nightly, experimental, dev")
+	fs.StringVar(&releaseTrack, "track", "stable", "release track: lts, stable, rc, beta, alpha, canary, nightly, experimental, dev")
 	fs.BoolVar(&releaseApply, "apply", false, "write the changes (default is a dry run)")
 	fs.BoolVar(&releaseNotes, "notes", false, "print release notes from git log since the last tag")
 	fs.BoolVar(&releaseQualify, "qualify", false, "run cross-repository release qualification checks against compatibility matrix")

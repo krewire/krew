@@ -49,6 +49,11 @@ func TestBumpTrack(t *testing.T) {
 		t.Errorf("BumpTrack Alpha = %s, want 2.0.0-alpha.1", got)
 	}
 
+	// Canary
+	if got := BumpTrack(v, BumpMinor, TrackCanary); got.String() != "1.1.0-canary.0" {
+		t.Errorf("BumpTrack Canary = %s, want 1.1.0-canary.0", got)
+	}
+
 	// Experimental
 	if got := BumpTrack(v, BumpMinor, TrackExperimental); got.String() != "1.1.0-exp" {
 		t.Errorf("BumpTrack Experimental = %s, want 1.1.0-exp", got)

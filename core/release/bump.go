@@ -28,6 +28,7 @@ const (
 	TrackRC           Track = "rc"
 	TrackBeta         Track = "beta"
 	TrackAlpha        Track = "alpha"
+	TrackCanary       Track = "canary"
 	TrackNightly      Track = "nightly"
 	TrackExperimental Track = "experimental"
 	TrackDev          Track = "dev"
@@ -46,6 +47,8 @@ func ParseTrack(s string) (Track, error) {
 		return TrackBeta, nil
 	case "alpha":
 		return TrackAlpha, nil
+	case "canary":
+		return TrackCanary, nil
 	case "nightly":
 		return TrackNightly, nil
 	case "experimental", "exp":
@@ -53,7 +56,7 @@ func ParseTrack(s string) (Track, error) {
 	case "development", "dev":
 		return TrackDev, nil
 	default:
-		return "", fmt.Errorf("invalid release track %q: want lts, stable, rc, beta, alpha, nightly, experimental, or dev", s)
+		return "", fmt.Errorf("invalid release track %q: want lts, stable, rc, beta, alpha, canary, nightly, experimental, or dev", s)
 	}
 }
 
@@ -99,6 +102,8 @@ func BumpTrack(v version.Version, b BumpType, t Track) version.Version {
 		next.PreRelease = "beta.1"
 	case TrackAlpha:
 		next.PreRelease = "alpha.1"
+	case TrackCanary:
+		next.PreRelease = "canary.0"
 	case TrackNightly:
 		next.PreRelease = fmt.Sprintf("nightly.%s", time.Now().UTC().Format("20060102"))
 	case TrackExperimental:

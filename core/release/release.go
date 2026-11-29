@@ -22,6 +22,7 @@ const (
 	ModuleCloud   ModuleName = "cloud"
 	ModuleAuth    ModuleName = "auth"
 	ModuleDash    ModuleName = "dash"
+	ModuleAgent   ModuleName = "agent"
 )
 
 func ident(name string) string {
@@ -36,6 +37,8 @@ func ident(name string) string {
 		return "ModuleAuth"
 	case ModuleDash:
 		return "ModuleDash"
+	case ModuleAgent:
+		return "ModuleAgent"
 	}
 	return ""
 }

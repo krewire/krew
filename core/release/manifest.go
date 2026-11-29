@@ -28,15 +28,17 @@ var Modules = []Manifest{
 	{Name: "auth", Dir: "auth", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "cloud", Dir: "cloud", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "dash", Dir: "dash", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "agent", Dir: "agent", VersionFile: "version/version.go", Tier: model.TierFree},
 }
 
 // dependents maps each module to the modules that require it.
 var dependents = map[string][]string{
-	"krewire": {"krew", "auth", "cloud", "dash"},
+	"krewire": {"krew", "auth", "cloud", "dash", "agent"},
 	"krew":    {},
 	"auth":    {"cloud", "dash"},
 	"cloud":   {},
 	"dash":    {},
+	"agent":   {},
 }
 
 // DefaultRequirements maps each module to the static default versions of ecosystem modules it requires.
@@ -55,6 +57,9 @@ var DefaultRequirements = map[string]map[string]version.Version{
 	"dash": {
 		"krewire": ver.MustParseVersion("0.2.0"),
 		"auth":    ver.MustParseVersion("0.2.0"),
+	},
+	"agent": {
+		"krewire": ver.MustParseVersion("0.2.0"),
 	},
 }
 
@@ -199,7 +204,7 @@ func CurrentTier(name string) (model.Tier, error) {
 		return model.TierFree, nil
 	case ModuleKrew:
 		return model.TierEnterprise, nil
-	case ModuleCloud, ModuleAuth, ModuleDash:
+	case ModuleCloud, ModuleAuth, ModuleDash, ModuleAgent:
 		return model.TierFree, nil
 	default:
 		return "", fmt.Errorf("unknown module %q", name)
