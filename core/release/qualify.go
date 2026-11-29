@@ -217,9 +217,15 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Description:       "Verify core performance benchmarks against canonical baseline without critical regression",
 			ContractCheck: func(ctx *QualificationContext) error {
 				krewireDir := filepath.Join(ctx.WorkspaceRoot, "krewire")
-				baselinePath := filepath.Join(krewireDir, "docs", "benchmarks", "baseline-v0.2.0.json")
+				baselinePath := filepath.Join(krewireDir, "benchmarks", "baseline-v0.2.0.json")
 				if _, err := os.Stat(baselinePath); err != nil {
-					return fmt.Errorf("missing baseline report: %w", err)
+					// Fallback for legacy locations
+					fallback := filepath.Join(krewireDir, "docs", "benchmarks", "baseline-v0.2.0.json")
+					if _, err2 := os.Stat(fallback); err2 == nil {
+						baselinePath = fallback
+					} else {
+						return fmt.Errorf("missing baseline report: %w", err)
+					}
 				}
 				krewDir := filepath.Join(ctx.WorkspaceRoot, "krew")
 				cmd := exec.Command("go", "test", "-short", "./core/bench/...")
