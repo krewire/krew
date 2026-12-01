@@ -8,5 +8,5 @@ import (
 
 func main() {
 	app := cli.BuildApp("krew")
-	os.Exit(int(app.Run(os.Args[1:])))
+	os.Exit(int(cli.RunWithPlugins(app, os.Args[1:])))
 }

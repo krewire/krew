@@ -26,7 +26,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("context", "inspect, validate, and lint authoritative project context for humans and AI agents", commands.RegisterContext, commands.RunContext).WithGroup("inspect").WithExample("krew context --lint")).
 		Command(tui.NewCommand("bench", "run performance benchmarks and evaluate baselines", commands.RegisterBench, commands.RunBench).WithGroup("inspect").WithExample("krew bench --json")).
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).
-		Command(tui.NewCommand("config", "validate krewire.yaml against its JSON Schema (line:col, did-you-mean), or print the schema", commands.RegisterConfig, commands.RunConfig).WithGroup("inspect").WithExample("krew config validate --strict")).
+		Command(tui.NewCommand("config", "inspect resolved zero-config settings inferred from go.mod, layout, and .env", commands.RegisterConfig, commands.RunConfig).WithGroup("inspect").WithExample("krew config --json")).
 		Command(tui.NewCommand("doctor", "diagnose developer environment, toolchain prerequisites, and workspace", commands.RegisterDoctor, commands.RunDoctor).WithGroup("inspect").WithExample("krew doctor")).
 		Command(tui.NewCommand("self-update", "update the krew toolchain to the latest stable release", commands.RegisterSelfUpdate, commands.RunSelfUpdate).WithGroup("inspect").WithExample("krew self-update --check")).
 		// Project commands
@@ -59,6 +59,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("db:seed", "alias for krew seed", commands.RegisterSeed, commands.RunSeed).WithGroup("project").WithHidden(true).WithExample("krew db:seed")).
 		Command(tui.NewCommand("ui", "browse, install, and diff kui components: list, info <name>, add <name|pack:x>, diff <name>", commands.RegisterUI, commands.RunUI).WithGroup("project").WithExample("krew ui list")).
 		Command(tui.NewCommand("pkg", "manage standalone .kiw component packages: init <name>, pack [dir], add <src>, list, export", commands.RegisterPkg, commands.RunPkg).WithGroup("project").WithCore().WithExample("krew pkg pack ./my-ui")).
+		Command(tui.NewCommand("plugin", "manage external krew-* plugins and search the community ecosystem registry", commands.RegisterPlugin, commands.RunPlugin).WithGroup("project").WithCore().WithExample("krew plugin search postgres")).
 		Command(tui.NewCommand("auth", "manage developer authentication: login, logout, status", commands.RegisterAuth, commands.RunAuth).WithGroup("project").WithCore().WithExample("krew auth login --token <token>"))
 
 	for name, hint := range commands.Hints {

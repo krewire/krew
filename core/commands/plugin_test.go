@@ -1,0 +1,90 @@
+package commands
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"github.com/krewire/krewire/errs"
+)
+
+func TestPluginList_FindsExecutableOnPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX executable bit test")
+	}
+
+	binDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(binDir, "krew-demo"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(binDir, "krew-notexec"), []byte("text"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	plugins := discoverInstalledPlugins(binDir)
+	if len(plugins) != 1 || plugins[0].Name != "demo" {
+		t.Fatalf("discoverInstalledPlugins = %+v, want [demo]", plugins)
+	}
+}
+
+func TestPluginSearch_FiltersLocalRegistry(t *testing.T) {
+	dir := t.TempDir()
+	regPath := filepath.Join(dir, "ecosystem.json")
+	regJSON := `{
+  "schema_version": 1,
+  "packages": [
+    {"name": "postgres", "kind": "adapter", "module": "github.com/krewire/hub/postgres", "description": "PostgreSQL driver", "tier": "official", "conformance": true},
+    {"name": "redis", "kind": "adapter", "module": "github.com/krewire/hub/redis", "description": "Redis cache", "tier": "official", "conformance": true}
+  ]
+}`
+	if err := os.WriteFile(regPath, []byte(regJSON), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	fs := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fs)
+	_ = fs.Parse([]string{"--registry", regPath, "search", "postgres"})
+
+	out, code := captureStdout(t, func() errs.ExitCode { return RunPlugin(fs) })
+	if code != errs.ExitCodeSuccess {
+		t.Fatalf("RunPlugin(search) = %d, want 0", code)
+	}
+	if !strings.Contains(out, "hub/postgres") || strings.Contains(out, "hub/redis") {
+		t.Errorf("unexpected search output:\n%s", out)
+	}
+}
+
+func TestPluginNew_ScaffoldsStarter(t *testing.T) {
+	dir := t.TempDir()
+	chdir(t, dir)
+
+	fs := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fs)
+	_ = fs.Parse([]string{"new", "metrics"})
+
+	if code := RunPlugin(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunPlugin(new) = %d, want 0", code)
+	}
+
+	for _, rel := range []string{"go.mod", "main.go", "main_test.go", "README.md", "LICENSE"} {
+		if _, err := os.Stat(filepath.Join(dir, "krew-metrics", rel)); err != nil {
+			t.Errorf("missing %s: %v", rel, err)
+		}
+	}
+}
+
+func TestPluginNew_RejectsInvalidName(t *testing.T) {
+	dir := t.TempDir()
+	chdir(t, dir)
+
+	fs := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fs)
+	_ = fs.Parse([]string{"new", "../escape"})
+
+	if code := RunPlugin(fs); code != errs.ExitCodeUsage {
+		t.Fatalf("RunPlugin(new ../escape) = %d, want ExitCodeUsage", code)
+	}
+}
