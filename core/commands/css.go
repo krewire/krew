@@ -5,13 +5,18 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/krewire/krew/core/config"
 	"github.com/krewire/ui/styles"
 )
 
 // optimizeKrewireCSS scans root and outDir and generates an optimized, tree-shaken
 // assets/krewire.css containing only used utility and semantic classes.
 func optimizeKrewireCSS(root, outDir string) error {
-	compiler := styles.NewCompiler(styles.WithAllSemantic(true))
+	prefix := styles.DefaultPrefix
+	if cfg, err := config.Load(root); err == nil && cfg != nil && cfg.Styles.Prefix != "" {
+		prefix = cfg.Styles.Prefix
+	}
+	compiler := styles.NewCompiler(styles.WithAllSemantic(true), styles.WithPrefix(prefix))
 	classesRoot, _ := styles.ScanDir(root)
 	classesOut, _ := styles.ScanDir(outDir)
 

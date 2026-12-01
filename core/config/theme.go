@@ -2,6 +2,12 @@ package config
 
 import "github.com/krewire/ui/core"
 
+// StylesConfig configures KrewireCSS generation and scoped class prefixing.
+type StylesConfig struct {
+	// Prefix is the scoped CSS utility class prefix (default: "kui-").
+	Prefix string `yaml:"prefix"`
+}
+
 // Theme configures the theme switcher and per-mode palette overrides.
 type Theme struct {
 	// Default is the initial mode: auto, light, or dark.

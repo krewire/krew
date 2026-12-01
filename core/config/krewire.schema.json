@@ -402,6 +402,17 @@
       "type": "string",
       "description": "Footer text."
     },
+    "styles": {
+      "type": "object",
+      "description": "KrewireCSS generation and scoped class prefix configuration.",
+      "additionalProperties": false,
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "description": "Scoped CSS utility class prefix (default: \"kui-\")."
+        }
+      }
+    },
     "theme": {
       "type": "object",
       "description": "Light/dark theme switcher and palette overrides.",

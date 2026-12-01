@@ -74,6 +74,8 @@ type Config struct {
 	Footer string `yaml:"footer"`
 	// Theme configures the light/dark theme switcher.
 	Theme *Theme `yaml:"theme"`
+	// Styles configures KrewireCSS options such as scoped class prefixing.
+	Styles StylesConfig `yaml:"styles"`
 	// Book holds book-specific settings for the content/ shape.
 	Book BookConfig `yaml:"book"`
 	// SSG holds the declarative SSG config. When non-nil, krew build uses
