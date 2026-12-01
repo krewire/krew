@@ -71,17 +71,6 @@ func RunVet(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeFailure
 	}
 
-	if ok, issues, err := validateProjectConfig(dir); ok {
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "  ✗ [CONFIG] %v\n", err)
-			return errs.ExitCodeFailure
-		}
-		printConfigIssues(os.Stderr, "krewire.yaml", issues)
-		if kiwconfig.HasErrors(issues) {
-			return errs.ExitCodeFailure
-		}
-	}
-
 	if issues := lintKiwFiles(dir); len(issues) > 0 {
 		fmt.Fprintln(os.Stderr, "\n── .kiw Templates ──────────────────────────────────────────")
 		for _, iss := range issues {
@@ -145,7 +134,7 @@ func runGovulncheck(dir string) error {
 
 func auditSecurityPosture(dir string) []string {
 	var issues []string
-	cfgPath := filepath.Join(dir, "krewire.yaml")
+	cfgPath := filepath.Join(dir, ".env.example")
 	if data, err := os.ReadFile(cfgPath); err == nil {
 		content := string(data)
 		lines := strings.Split(content, "\n")
@@ -155,12 +144,12 @@ func auditSecurityPosture(dir string) []string {
 			if strings.HasPrefix(trimmed, "#") {
 				continue
 			}
-			if (strings.Contains(lower, "password:") || strings.Contains(lower, "api_key:") ||
-				strings.Contains(lower, "secret:") || strings.Contains(lower, "token:")) &&
+			if (strings.Contains(lower, "password=") || strings.Contains(lower, "api_key=") ||
+				strings.Contains(lower, "secret=") || strings.Contains(lower, "token=")) &&
 				!strings.Contains(trimmed, "${env:") && !strings.Contains(trimmed, "${") {
-				parts := strings.SplitN(trimmed, ":", 2)
+				parts := strings.SplitN(trimmed, "=", 2)
 				if len(parts) == 2 && strings.TrimSpace(parts[1]) != "" && strings.TrimSpace(parts[1]) != `""` {
-					issues = append(issues, fmt.Sprintf("krewire.yaml:%d plaintext secret detected in %q — use ${env:VAR_NAME}", i+1, trimmed))
+					issues = append(issues, fmt.Sprintf(".env.example:%d plaintext secret detected in %q — use ${env:VAR_NAME}", i+1, trimmed))
 				}
 			}
 		}
@@ -173,7 +162,7 @@ var envRefRegex = regexp.MustCompile(`\$\{(?:env:)?([a-zA-Z_][a-zA-Z0-9_]*)(?::-
 
 func auditEnvReferences(dir string) []string {
 	var issues []string
-	cfgPath := filepath.Join(dir, "krewire.yaml")
+	cfgPath := filepath.Join(dir, ".env.example")
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
 		return nil
@@ -210,7 +199,7 @@ func auditEnvReferences(dir string) []string {
 				_, inDotenv := envMap[varName]
 				_, inSys := os.LookupEnv(varName)
 				if !inDotenv && !inSys {
-					issues = append(issues, fmt.Sprintf("krewire.yaml:%d variable %q has no default value and is not defined in %s", lineIdx+1, varName, envFile))
+					issues = append(issues, fmt.Sprintf(".env.example:%d variable %q has no default value and is not defined in %s", lineIdx+1, varName, envFile))
 				}
 			}
 		}

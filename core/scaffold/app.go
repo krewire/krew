@@ -33,7 +33,6 @@ func equipApp(opts EquipOptions) ([]string, error) {
 
 	files := []file{
 		{goModFile, goModTemplate(opts.Module, version, localPath)},
-		{krewireYaml, krewireYamlTemplate(opts.Name)},
 		{mainGo, cmdMainTemplate(opts.Module)},
 		{"internal/app/app.go", internalAppTemplate(opts.Module)},
 		{"internal/config/config.go", internalConfigTemplate()},

@@ -17,8 +17,8 @@ func TestRunBundle_DirectAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Create minimal krewire.yaml
-	if err := os.WriteFile(filepath.Join(tmp, "krewire.yaml"), []byte("project:\n  name: test\n"), 0o644); err != nil {
+	// Create minimal go.mod
+	if err := os.WriteFile(filepath.Join(tmp, "go.mod"), []byte("module test\n\ngo 1.26\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

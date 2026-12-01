@@ -85,7 +85,7 @@ func (p *configProvider) Boot(c *rvapp.Container) error { return nil }
 
 func internalConfigTemplate() string {
 	return "// Package config defines the typed application configuration\n" +
-		"// krewire.yaml: metadata and project-level config (metadata only)\n" +
+		"// using zero-config defaults and environment overrides.\n" +
 		"package config\n\n" +
 		"import (\n" +
 		"\t\"fmt\"\n" +
@@ -93,22 +93,22 @@ func internalConfigTemplate() string {
 		"\trconfig \"github.com/krewire/krewire/config\"\n" +
 		"\tvalidation \"github.com/krewire/krewire/validation\"\n" +
 		")\n\n" +
-		"// Metadata mirrors krewire.yaml.\n" +
+		"// Metadata holds zero-config application metadata.\n" +
 		"type Metadata struct {\n" +
 		"\tProject Project `yaml:\"project\"`\n" +
 		"\tDev     Dev     `yaml:\"dev\"`\n" +
 		"}\n\n" +
-		"// Project holds the project section of krewire.yaml.\n" +
+		"// Project holds the project metadata section.\n" +
 		"type Project struct {\n" +
 		"\tName    string `yaml:\"name\" validate:\"required\"`\n" +
 		"\tKind    string `yaml:\"kind\" validate:\"required\"`\n" +
 		"\tVersion string `yaml:\"version\"`\n" +
 		"}\n\n" +
-		"// Dev holds the dev section of krewire.yaml.\n" +
+		"// Dev holds the dev server configuration section.\n" +
 		"type Dev struct {\n" +
 		"\tPort int `yaml:\"port\"`\n" +
 		"}\n\n" +
-		"// Addr returns the listen address derived from env or krewire.yaml dev.port.\n" +
+		"// Addr returns the listen address derived from env or dev.port.\n" +
 		"func (m *Metadata) Addr() string {\n" +
 		"\tif addr := os.Getenv(\"APP_ADDR\"); addr != \"\" {\n" +
 		"\t\treturn addr\n" +
@@ -125,12 +125,12 @@ func internalConfigTemplate() string {
 		"\t}\n" +
 		"\treturn fallback\n" +
 		"}\n\n" +
-		"// LoadMetadata reads krewire.yaml from path, overlays the environment, and returns a\n" +
-		"// validated Metadata.\n" +
-		"func LoadMetadata(path string) (*Metadata, error) {\n" +
-		"\tconfig := &Metadata{}\n" +
-		"\tif err := rconfig.Load(path, config); err != nil {\n" +
-		"\t\treturn nil, err\n" +
+		"// LoadMetadata returns zero-config metadata overlaid with environment variables and\n" +
+		"// validated.\n" +
+		"func LoadMetadata() (*Metadata, error) {\n" +
+		"\tconfig := &Metadata{\n" +
+		"\t\tProject: Project{Name: \"app\", Kind: \"app\", Version: \"0.1.0\"},\n" +
+		"\t\tDev:     Dev{Port: 8080},\n" +
 		"\t}\n" +
 		"\tif err := rconfig.Override(config, os.LookupEnv); err != nil {\n" +
 		"\t\treturn nil, err\n" +

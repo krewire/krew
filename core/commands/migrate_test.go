@@ -50,6 +50,10 @@ func fillMigration(t *testing.T, dir, suffix, up, down string) {
 // creates migrations with `krew migrate create`, and drives up, status, down,
 // and redo against the SQLite file named in krewire.yaml.
 func TestMigrate_EndToEndInNewApp(t *testing.T) {
+	t.Setenv("APP_DATABASE_DSN", "")
+	_ = os.Unsetenv("APP_DATABASE_DSN")
+	t.Setenv("APP_DATABASE_DRIVER", "")
+	_ = os.Unsetenv("APP_DATABASE_DRIVER")
 	dir := t.TempDir()
 	chdir(t, dir)
 	fsNew := flag.NewFlagSet("new", flag.ContinueOnError)
@@ -65,11 +69,7 @@ func TestMigrate_EndToEndInNewApp(t *testing.T) {
 		t.Fatalf("up without a configured database = %v, want usage", code)
 	}
 
-	yaml, err := os.ReadFile(filepath.Join(project, "krewire.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeFile(t, filepath.Join(project, "krewire.yaml"), string(yaml)+"\ndatabase:\n  driver: sqlite\n  dsn: data/shop.db\n")
+	writeFile(t, filepath.Join(project, ".env"), "APP_DATABASE_DRIVER=sqlite\nAPP_DATABASE_DSN=data/shop.db\n")
 	if err := os.MkdirAll(filepath.Join(project, "data"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -153,6 +153,10 @@ func findLocalMonorepo() string {
 
 func TestMigrate_GoMigrations_EndToEnd(t *testing.T) {
 	monorepo := findLocalMonorepo()
+	t.Setenv("APP_DATABASE_DSN", "")
+	_ = os.Unsetenv("APP_DATABASE_DSN")
+	t.Setenv("APP_DATABASE_DRIVER", "")
+	_ = os.Unsetenv("APP_DATABASE_DRIVER")
 	dir := t.TempDir()
 	chdir(t, dir)
 	fsNew := flag.NewFlagSet("new", flag.ContinueOnError)
@@ -183,11 +187,7 @@ func TestMigrate_GoMigrations_EndToEnd(t *testing.T) {
 		}
 	}
 
-	yaml, err := os.ReadFile(filepath.Join(project, "krewire.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeFile(t, filepath.Join(project, "krewire.yaml"), string(yaml)+"\ndatabase:\n  driver: sqlite\n  dsn: data/blog.db\n")
+	writeFile(t, filepath.Join(project, ".env"), "APP_DATABASE_DRIVER=sqlite\nAPP_DATABASE_DSN=data/blog.db\n")
 	if err := os.MkdirAll(filepath.Join(project, "data"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -253,23 +253,23 @@ func TestMigrate_GoMigrations_EndToEnd(t *testing.T) {
 func TestMigrate_ConfigPrecedenceAndErrors(t *testing.T) {
 	dir := t.TempDir()
 	chdir(t, dir)
-	writeFile(t, filepath.Join(dir, "krewire.yaml"), "project:\n  name: x\ndatabase:\n  dsn: yaml.db\n  migrations: db/migrations\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module x\n\ngo 1.26\n")
 	writeFile(t, filepath.Join(dir, ".env"), "APP_DATABASE_DSN=env.db\n")
 	t.Setenv("APP_DATABASE_DSN", "")
 	_ = os.Unsetenv("APP_DATABASE_DSN")
 
-	if out, code := runMigrate(t, "create", "init.sql"); code != errs.ExitCodeSuccess || !strings.Contains(out, "db/migrations/") {
-		t.Fatalf("create must honor database.migrations: %v %q", code, out)
+	if out, code := runMigrate(t, "--dir", "db/migrations", "create", "init.sql"); code != errs.ExitCodeSuccess || !strings.Contains(out, "db/migrations/") {
+		t.Fatalf("create must honor --dir: %v %q", code, out)
 	}
 	fillMigration(t, filepath.Join(dir, "db", "migrations"), "init", "CREATE TABLE t (id INTEGER);", "DROP TABLE t;")
 
-	if _, code := runMigrate(t, "up"); code != errs.ExitCodeSuccess {
+	if _, code := runMigrate(t, "--dir", "db/migrations", "up"); code != errs.ExitCodeSuccess {
 		t.Fatalf("up = %v", code)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "env.db")); err != nil {
-		t.Fatalf(".env APP_DATABASE_DSN must win over krewire.yaml: %v", err)
+		t.Fatalf(".env APP_DATABASE_DSN must be used: %v", err)
 	}
-	if _, code := runMigrate(t, "--dsn", "flag.db", "up"); code != errs.ExitCodeSuccess {
+	if _, code := runMigrate(t, "--dir", "db/migrations", "--dsn", "flag.db", "up"); code != errs.ExitCodeSuccess {
 		t.Fatalf("up --dsn = %v", code)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "flag.db")); err != nil {
@@ -304,7 +304,8 @@ func TestRoundDuration(t *testing.T) {
 func TestMigrate_LegacyDirFallback(t *testing.T) {
 	dir := t.TempDir()
 	chdir(t, dir)
-	writeFile(t, filepath.Join(dir, "krewire.yaml"), "project:\n  name: legacy\ndatabase:\n  driver: sqlite\n  dsn: legacy.db\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module legacy\n\ngo 1.26\n")
+	writeFile(t, filepath.Join(dir, ".env"), "APP_DATABASE_DRIVER=sqlite\nAPP_DATABASE_DSN=legacy.db\n")
 	legacyDir := filepath.Join(dir, "migrations")
 	if err := os.MkdirAll(legacyDir, 0o755); err != nil {
 		t.Fatal(err)

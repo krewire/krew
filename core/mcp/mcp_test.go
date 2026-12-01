@@ -21,16 +21,8 @@ func setupTestServer(t *testing.T) (*Server, string) {
 	t.Helper()
 	tmpDir := t.TempDir()
 
-	// Write dummy krewire.yaml
-	yamlContent := `title: "TestApp"
-project:
-  name: "testapp"
-`
-	if err := os.WriteFile(filepath.Join(tmpDir, "krewire.yaml"), []byte(yamlContent), 0o644); err != nil {
-		t.Fatalf("failed to write krewire.yaml: %v", err)
-	}
-
-	// Create a dummy page
+	// Create go.mod and a dummy page (zero-config)
+	_ = os.WriteFile(filepath.Join(tmpDir, "go.mod"), []byte("module example.com/testapp\ngo 1.27.1\n"), 0o644)
 	pagesDir := filepath.Join(tmpDir, "pages")
 	_ = os.MkdirAll(pagesDir, 0o755)
 	_ = os.WriteFile(filepath.Join(pagesDir, "index.kiw"), []byte("<h1>Home</h1>"), 0o644)
@@ -95,7 +87,7 @@ func TestResources(t *testing.T) {
 	}
 	m := res.Result.(map[string]any)
 	contents := m["contents"].([]map[string]any)
-	if len(contents) == 0 || !strings.Contains(contents[0]["text"].(string), "TestApp") {
+	if len(contents) == 0 || !strings.Contains(contents[0]["text"].(string), "testapp") {
 		t.Errorf("resources/read unexpected content: %v", contents)
 	}
 

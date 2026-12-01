@@ -52,7 +52,7 @@ func TestRunNew_DefaultAndExplicitApp(t *testing.T) {
 			}
 
 			projectDir := filepath.Join(dir, tc.projectName)
-			for _, file := range []string{"krewire.yaml", "go.mod", "main.go"} {
+			for _, file := range []string{"go.mod", "main.go"} {
 				if _, err := os.Stat(filepath.Join(projectDir, file)); err != nil {
 					t.Errorf("expected %s to exist: %v", file, err)
 				}
@@ -71,8 +71,8 @@ func TestRunNew_SiteAndBook(t *testing.T) {
 	}{
 		{"site default title", "site", "", "my-site", "pages/index.kiw"},
 		{"site custom title", "site", "My Beautiful Site", "My Beautiful Site", "pages/index.kiw"},
-		{"book default title", "book", "", "my-book", "krewire.yaml"},
-		{"book custom title", "book", "My Great Book", "My Great Book", "krewire.yaml"},
+		{"book default title", "book", "", "Introduction", "content/docs/01-introduction.md"},
+		{"book custom title", "book", "My Great Book", "Introduction", "content/docs/01-introduction.md"},
 	} {
 		t.Run(tc.variant, func(t *testing.T) {
 			dir := t.TempDir()
@@ -132,8 +132,8 @@ func TestRunNew_CLIAndGateway(t *testing.T) {
 			}
 
 			projectDir := filepath.Join(dir, projectName)
-			if _, err := os.Stat(filepath.Join(projectDir, "krewire.yaml")); err != nil {
-				t.Fatalf("krewire.yaml missing: %v", err)
+			if _, err := os.Stat(filepath.Join(projectDir, "go.mod")); err != nil {
+				t.Fatalf("go.mod missing: %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(projectDir, "main.go")); err != nil {
 				t.Fatalf("main.go missing: %v", err)
@@ -213,8 +213,8 @@ func TestRunNew_AbsolutePath(t *testing.T) {
 		t.Fatalf("RunNew with absolute path failed: %v", code)
 	}
 
-	if _, err := os.Stat(filepath.Join(absPath, "krewire.yaml")); err != nil {
-		t.Fatalf("krewire.yaml missing at absolute path: %v", err)
+	if _, err := os.Stat(filepath.Join(absPath, "go.mod")); err != nil {
+		t.Fatalf("go.mod missing at absolute path: %v", err)
 	}
 }
 
@@ -231,13 +231,13 @@ func TestRunNew_DotName(t *testing.T) {
 		t.Fatalf("RunNew with '.' failed: %v", code)
 	}
 
-	yamlFile := filepath.Join(dir, "krewire.yaml")
-	data, err := os.ReadFile(yamlFile)
+	modFile := filepath.Join(dir, "go.mod")
+	data, err := os.ReadFile(modFile)
 	if err != nil {
-		t.Fatalf("krewire.yaml missing: %v", err)
+		t.Fatalf("go.mod missing: %v", err)
 	}
-	if !stringContains(string(data), "project:") {
-		t.Errorf("expected project block in yaml, got %s", string(data))
+	if !stringContains(string(data), "module ") {
+		t.Errorf("expected module directive in go.mod, got %s", string(data))
 	}
 }
 
@@ -307,13 +307,13 @@ func TestRunNew_WorkerServiceInfra(t *testing.T) {
 			}
 
 			projectDir := filepath.Join(dir, projectName)
-			yamlFile := filepath.Join(projectDir, "krewire.yaml")
-			data, err := os.ReadFile(yamlFile)
+			modFile := filepath.Join(projectDir, "go.mod")
+			data, err := os.ReadFile(modFile)
 			if err != nil {
-				t.Fatalf("krewire.yaml not created: %v", err)
+				t.Fatalf("go.mod not created: %v", err)
 			}
-			if !stringContains(string(data), "name: ") {
-				t.Errorf("krewire.yaml missing project name, got: %s", string(data))
+			if !stringContains(string(data), "module ") {
+				t.Errorf("go.mod missing module directive, got: %s", string(data))
 			}
 		})
 	}
@@ -342,13 +342,18 @@ func TestRunInit_WorkerServiceInfra(t *testing.T) {
 				t.Fatalf("RunInit with --%s failed: %v", tc.flagName, code)
 			}
 
-			yamlFile := filepath.Join(dir, "krewire.yaml")
-			data, err := os.ReadFile(yamlFile)
-			if err != nil {
-				t.Fatalf("krewire.yaml not created: %v", err)
+			checkPath := filepath.Join(dir, "go.mod")
+			checkWant := "module "
+			if tc.kind == "infra" {
+				checkPath = filepath.Join(dir, "infra", "blueprint.go")
+				checkWant = "DesiredResources"
 			}
-			if !stringContains(string(data), "name: ") {
-				t.Errorf("krewire.yaml missing project name, got: %s", string(data))
+			data, err := os.ReadFile(checkPath)
+			if err != nil {
+				t.Fatalf("%s not created: %v", checkPath, err)
+			}
+			if !stringContains(string(data), checkWant) {
+				t.Errorf("%s missing %q, got: %s", checkPath, checkWant, string(data))
 			}
 		})
 	}

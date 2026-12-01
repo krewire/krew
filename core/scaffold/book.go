@@ -14,7 +14,6 @@ func equipBook(opts EquipOptions) ([]string, error) {
 		return nil, fmt.Errorf("equip book: project name is required")
 	}
 	files := []file{
-		{krewireYaml, bookKrewireYamlTemplate(opts.Name, opts.Title)},
 		{"content/docs/01-introduction.md", introSample},
 		{"content/docs/02-getting-started.md", gettingStartedSample},
 	}

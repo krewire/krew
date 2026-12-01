@@ -25,7 +25,6 @@ func equipService(opts EquipOptions) ([]string, error) {
 
 	files := []file{
 		{goModFile, goModTemplate(opts.Module, version, localPath)},
-		{krewireYaml, serviceKrewireYamlTemplate(opts.Name)},
 		{mainGo, serviceMainTemplate(opts.Module, opts.Name)},
 		{"internal/handler/handler.go", serviceHandlerTemplate()},
 		{"README.md", serviceReadmeTemplate(opts.Name)},

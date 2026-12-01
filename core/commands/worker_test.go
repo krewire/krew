@@ -11,8 +11,8 @@ import (
 
 func TestWorkerCommand_DLQListEmpty(t *testing.T) {
 	dir := t.TempDir()
-	yaml := "project:\n  name: myworker\n"
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(yaml), 0644); err != nil {
+	gomod := "module myworker\n\ngo 1.26\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -33,8 +33,8 @@ func TestWorkerCommand_DLQListEmpty(t *testing.T) {
 
 func TestWorkerCommand_AppWithWorkerConfigAllowed(t *testing.T) {
 	dir := t.TempDir()
-	yaml := "project:\n  name: myapp\nworker:\n  concurrency: 2\n"
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(yaml), 0644); err != nil {
+	gomod := "module myapp\n\ngo 1.26\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -54,8 +54,8 @@ func TestWorkerCommand_AppWithWorkerConfigAllowed(t *testing.T) {
 
 func TestWorkerCommand_DLQClear(t *testing.T) {
 	dir := t.TempDir()
-	yaml := "project:\n  name: myworker\n"
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(yaml), 0644); err != nil {
+	gomod := "module myworker\n\ngo 1.26\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -76,8 +76,8 @@ func TestWorkerCommand_DLQClear(t *testing.T) {
 
 func TestWorkerCommand_DLQUnknownSubcommand(t *testing.T) {
 	dir := t.TempDir()
-	yaml := "project:\n  name: myworker\n"
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(yaml), 0644); err != nil {
+	gomod := "module myworker\n\ngo 1.26\n"
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0644); err != nil {
 		t.Fatal(err)
 	}
 

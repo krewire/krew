@@ -178,17 +178,8 @@ Technical documentation benchmark testing rendering speed and allocations.
 func TestLifecycle_UsabilityComparison(t *testing.T) {
 	tempDir := t.TempDir()
 
-	// 1. Simulate unified krew lifecycle: initialize, configure, context check
-	krewireYaml := `project:
-  name: usability-app
-  version: "0.1.0"
-server:
-  port: 8080
-`
-	if err := os.WriteFile(filepath.Join(tempDir, "krewire.yaml"), []byte(krewireYaml), 0644); err != nil {
-		t.Fatalf("failed to write krewire.yaml: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module example.com/usability\ngo 1.27.1\n"), 0644); err != nil {
+	// 1. Simulate zero-config krew lifecycle from go.mod
+	if err := os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module example.com/usability-app\ngo 1.27.1\n"), 0644); err != nil {
 		t.Fatalf("failed to write go.mod: %v", err)
 	}
 
@@ -225,19 +216,8 @@ func TestHybridCoexistence_UsabilityComparison(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 2. Co-locate Krewire backend service
-	krewireYAML := `project:
-  name: api-backend
-server:
-  port: 8080
-scripts:
-  build:fe: "npm run build"
-  build:all: "npm run build && krew build"
-`
-	if err := os.WriteFile(filepath.Join(tempDir, "krewire.yaml"), []byte(krewireYAML), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module example.com/api\ngo 1.22\n"), 0644); err != nil {
+	// 2. Co-locate Krewire backend service (zero-config)
+	if err := os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte("module example.com/api-backend\ngo 1.27.1\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -247,16 +227,13 @@ scripts:
 		t.Fatalf("security violation: package.json was mutated or overwritten by Krewire configuration")
 	}
 
-	// 4. Verify declarative execution coordination
+	// 4. Verify zero-config project detection
 	cfg, err := config.Load(tempDir)
 	if err != nil {
-		t.Fatalf("failed to load krewire.yaml: %v", err)
+		t.Fatalf("failed to load zero-config: %v", err)
 	}
-	if cfg.Scripts["build:fe"] != "npm run build" {
-		t.Errorf("expected script 'build:fe' intact, got %q", cfg.Scripts["build:fe"])
-	}
-	if cfg.Scripts["build:all"] != "npm run build && krew build" {
-		t.Errorf("expected script 'build:all' intact, got %q", cfg.Scripts["build:all"])
+	if cfg.Name != "api-backend" {
+		t.Errorf("expected inferred Name 'api-backend', got %q", cfg.Name)
 	}
 
 	// 5. Usability Comparison Metrics

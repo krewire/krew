@@ -41,16 +41,6 @@ func pinnedVersion(v string) string {
 	return "v" + v
 }
 
-func krewireYamlTemplate(name string) string {
-	return fmt.Sprintf(`project:
-  name: %s
-  version: 0.1.0
-
-dev:
-  port: 8080
-`, name)
-}
-
 func dotenvExampleTemplate(name string) string {
 	return fmt.Sprintf(`# %s environment configuration (KWN-Q7X4M KWL-CFGV-005)
 APP_NAME=%s
@@ -76,7 +66,7 @@ import (
 var Signature = "build with krewire"
 
 func main() {
-	meta, err := config.LoadMetadata("krewire.yaml")
+	meta, err := config.LoadMetadata()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -9,79 +9,15 @@ import (
 	"testing"
 )
 
-func TestInitExistingProjectPromptRefusal(t *testing.T) {
-	dir := t.TempDir()
-	yamlPath := filepath.Join(dir, "krewire.yaml")
-	if err := os.WriteFile(yamlPath, []byte("custom: true\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// User declines reset
-	_, err := Init(InitOptions{
-		Dir:          dir,
-		Name:         "demo",
-		Force:        false,
-		ConfirmReset: func() bool { return false },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	assertFileContains(t, yamlPath, "custom: true")
-}
-
-func TestInitExistingProjectResetWithConfirmation(t *testing.T) {
-	dir := t.TempDir()
-	yamlPath := filepath.Join(dir, "krewire.yaml")
-	if err := os.WriteFile(yamlPath, []byte("custom: true\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// User accepts reset
-	_, err := Init(InitOptions{
-		Dir:          dir,
-		Name:         "demo",
-		Force:        false,
-		ConfirmReset: func() bool { return true },
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	assertFileContains(t, yamlPath, "name: demo")
-	assertFileNotContains(t, yamlPath, "custom: true")
-}
-
-func TestInitExistingProjectResetWithForce(t *testing.T) {
-	dir := t.TempDir()
-	yamlPath := filepath.Join(dir, "krewire.yaml")
-	if err := os.WriteFile(yamlPath, []byte("custom: true\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Force reset
-	_, err := Init(InitOptions{
-		Dir:   dir,
-		Name:  "demo",
-		Force: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	assertFileContains(t, yamlPath, "name: demo")
-	assertFileNotContains(t, yamlPath, "custom: true")
-}
-
 func TestNewCreatesBootstrap(t *testing.T) {
 	parent := t.TempDir()
 	created, err := New(Options{Name: "demo", Dir: parent})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Bootstrap creates 5 entries: .git, .gitignore, krewire.yaml, go.mod, main.go.
-	if len(created) < 4 {
-		t.Fatalf("created %d files, want at least 4: %v", len(created), created)
+	// Bootstrap creates 4 entries: .git, .gitignore, go.mod, main.go.
+	if len(created) < 3 {
+		t.Fatalf("created %d files, want at least 3: %v", len(created), created)
 	}
 
 	assertFileContains(t, filepath.Join(parent, "demo", "go.mod"), "module demo")
@@ -92,7 +28,6 @@ func TestNewCreatesBootstrap(t *testing.T) {
 		t.Errorf("GoVersion = %q is older than the krew module baseline %q", GoVersion, requiredGoBaseline(t))
 	}
 	assertFileNotContains(t, filepath.Join(parent, "demo", "go.mod"), "github.com/krewire/krewire/kern")
-	assertFileContains(t, filepath.Join(parent, "demo", "krewire.yaml"), "name: demo")
 	assertFileContains(t, filepath.Join(parent, "demo", "main.go"), "package main")
 	assertFileNotContains(t, filepath.Join(parent, "demo", "main.go"), "github.com/krewire/krewire/kern")
 	assertFileContains(t, filepath.Join(parent, "demo", ".gitignore"), "/demo")
@@ -104,10 +39,9 @@ func TestNewNestedPathResolution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(created) < 4 {
-		t.Fatalf("created %d files, want at least 4", len(created))
+	if len(created) < 3 {
+		t.Fatalf("created %d files, want at least 3", len(created))
 	}
-	assertFileContains(t, filepath.Join(parent, "services", "auth", "krewire.yaml"), "name: auth")
 	assertFileContains(t, filepath.Join(parent, "services", "auth", "go.mod"), "module auth")
 	if _, err := os.Stat(filepath.Join(parent, "services", "auth", ".git")); err != nil {
 		t.Errorf("expected .git in nested target: %v", err)
@@ -121,10 +55,9 @@ func TestInitNestedPathResolution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(created) < 2 {
-		t.Fatalf("created %d files, want at least 2", len(created))
+	if len(created) < 1 {
+		t.Fatalf("created %d files, want at least 1", len(created))
 	}
-	assertFileContains(t, filepath.Join(target, "krewire.yaml"), "name: site")
 	assertFileContains(t, filepath.Join(target, ".gitignore"), "/site")
 }
 
@@ -263,8 +196,8 @@ func TestEquipCLI(t *testing.T) {
 			t.Errorf("created files missing %s: %v", path, created)
 		}
 	}
-	if len(created) != 7 {
-		t.Fatalf("equip cli created %d files, want 7: %v", len(created), created)
+	if len(created) != 6 {
+		t.Fatalf("equip cli created %d files, want 6: %v", len(created), created)
 	}
 }
 
@@ -295,8 +228,8 @@ func TestEquipStatic(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "main.go")); !os.IsNotExist(err) {
 		t.Error("bootstrap main.go should be removed for a static project")
 	}
-	if len(created) != 6 {
-		t.Fatalf("equip static created %d files, want 6: %v", len(created), created)
+	if len(created) != 5 {
+		t.Fatalf("equip static created %d files, want 5: %v", len(created), created)
 	}
 }
 
@@ -306,7 +239,6 @@ func TestEquipBook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertFileContains(t, filepath.Join(dir, "krewire.yaml"), "title: My Book")
 	assertFileContains(t, filepath.Join(dir, "content/docs/01-introduction.md"), "# Introduction")
 	if _, err := os.Stat(filepath.Join(dir, "main.go")); !os.IsNotExist(err) {
 		t.Error("bootstrap main.go should be removed for a book project")
@@ -504,7 +436,6 @@ func TestNew_SideBySideInNodeJSProject(t *testing.T) {
 
 	// 4. Verify Krewire files created inside api/ subdirectory
 	assertFileContains(t, filepath.Join(nodeDir, "api", "go.mod"), "module my-node-app/api")
-	assertFileContains(t, filepath.Join(nodeDir, "api", "krewire.yaml"), "name: api")
 	assertFileContains(t, filepath.Join(nodeDir, "api", ".gitignore"), ".krewire")
 }
 
@@ -543,16 +474,14 @@ func TestNew_SideBySideInLaravelProject(t *testing.T) {
 
 	// 4. Verify Krewire files created inside worker/ subdirectory
 	assertFileContains(t, filepath.Join(laraDir, "worker", "go.mod"), "module laravel-app/worker")
-	assertFileContains(t, filepath.Join(laraDir, "worker", "krewire.yaml"), "name: worker")
 	assertFileContains(t, filepath.Join(laraDir, "worker", ".gitignore"), ".krewire")
 }
 
 func TestEquip_Worker(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod":       "module testworker\n\ngo 1.22\n",
-		"main.go":      bootstrapBody,
-		"krewire.yaml": "project:\n  name: testworker\n",
+		"go.mod":  "module testworker\n\ngo 1.22\n",
+		"main.go": bootstrapBody,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -579,9 +508,8 @@ func TestEquip_Worker(t *testing.T) {
 func TestEquip_Service(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod":       "module testsvc\n\ngo 1.22\n",
-		"main.go":      bootstrapBody,
-		"krewire.yaml": "project:\n  name: testsvc\n",
+		"go.mod":  "module testsvc\n\ngo 1.22\n",
+		"main.go": bootstrapBody,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -608,9 +536,8 @@ func TestEquip_Service(t *testing.T) {
 func TestEquip_Gateway(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"go.mod":       "module testgw\n\ngo 1.22\n",
-		"main.go":      bootstrapBody,
-		"krewire.yaml": "project:\n  name: testgw\n",
+		"go.mod":  "module testgw\n\ngo 1.22\n",
+		"main.go": bootstrapBody,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -630,7 +557,6 @@ func TestEquip_Gateway(t *testing.T) {
 		t.Fatal("expected files created")
 	}
 
-	assertFileContains(t, filepath.Join(dir, "krewire.yaml"), "gateway:")
 	assertFileContains(t, filepath.Join(dir, "main.go"), "github.com/krewire/krewire/web/gateway")
 	assertFileContains(t, filepath.Join(dir, "main.go"), "registry.NewMemoryRegistry()")
 	assertFileContains(t, filepath.Join(dir, "internal", "config", "config.go"), "func (c *Config) Routes()")
@@ -639,8 +565,8 @@ func TestEquip_Gateway(t *testing.T) {
 func TestEquip_Infra(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"krewire.yaml": "project:\n  name: testinfra\n",
-		"main.go":      bootstrapBody,
+		"go.mod":  "module testinfra\n\ngo 1.22\n",
+		"main.go": bootstrapBody,
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)

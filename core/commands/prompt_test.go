@@ -28,8 +28,8 @@ func TestRunNew_PromptsForName(t *testing.T) {
 	if code := RunNew(fs); code != errs.ExitCodeSuccess {
 		t.Fatalf("code %v", code)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "docs-site", "krewire.yaml")); err != nil {
-		t.Fatalf("expected krewire.yaml: %v", err)
+	if _, err := os.Stat(filepath.Join(dir, "docs-site", "go.mod")); err != nil {
+		t.Fatalf("expected go.mod: %v", err)
 	}
 }
 

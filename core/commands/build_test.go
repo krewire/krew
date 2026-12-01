@@ -139,8 +139,8 @@ name: test-progressive
 	if _, err := os.Stat(filepath.Join(outDir, "index.html")); err != nil {
 		t.Errorf("expected ssg index.html in output: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(outDir, "intro.html")); err != nil {
-		t.Errorf("expected book intro.html in output: %v", err)
+	if _, err := os.Stat(filepath.Join(outDir, "docs", "intro.html")); err != nil {
+		t.Errorf("expected book docs/intro.html in output: %v", err)
 	}
 }
 
@@ -149,9 +149,8 @@ func TestRunBuild_AppBinary(t *testing.T) {
 	outDir := filepath.Join(dir, ".krewire", "build")
 
 	for name, content := range map[string]string{
-		"go.mod":       "module testapp\n\ngo 1.22\n",
-		"main.go":      "package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"ok\") }\n",
-		"krewire.yaml": "project:\n  name: testapp\n",
+		"go.mod":  "module testapp\n\ngo 1.22\n",
+		"main.go": "package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"ok\") }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
@@ -181,9 +180,12 @@ func TestRunBuild_InfraPlan(t *testing.T) {
 	outDir := filepath.Join(dir, ".krewire", "build")
 
 	for name, content := range map[string]string{
-		"krewire.yaml": "project:\n  name: my-cloud\ninfra:\n  provider: krewire-cloud\n  region: asia-southeast1\nserver:\n  port: 8080\n",
+		"go.mod":             "module my-cloud\n\ngo 1.26\n",
+		"infra/blueprint.go": "package infra\n",
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		p := filepath.Join(dir, name)
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -236,9 +238,8 @@ func TestRunBuild_WorkerAndService(t *testing.T) {
 		t.Run(targetName, func(t *testing.T) {
 			dir := t.TempDir()
 			for name, content := range map[string]string{
-				"go.mod":       "module testmod\n\ngo 1.22\n",
-				"main.go":      "package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"ok\") }\n",
-				"krewire.yaml": "project:\n  name: " + targetName + "-app\n",
+				"go.mod":  "module " + targetName + "-app\n\ngo 1.22\n",
+				"main.go": "package main\nimport \"fmt\"\nfunc main() { fmt.Println(\"ok\") }\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 					t.Fatal(err)
@@ -267,7 +268,6 @@ func TestRunBuild_WasmAutomaticSideBySide(t *testing.T) {
 
 	for name, content := range map[string]string{
 		"go.mod":           "module testwasm\n\ngo 1.22\n",
-		"krewire.yaml":     "project:\n  name: site\nwasm:\n  entry: ./wasm\n  name: client\n",
 		"pages/index.html": "<!DOCTYPE html><html><body><h1>Hello</h1></body></html>",
 		"wasm/main.go":     "package main\nfunc main() {}\n",
 	} {
@@ -287,23 +287,19 @@ func TestRunBuild_WasmAutomaticSideBySide(t *testing.T) {
 		t.Fatalf("RunBuild failed: %v", code)
 	}
 
-	wasmFile := filepath.Join(outDir, "client.wasm")
+	wasmFile := filepath.Join(outDir, "runtime.wasm")
 	if _, err := os.Stat(wasmFile); err != nil {
-		t.Fatalf("expected client.wasm at %s: %v", wasmFile, err)
+		t.Fatalf("expected runtime.wasm at %s: %v", wasmFile, err)
 	}
-	wasmAsset := filepath.Join(outDir, "assets", "client.wasm")
+	wasmAsset := filepath.Join(outDir, "assets", "runtime.wasm")
 	if _, err := os.Stat(wasmAsset); err != nil {
-		t.Fatalf("expected assets/client.wasm at %s: %v", wasmAsset, err)
+		t.Fatalf("expected assets/runtime.wasm at %s: %v", wasmAsset, err)
 	}
 }
 
 func TestRunBuild_FluidHybridProject(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, filepath.Join(dir, "krewire.yaml"), `
-name: hybrid-app
-output: .krewire/build
-`)
-	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/hybrid\n\ngo 1.24\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/hybrid-app\n\ngo 1.24\n")
 	writeFile(t, filepath.Join(dir, "main.go"), `package main
 
 import "fmt"

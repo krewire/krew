@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -188,7 +187,7 @@ func runTestWatch(dir string, args []string, env []string, covOpts CoverageOptio
 			_ = mod
 		}
 	}
-	cfg, _ := config.Load(filepath.Join(root, "krewire.yaml"))
+	cfg, _ := config.Load(root)
 	w := newWatcher(root, 500*time.Millisecond, cfg)
 	defer func() { close(w.done) }()
 

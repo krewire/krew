@@ -28,7 +28,6 @@ func equipCLI(opts EquipOptions) ([]string, error) {
 
 	files := []file{
 		{goModFile, goModTemplate(opts.Module, version, localPath)},
-		{krewireYaml, cliKrewireYamlTemplate(opts.Name)},
 		{mainGo, cliMainTemplate(opts.Module, opts.Name)},
 		{"internal/commands/commands.go", cliCommandsTemplate(opts.Name)},
 		{"internal/config/config.go", cliConfigTemplate()},
@@ -61,7 +60,7 @@ const version = "0.1.0"
 var Signature = "build with krewire"
 
 func main() {
-	if _, err := config.LoadMetadata("krewire.yaml"); err != nil {
+	if _, err := config.LoadMetadata(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -114,7 +113,7 @@ Built on the [Krewire Ecosystem](https://github.com/krewire/krewire).
 
 func cliConfigTemplate() string {
 	return "// Package config defines the typed CLI configuration\n" +
-		"// krewire.yaml: metadata and project-level config (metadata only)\n" +
+		"// using zero-config defaults and environment overrides.\n" +
 		"package config\n\n" +
 		"import (\n" +
 		"\t\"fmt\"\n" +
@@ -122,22 +121,21 @@ func cliConfigTemplate() string {
 		"\trconfig \"github.com/krewire/krewire/config\"\n" +
 		"\tvalidation \"github.com/krewire/krewire/validation\"\n" +
 		")\n\n" +
-		"// Metadata mirrors krewire.yaml.\n" +
+		"// Metadata holds zero-config CLI metadata.\n" +
 		"type Metadata struct {\n" +
 		"\tProject Project `yaml:\"project\"`\n" +
 		"}\n\n" +
-		"// Project holds the project section of krewire.yaml.\n" +
+		"// Project holds the project metadata section.\n" +
 		"type Project struct {\n" +
 		"\tName    string `yaml:\"name\" validate:\"required\"`\n" +
 		"\tKind    string `yaml:\"kind\" validate:\"required\"`\n" +
 		"\tVersion string `yaml:\"version\"`\n" +
 		"}\n\n" +
-		"// LoadMetadata reads krewire.yaml from path, overlays the environment, and returns a\n" +
-		"// validated Metadata.\n" +
-		"func LoadMetadata(path string) (*Metadata, error) {\n" +
-		"\tconfig := &Metadata{}\n" +
-		"\tif err := rconfig.Load(path, config); err != nil {\n" +
-		"\t\treturn nil, err\n" +
+		"// LoadMetadata returns zero-config metadata overlaid with environment variables and\n" +
+		"// validated.\n" +
+		"func LoadMetadata() (*Metadata, error) {\n" +
+		"\tconfig := &Metadata{\n" +
+		"\t\tProject: Project{Name: \"cli\", Kind: \"cli\", Version: \"0.1.0\"},\n" +
 		"\t}\n" +
 		"\tif err := rconfig.Override(config, os.LookupEnv); err != nil {\n" +
 		"\t\treturn nil, err\n" +

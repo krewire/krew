@@ -6,8 +6,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"testing"
@@ -83,73 +81,6 @@ func TestRunGateway_WithRoutesFlag(t *testing.T) {
 	case code := <-done:
 		if code != errs.ExitCodeSuccess {
 			t.Fatalf("expected success exit code, got %v", code)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for gateway shutdown")
-	}
-}
-
-func TestRunGateway_ConfigRoutes(t *testing.T) {
-	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("config route ok"))
-	}))
-	defer upstream.Close()
-
-	dir := t.TempDir()
-	yamlContent := fmt.Sprintf(`project:
-  name: test-gw
-gateway:
-  port: 18990
-  host: 127.0.0.1
-  routes:
-    - path: /configured
-      target_url: %s
-      prefix: true
-`, upstream.URL)
-
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(yamlContent), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	chdir(t, dir)
-	fs := flag.NewFlagSet("gateway", flag.ContinueOnError)
-	RegisterGateway(fs)
-
-	done := make(chan errs.ExitCode, 1)
-	go func() {
-		done <- RunGateway(fs)
-	}()
-
-	// Query gateway
-	client := &http.Client{Timeout: 500 * time.Millisecond}
-	url := "http://127.0.0.1:18990/configured/subpath"
-	var resp *http.Response
-	var err error
-	for i := 0; i < 20; i++ {
-		time.Sleep(50 * time.Millisecond)
-		resp, err = client.Get(url)
-		if err == nil {
-			break
-		}
-	}
-
-	if err != nil {
-		t.Fatalf("failed to query gateway: %v", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", resp.StatusCode)
-	}
-
-	// Shutdown
-	_ = syscall.Kill(syscall.Getpid(), syscall.SIGTERM)
-
-	select {
-	case code := <-done:
-		if code != errs.ExitCodeSuccess {
-			t.Fatalf("expected success, got %v", code)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for gateway shutdown")

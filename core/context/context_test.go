@@ -99,24 +99,16 @@ func TestLint_MissingFiles(t *testing.T) {
 		t.Fatalf("context.Load failed: %v", err)
 	}
 
-	// Expect diagnostics for missing go.mod and krewire.yaml
-	var missingMod, missingYaml bool
+	// Expect diagnostic for missing go.mod
+	var missingMod bool
 	for _, d := range ctx.Diagnostics {
-		if d.Severity == model.DiagMissing {
-			if filepath.Base(d.File) == "go.mod" {
-				missingMod = true
-			}
-			if filepath.Base(d.File) == "krewire.yaml" {
-				missingYaml = true
-			}
+		if d.Severity == model.DiagMissing && filepath.Base(d.File) == "go.mod" {
+			missingMod = true
 		}
 	}
 
 	if !missingMod {
 		t.Errorf("expected diagnostic for missing go.mod")
-	}
-	if !missingYaml {
-		t.Errorf("expected diagnostic for missing krewire.yaml")
 	}
 }
 

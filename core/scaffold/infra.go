@@ -12,7 +12,6 @@ func equipInfra(opts EquipOptions) ([]string, error) {
 	}
 
 	files := []file{
-		{krewireYaml, infraKrewireYamlTemplate(opts.Name)},
 		{"infra/blueprint.go", infraBlueprintTemplate(opts.Name)},
 		{"README.md", infraReadmeTemplate(opts.Name)},
 		{gitignoreFile, gitignoreTemplate(opts.Name)},

@@ -14,10 +14,10 @@ import (
 func setupTestRoot(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	// Create minimal krewire.yaml so findRoot() discovers it
-	cfgPath := filepath.Join(dir, "krewire.yaml")
-	if err := os.WriteFile(cfgPath, []byte("project:\n  name: site\n"), 0o644); err != nil {
-		t.Fatalf("failed to create krewire.yaml: %v", err)
+	// Create minimal go.mod so findRoot() discovers it
+	modPath := filepath.Join(dir, "go.mod")
+	if err := os.WriteFile(modPath, []byte("module site\n\ngo 1.26\n"), 0o644); err != nil {
+		t.Fatalf("failed to create go.mod: %v", err)
 	}
 	return dir
 }

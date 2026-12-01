@@ -135,24 +135,17 @@ func TestIsApp(t *testing.T) {
 
 func TestDetectCapabilities(t *testing.T) {
 	dir := t.TempDir()
-	writeFile(t, dir, "krewire.yaml", `
-ssg:
-  enabled: true
-worker:
-  concurrency: 5
-service:
-  port: 8080
-gateway:
-  port: 8000
-infra:
-  provider: cloud
-`)
+	writeFile(t, dir, "go.mod", "module example.com/demo\n\ngo 1.26\n")
+	writeFile(t, dir, "main.go", "package main\nfunc main() {}\n")
+	writeFile(t, dir, "pages/index.kiw", "<h1>Home</h1>\n")
+	writeFile(t, dir, "content/intro.md", "# Intro\n")
+	writeFile(t, dir, "infra/blueprint.go", "package infra\n")
 	got, err := Detect(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Capabilities.HasSSG || !got.Capabilities.HasWorker || !got.Capabilities.HasService || !got.Capabilities.HasGateway || !got.Capabilities.HasInfra {
-		t.Errorf("expected all capabilities to be detected, got %+v", got.Capabilities)
+	if !got.Capabilities.HasApp || !got.Capabilities.HasPages || !got.Capabilities.HasBook || !got.Capabilities.HasInfra {
+		t.Errorf("expected all directory capabilities to be detected, got %+v", got.Capabilities)
 	}
 }
 
@@ -160,7 +153,6 @@ func TestShape_EdgeCases(t *testing.T) {
 	// isPreInit false when main.go has other content
 	dir := t.TempDir()
 	writeFile(t, dir, "go.mod", "module example.com/starter\n")
-	writeFile(t, dir, "krewire.yaml", "project:\n  name: starter\n")
 	writeFile(t, dir, "main.go", "package main\nfunc main() {}\n")
 	if isPreInit(dir) {
 		t.Errorf("isPreInit should be false without hello, krewire marker")
@@ -177,10 +169,5 @@ func TestShape_EdgeCases(t *testing.T) {
 	writeFile(t, badDir, "good.go", "package main\nfunc main() {}")
 	if !packageMain(badDir) {
 		t.Errorf("packageMain should tolerate parse error on bad file if good file has main")
-	}
-
-	// hasYamlKey non-existent
-	if hasYamlKey(t.TempDir(), "worker") {
-		t.Errorf("hasYamlKey should be false when krewire.yaml is missing")
 	}
 }

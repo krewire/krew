@@ -178,9 +178,6 @@ func findRoot() (string, error) {
 		if info, err := os.Stat(filepath.Join(cur, gomod.GoModFileName)); err == nil && !info.IsDir() {
 			return cur, nil
 		}
-		if info, err := os.Stat(filepath.Join(cur, config.ConfigFileName)); err == nil && !info.IsDir() {
-			return cur, nil
-		}
 		if info, err := os.Stat(filepath.Join(cur, "pages")); err == nil && info.IsDir() {
 			return cur, nil
 		}

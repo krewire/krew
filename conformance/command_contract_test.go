@@ -96,9 +96,9 @@ func TestCommandContract_NewAndScaffold_Hermetic(t *testing.T) {
 		}
 
 		projectDir := filepath.Join(tempWorkspace, "testsite")
-		configPath := filepath.Join(projectDir, "krewire.yaml")
-		if _, err := os.Stat(configPath); os.IsNotExist(err) {
-			t.Fatalf("expected krewire.yaml to exist in %s", projectDir)
+		pagePath := filepath.Join(projectDir, "pages", "index.kiw")
+		if _, err := os.Stat(pagePath); os.IsNotExist(err) {
+			t.Fatalf("expected pages/index.kiw to exist in %s", projectDir)
 		}
 
 		// Verify workspace inspection inside scaffolded project

@@ -28,9 +28,8 @@ func chdir(t *testing.T, dir string) {
 func TestBootRuntime_ResolvesConfigDotenvEnvAndDebug(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"go.mod":       "module demo\n\ngo 1.26\n",
-		"krewire.yaml": "title: Demo\nenv: production\ndebug: true\n",
-		".env":         "BOOT_PROOF=from-dotenv\n",
+		"go.mod": "module demo\n\ngo 1.26\n",
+		".env":   "BOOT_PROOF=from-dotenv\n",
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -44,7 +43,7 @@ func TestBootRuntime_ResolvesConfigDotenvEnvAndDebug(t *testing.T) {
 
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	RegisterServe(fs)
-	if err := fs.Parse(nil); err != nil {
+	if err := fs.Parse([]string{"--env=production", "--debug"}); err != nil {
 		t.Fatal(err)
 	}
 	rt, code := bootRuntime(fs)
@@ -52,10 +51,10 @@ func TestBootRuntime_ResolvesConfigDotenvEnvAndDebug(t *testing.T) {
 		t.Fatalf("bootRuntime code = %d, want success", code)
 	}
 	if rt.env != env.EnvProduction {
-		t.Errorf("rt.env = %q, want production from krewire.yaml", rt.env)
+		t.Errorf("rt.env = %q, want production from --env flag", rt.env)
 	}
 	if !rt.debug {
-		t.Error("rt.debug = false, want true from krewire.yaml")
+		t.Error("rt.debug = false, want true from --debug flag")
 	}
 	if got := os.Getenv("BOOT_PROOF"); got != "from-dotenv" {
 		t.Errorf(".env BOOT_PROOF = %q, want %q", got, "from-dotenv")

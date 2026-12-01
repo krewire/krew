@@ -25,7 +25,6 @@ func equipWorker(opts EquipOptions) ([]string, error) {
 
 	files := []file{
 		{goModFile, goModTemplate(opts.Module, version, localPath)},
-		{krewireYaml, workerKrewireYamlTemplate(opts.Name)},
 		{mainGo, workerMainTemplate(opts.Module, opts.Name)},
 		{"internal/jobs/jobs.go", workerJobsTemplate()},
 		{"README.md", workerReadmeTemplate(opts.Name)},

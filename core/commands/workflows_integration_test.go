@@ -16,11 +16,7 @@ func TestWorkflow_CLIApplication(t *testing.T) {
 	chdir(t, dir)
 
 	cliDir := filepath.Join(dir, "my-cli-tool")
-	writeFile(t, filepath.Join(cliDir, "krewire.yaml"), `
-name: my-cli-tool
-output: .krewire/build
-`)
-	writeFile(t, filepath.Join(cliDir, "go.mod"), "module example.com/cli\n\ngo 1.24\n")
+	writeFile(t, filepath.Join(cliDir, "go.mod"), "module example.com/my-cli-tool\n\ngo 1.24\n")
 	writeFile(t, filepath.Join(cliDir, "main.go"), `package main
 
 import (
@@ -57,10 +53,6 @@ func TestWorkflow_WebApplication(t *testing.T) {
 	dir := t.TempDir()
 	chdir(t, dir)
 
-	writeFile(t, filepath.Join(dir, "krewire.yaml"), `
-name: portal
-output: .krewire/build
-`)
 	writeFile(t, filepath.Join(dir, "layouts", "Base.kiw"), `<!DOCTYPE html><html><head><title>{{.Title}}</title></head><body>{{.Content}}</body></html>`)
 	writeFile(t, filepath.Join(dir, "pages", "index.kiw"), `---
 title: Krewire Portal
@@ -98,11 +90,7 @@ func TestWorkflow_HybridApplication(t *testing.T) {
 	dir := t.TempDir()
 	chdir(t, dir)
 
-	writeFile(t, filepath.Join(dir, "krewire.yaml"), `
-name: full-stack-app
-output: .krewire/build
-`)
-	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/fullstack\n\ngo 1.24\n")
+	writeFile(t, filepath.Join(dir, "go.mod"), "module example.com/full-stack-app\n\ngo 1.24\n")
 	writeFile(t, filepath.Join(dir, "main.go"), `package main
 
 import "fmt"

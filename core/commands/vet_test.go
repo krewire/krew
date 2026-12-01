@@ -12,12 +12,8 @@ import (
 
 func TestAuditSecurityPosture(t *testing.T) {
 	tmp := t.TempDir()
-	cleanYAML := `project:
-  name: safe-app
-auth:
-  secret: "${env:APP_SECRET:-default-secret}"
-`
-	if err := os.WriteFile(filepath.Join(tmp, "krewire.yaml"), []byte(cleanYAML), 0o600); err != nil {
+	cleanEnv := "APP_SECRET=${env:APP_SECRET:-default-secret}\n"
+	if err := os.WriteFile(filepath.Join(tmp, ".env.example"), []byte(cleanEnv), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	issues := auditSecurityPosture(tmp)
@@ -25,12 +21,8 @@ auth:
 		t.Fatalf("expected 0 issues for clean config, got: %v", issues)
 	}
 
-	leakyYAML := `project:
-  name: leaky-app
-auth:
-  password: supersecretpassword
-`
-	if err := os.WriteFile(filepath.Join(tmp, "krewire.yaml"), []byte(leakyYAML), 0o600); err != nil {
+	leakyEnv := "DB_PASSWORD=supersecretpassword\n"
+	if err := os.WriteFile(filepath.Join(tmp, ".env.example"), []byte(leakyEnv), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	issues = auditSecurityPosture(tmp)
@@ -41,13 +33,8 @@ auth:
 
 func TestAuditEnvReferences(t *testing.T) {
 	tmp := t.TempDir()
-	yamlWithVars := `project:
-  name: test-app
-database:
-  url: "${env:DB_URL}"
-  port: "${DB_PORT:-5432}"
-`
-	if err := os.WriteFile(filepath.Join(tmp, "krewire.yaml"), []byte(yamlWithVars), 0o600); err != nil {
+	envWithVars := "DB_URL=${env:DB_URL}\nDB_PORT=${DB_PORT:-5432}\n"
+	if err := os.WriteFile(filepath.Join(tmp, ".env.example"), []byte(envWithVars), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

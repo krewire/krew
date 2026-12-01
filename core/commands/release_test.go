@@ -36,7 +36,7 @@ func TestRunReleaseProjectDryRunDoesNotMutate(t *testing.T) {
 	releaseQualify = false
 
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte("project:\n  name: site\nversion: \"v0.3.2\"\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module site\n\ngo 1.26\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	old, _ := os.Getwd()
@@ -48,9 +48,9 @@ func TestRunReleaseProjectDryRunDoesNotMutate(t *testing.T) {
 	if got := RunRelease(flag.NewFlagSet("release", flag.ContinueOnError)); got != errs.ExitCodeSuccess {
 		t.Errorf("project release dry-run = %v, want ExitCodeSuccess", got)
 	}
-	data, _ := os.ReadFile(filepath.Join(dir, "krewire.yaml"))
+	data, _ := os.ReadFile(filepath.Join(dir, "go.mod"))
 	if strings.Contains(string(data), "v0.3.3") {
-		t.Error("project dry-run mutated krewire.yaml")
+		t.Error("project dry-run mutated go.mod")
 	}
 }
 

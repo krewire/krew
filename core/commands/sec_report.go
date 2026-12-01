@@ -3,9 +3,6 @@ package commands
 import (
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
-	"strings"
 
 	"github.com/krewire/krewire/model"
 )
@@ -79,55 +76,5 @@ func renderSecurityAssuranceReport(w io.Writer, dir string) []string {
 		fmt.Fprintf(w, "    ✓ Dynamic environment references (${env:...}) contract upheld\n")
 	}
 
-	// Check for unsafe CORS configuration if present in krewire.yaml
-	corsIssues := auditCorsConfiguration(dir)
-	if len(corsIssues) > 0 {
-		regressions = append(regressions, corsIssues...)
-		for _, iss := range corsIssues {
-			fmt.Fprintf(w, "    ✗ [REGRESSION] %s\n", iss)
-		}
-	}
-
 	return regressions
-}
-
-func auditCorsConfiguration(dir string) []string {
-	var issues []string
-	cfgPath := filepath.Join(dir, "krewire.yaml")
-	data, err := os.ReadFile(cfgPath)
-	if err != nil {
-		return nil
-	}
-
-	content := string(data)
-	lines := strings.Split(content, "\n")
-	hasWildcardOrigin := false
-	hasCredentialsTrue := false
-	wildcardLine := 0
-	credentialsLine := 0
-
-	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "#") {
-			continue
-		}
-		lower := strings.ToLower(trimmed)
-		if strings.Contains(lower, "origins") && strings.Contains(lower, "*") {
-			hasWildcardOrigin = true
-			wildcardLine = i + 1
-		} else if strings.HasPrefix(lower, "- \"*\"") || strings.HasPrefix(lower, "- '*'") || lower == "- *" {
-			hasWildcardOrigin = true
-			wildcardLine = i + 1
-		}
-		if strings.Contains(lower, "allow_credentials") && strings.Contains(lower, "true") {
-			hasCredentialsTrue = true
-			credentialsLine = i + 1
-		}
-	}
-
-	if hasWildcardOrigin && hasCredentialsTrue {
-		issues = append(issues, fmt.Sprintf("krewire.yaml:%d insecure CORS configuration: wildcard '*' origin cannot be combined with allow_credentials: true (line %d)", wildcardLine, credentialsLine))
-	}
-
-	return issues
 }

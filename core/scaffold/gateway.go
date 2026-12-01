@@ -26,7 +26,6 @@ func equipGateway(opts EquipOptions) ([]string, error) {
 
 	files := []file{
 		{goModFile, goModTemplate(opts.Module, version, localPath)},
-		{krewireYaml, gatewayKrewireYamlTemplate(opts.Name)},
 		{mainGo, gatewayMainTemplate(opts.Module)},
 		{"internal/config/config.go", gatewayConfigTemplate()},
 		{"README.md", gatewayReadmeTemplate(opts.Name)},
@@ -80,7 +79,7 @@ import (
 )
 
 func main() {
-	gatewayConfig, err := config.Load("krewire.yaml")
+	gatewayConfig, err := config.Load()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "gateway: load config: %%v\n", err)
 		os.Exit(1)
@@ -129,7 +128,7 @@ func main() {
 }
 
 func gatewayConfigTemplate() string {
-	return `// Package config loads the gateway route table from krewire.yaml.
+	return `// Package config loads the gateway route table using zero-config defaults and environment overrides.
 package config
 
 import (
@@ -141,20 +140,20 @@ import (
 	"github.com/krewire/krewire/web/gateway"
 )
 
-// Config mirrors the krewire.yaml sections the gateway needs.
+// Config holds the gateway configuration sections.
 type Config struct {
 	Project Project ` + "`" + `yaml:"project"` + "`" + `
 	Gateway Gateway ` + "`" + `yaml:"gateway"` + "`" + `
 }
 
-// Project holds the project section of krewire.yaml.
+// Project holds the project metadata section.
 type Project struct {
 	Name    string ` + "`" + `yaml:"name"` + "`" + `
 	Kind    string ` + "`" + `yaml:"kind"` + "`" + `
 	Version string ` + "`" + `yaml:"version"` + "`" + `
 }
 
-// Gateway holds the gateway section of krewire.yaml.
+// Gateway holds the gateway server configuration.
 type Gateway struct {
 	Host   string  ` + "`" + `yaml:"host"` + "`" + `
 	Port   int     ` + "`" + `yaml:"port"` + "`" + `
@@ -174,16 +173,19 @@ type Route struct {
 	Timeout     string   ` + "`" + `yaml:"timeout"` + "`" + `
 }
 
-// Load reads krewire.yaml at path into a Config.
-func Load(path string) (*Config, error) {
-	var config Config
-	if err := rconfig.Load(path, &config); err != nil {
+// Load returns zero-config gateway settings overlaid with environment variables.
+func Load() (*Config, error) {
+	config := Config{
+		Project: Project{Name: "gateway", Kind: "gateway", Version: "0.1.0"},
+		Gateway: Gateway{Host: "0.0.0.0", Port: 8080},
+	}
+	if err := rconfig.Override(&config, os.LookupEnv); err != nil {
 		return nil, err
 	}
 	return &config, nil
 }
 
-// Addr returns the listen address, honoring GATEWAY_ADDR over krewire.yaml.
+// Addr returns the listen address, honoring GATEWAY_ADDR.
 func (c *Config) Addr() string {
 	if addr := os.Getenv("GATEWAY_ADDR"); addr != "" {
 		return addr

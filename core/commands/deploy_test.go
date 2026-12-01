@@ -104,7 +104,7 @@ func TestRunDeploy_SystemdTarget(t *testing.T) {
 func TestRunDeploy_InfraTarget(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{
-		"krewire.yaml": "project:\n  name: my-infra\ninfra:\n  provider: krewire-cloud\n  region: asia-southeast1\nserver:\n  port: 8080\n",
+		"go.mod": "module my-infra\n\ngo 1.26\n",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)

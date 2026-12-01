@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"flag"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -112,64 +111,6 @@ func TestDetectRuntimeBuildSuggestions_NodeAndComposer(t *testing.T) {
 	sugBoth := detectRuntimeBuildSuggestions(dir)
 	if len(sugBoth) != 2 {
 		t.Fatalf("expected 2 suggestions, got %v", sugBoth)
-	}
-}
-
-func TestRunBuild_SkipDepsAndDepsOnly(t *testing.T) {
-	orig, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	if err := os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = os.Chdir(orig) }()
-
-	// Create krewire.yaml with build.depends_on and content/
-	configContent := `
-name: test-orchestrator
-build:
-  depends_on:
-    - "echo dep-executed > dep.txt"
-`
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(configContent), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Join(dir, "content"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "content", "intro.md"), []byte("# Intro"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Test 1: deps-only flag
-	fsDepsOnly := flag.NewFlagSet("build", flag.ContinueOnError)
-	RegisterBuild(fsDepsOnly)
-	_ = fsDepsOnly.Set("deps-only", "true")
-
-	code := RunBuild(fsDepsOnly)
-	if code != errs.ExitCodeSuccess {
-		t.Fatalf("RunBuild(deps-only) code = %v, want ExitCodeSuccess (0)", code)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "dep.txt")); err != nil {
-		t.Fatalf("expected dep.txt to be created by deps-only")
-	}
-
-	// Remove dep.txt
-	_ = os.Remove(filepath.Join(dir, "dep.txt"))
-
-	// Test 2: skip-deps flag
-	fsSkipDeps := flag.NewFlagSet("build", flag.ContinueOnError)
-	RegisterBuild(fsSkipDeps)
-	_ = fsSkipDeps.Set("skip-deps", "true")
-
-	code = RunBuild(fsSkipDeps)
-	if code != errs.ExitCodeSuccess {
-		t.Fatalf("RunBuild(skip-deps) code = %v, want ExitCodeSuccess (0)", code)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "dep.txt")); !os.IsNotExist(err) {
-		t.Errorf("dep.txt should not have been created when skip-deps is true")
 	}
 }
 

@@ -19,20 +19,9 @@ import (
 func TestDashboardServer_Endpoints(t *testing.T) {
 	dir := t.TempDir()
 
-	// 1. Create krewire.yaml with services
-	cfgContent := `
-project:
-  name: test-hub
-title: "Krewire Test Hub"
-version: "1.0.0"
-runtime:
-  port: 8080
-services:
-  - name: auth-service
-    port: 8081
-`
-	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(cfgContent), 0o644); err != nil {
-		t.Fatalf("failed to write krewire.yaml: %v", err)
+	// 1. Create go.mod (zero-config)
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/test-hub\ngo 1.27.1\n"), 0o644); err != nil {
+		t.Fatalf("failed to write go.mod: %v", err)
 	}
 
 	// 2. Create pages, content, and handlers
@@ -81,7 +70,7 @@ services:
 		if !strings.Contains(body, "Krewire Dev Dashboard") {
 			t.Errorf("body missing dashboard header")
 		}
-		if !strings.Contains(body, "Krewire Test Hub") {
+		if !strings.Contains(body, "test-hub") {
 			t.Errorf("body missing project title")
 		}
 		if !strings.Contains(body, "panel-routes") {
@@ -126,14 +115,11 @@ services:
 		if err := json.Unmarshal(rec.Body.Bytes(), &info); err != nil {
 			t.Fatalf("failed to parse JSON response: %v", err)
 		}
-		if info.Name != "Krewire Test Hub" {
-			t.Errorf("expected Name 'Krewire Test Hub', got %q", info.Name)
+		if info.Name != "test-hub" {
+			t.Errorf("expected Name 'test-hub', got %q", info.Name)
 		}
 		if info.Env != "local" {
 			t.Errorf("expected Env 'local', got %q", info.Env)
-		}
-		if len(info.Services) < 2 {
-			t.Errorf("expected at least 2 services (runtime + auth-service), got %d", len(info.Services))
 		}
 		if len(info.Routes) < 4 {
 			t.Errorf("expected at least 4 routes, got %d", len(info.Routes))

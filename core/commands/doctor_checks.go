@@ -214,30 +214,10 @@ func checkProjectConfig(cwd string, report *DoctorReport) {
 			Category:    "Project",
 			Name:        "Configuration",
 			Status:      StatusFail,
-			Message:     fmt.Sprintf("krewire.yaml has syntax/schema errors: %v", err),
-			Remediation: "Review and fix YAML syntax in krewire.yaml.",
+			Message:     err.Error(),
+			Remediation: "Check directory layout and go.mod.",
 		})
 		report.Passed = false
-		return
-	}
-
-	if _, issues, verr := validateProjectConfig(cwd); verr == nil && len(issues) > 0 {
-		status, remediation := StatusWarn, "Fix or remove the reported keys; run 'krew config' for details."
-		if config.HasErrors(issues) {
-			status = StatusFail
-			report.Passed = false
-		}
-		msgs := make([]string, 0, len(issues))
-		for _, i := range issues {
-			msgs = append(msgs, "krewire.yaml:"+i.String())
-		}
-		report.Checks = append(report.Checks, DoctorCheck{
-			Category:    "Project",
-			Name:        "Configuration",
-			Status:      status,
-			Message:     strings.Join(msgs, "; "),
-			Remediation: remediation,
-		})
 		return
 	}
 

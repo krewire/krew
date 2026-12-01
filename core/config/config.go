@@ -1,7 +1,6 @@
-// Package config reads project configuration from krewire.yaml so that `kiw`
-// commands can drive any project kind without a project-specific cmd.
-// A krewire.yaml with an `ssg:` key triggers SSG mode; one with a content/
-// directory triggers book mode. All top-level fields are shared across modes.
+// Package config infers zero-configuration project settings from directory
+// conventions and go.mod so `krew` commands can drive any workload without a
+// configuration file.
 package config
 
 import (
@@ -9,12 +8,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krewire/cloud/infra/provider"
-	"github.com/krewire/krewire/model"
 	"github.com/krewire/krewire/web/ssg"
 )
-
-// ConfigFileName is the canonical file name for project configuration (SSOT).
-const ConfigFileName = model.ConfigFileName
 
 const DefaultOutput = ".krewire/build"
 

@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/krewire/krew/core/config"
@@ -169,8 +168,8 @@ func runProjectRelease(bump release.BumpKind, track release.Track) errs.ExitCode
 		fmt.Fprintln(os.Stderr, err)
 		return errs.ExitCodeFailure
 	}
-	if _, err := os.Stat(filepath.Join(dir, config.ConfigFileName)); err != nil {
-		fmt.Fprintln(os.Stderr, "release: not a Krewire project (no krewire.yaml found); run inside your project, or use --module/--all inside the Krewire workspace")
+	if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {
+		fmt.Fprintln(os.Stderr, "release: not a Krewire Go project (no go.mod found); run inside your project, or use --module/--all inside the Krewire workspace")
 		return errs.ExitCodeUsage
 	}
 	cfg, err := config.Load(dir)
@@ -191,7 +190,7 @@ func runProjectRelease(bump release.BumpKind, track release.Track) errs.ExitCode
 	if stripped == "" {
 		cv = version.MustParseVersion("0.1.0")
 	} else if cv, err = version.ParseVersion(stripped); err != nil {
-		fmt.Fprintf(os.Stderr, "release: invalid project version %q in krewire.yaml: %v\n", cur, err)
+		fmt.Fprintf(os.Stderr, "release: invalid project version %q: %v\n", cur, err)
 		return errs.ExitCodeUsage
 	}
 	nv := release.BumpTrack(cv, bump, track)
@@ -203,10 +202,10 @@ func runProjectRelease(bump release.BumpKind, track release.Track) errs.ExitCode
 		label = "APPLY"
 	}
 	fmt.Printf("%s: release project %q %s -> %s\n", tm.Paint(label, term.ColorDefault, []term.Style{term.StyleBold}), dir, cur, newVer)
-	fmt.Printf("  • %s\n    %s\n", tm.Paint("krewire.yaml", term.ColorCyan, nil), fmt.Sprintf("version %s -> %s", cur, newVer))
+	fmt.Printf("  • %s\n    %s\n", tm.Paint("VERSION", term.ColorCyan, nil), fmt.Sprintf("version %s -> %s", cur, newVer))
 
 	if releaseApply {
-		if err := bumpKrewireVersion(dir, newVer); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "VERSION"), []byte(newVer+"\n"), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			return errs.ExitCodeFailure
 		}
@@ -219,34 +218,13 @@ func runProjectRelease(bump release.BumpKind, track release.Track) errs.ExitCode
 	}
 
 	fmt.Printf("\nNext steps (run manually, or automate with a release workflow):\n")
-	fmt.Printf("  git add krewire.yaml && git commit -m \"release: %s\" && git tag %s\n", newVer, newVer)
+	fmt.Printf("  git add VERSION && git commit -m \"release: %s\" && git tag %s\n", newVer, newVer)
 	if releaseNotes {
 		if notes := gitLogNotes(dir); notes != "" {
 			fmt.Printf("\nRelease notes:\n%s\n", notes)
 		}
 	}
 	return errs.ExitCodeSuccess
-}
-
-// bumpKrewireVersion sets the top-level `version:` field in dir/krewire.yaml to
-// newVer, preserving the file's other content. It adds the line when missing.
-func bumpKrewireVersion(dir, newVer string) error {
-	p := filepath.Join(dir, "krewire.yaml")
-	data, err := os.ReadFile(p)
-	if err != nil {
-		return fmt.Errorf("release: read %s: %w", p, err)
-	}
-	re := regexp.MustCompile(`(?m)^(version:\s*).*$`)
-	updated := re.ReplaceAllString(string(data), `$1"`+newVer+`"`)
-	if updated == string(data) {
-		// No version: line present; append one.
-		updated = string(data)
-		if !strings.HasSuffix(updated, "\n") {
-			updated += "\n"
-		}
-		updated += fmt.Sprintf("version: \"%s\"\n", newVer)
-	}
-	return os.WriteFile(p, []byte(updated), 0o644)
 }
 
 func validReleaseModule(n string) bool {

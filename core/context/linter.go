@@ -41,17 +41,6 @@ func Lint(ctx *model.ProjectContext, targetDir string) []model.ContextDiagnostic
 		}
 	}
 
-	krewireYamlPath := filepath.Join(targetDir, "krewire.yaml")
-	if _, err := os.Stat(krewireYamlPath); os.IsNotExist(err) {
-		diags = append(diags, model.ContextDiagnostic{
-			Severity: model.DiagMissing,
-			Scope:    model.ScopeModule,
-			File:     krewireYamlPath,
-			Message:  "Optional krewire.yaml configuration file not present",
-			Hint:     "Pure Go libraries do not require krewire.yaml. Run 'krew init' if configuring an application or service.",
-		})
-	}
-
 	// 2. Check for duplicate rule IDs
 	seenRules := make(map[string]model.ContextRule)
 	for _, rule := range ctx.Rules {

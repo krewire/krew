@@ -15,8 +15,7 @@ import (
 func TestBootRuntime_InstallsEnvAppropriateLogger(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
-		"go.mod":       "module demo\n\ngo 1.26\n",
-		"krewire.yaml": "title: Demo\nenv: production\ndebug: true\n",
+		"go.mod": "module demo\n\ngo 1.26\n",
 	}
 	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
@@ -30,7 +29,7 @@ func TestBootRuntime_InstallsEnvAppropriateLogger(t *testing.T) {
 
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	RegisterServe(fs)
-	if err := fs.Parse(nil); err != nil {
+	if err := fs.Parse([]string{"--env=production", "--debug"}); err != nil {
 		t.Fatal(err)
 	}
 	rt, code := bootRuntime(fs)
@@ -38,7 +37,7 @@ func TestBootRuntime_InstallsEnvAppropriateLogger(t *testing.T) {
 		t.Fatalf("bootRuntime code = %d", code)
 	}
 	if !rt.debug {
-		t.Fatal("rt.debug = false, want true from krewire.yaml")
+		t.Fatal("rt.debug = false, want true from --debug flag")
 	}
 	def := slog.Default()
 	if _, ok := def.Handler().(*slog.JSONHandler); !ok {

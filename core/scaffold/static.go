@@ -19,7 +19,6 @@ func equipStatic(opts EquipOptions) ([]string, error) {
 		title = opts.Name
 	}
 	files := []file{
-		{krewireYaml, staticKrewireYamlTemplate(opts.Name)},
 		{"pages/index.kiw", staticIndexKiwTemplate(title)},
 		{"layouts/Base.kiw", staticBaseLayoutTemplate()},
 		{"components/Hero.kiw", staticHeroComponentTemplate()},

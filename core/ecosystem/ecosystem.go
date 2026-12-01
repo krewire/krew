@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strings"
 
-	kiwconfig "github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
 )
 
@@ -242,9 +241,9 @@ func FindColocated(dir string) []ColocatedProject {
 
 		subDir := filepath.Join(dir, name)
 		hasMod := fileExists(filepath.Join(subDir, gomod.GoModFileName))
-		hasYaml := fileExists(filepath.Join(subDir, kiwconfig.ConfigFileName))
+		hasWeb := isDir(filepath.Join(subDir, "pages")) || isDir(filepath.Join(subDir, "content"))
 
-		if !hasMod && !hasYaml {
+		if !hasMod && !hasWeb {
 			continue
 		}
 
@@ -271,4 +270,9 @@ func FindColocated(dir string) []ColocatedProject {
 func fileExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
+}
+
+func isDir(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && st.IsDir()
 }

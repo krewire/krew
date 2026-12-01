@@ -20,25 +20,16 @@ func TestWorkloadTransitions(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/myapp\ngo 1.27.1\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
-		appYaml := `project:
-  name: myapp
-  version: "0.1.0"
-server:
-  port: 8080
-`
-		if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte(appYaml), 0644); err != nil {
-			t.Fatal(err)
-		}
 
 		// Equip worker into sub-package internal/worker
 		workerDir := filepath.Join(dir, "worker")
 		if err := os.MkdirAll(workerDir, 0755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(workerDir, "main.go"), []byte(bootstrapBody), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(workerDir, "go.mod"), []byte("module example.com/myapp/worker\ngo 1.27.1\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(workerDir, "krewire.yaml"), []byte("project:\n  name: myworker\n"), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(workerDir, "main.go"), []byte(bootstrapBody), 0644); err != nil {
 			t.Fatal(err)
 		}
 
@@ -59,7 +50,7 @@ server:
 		}
 
 		workerCfg, err := config.Load(workerDir)
-		if err != nil || workerCfg.Project.Name != "myworker" {
+		if err != nil || workerCfg.Project.Name != "worker" {
 			t.Errorf("expected Worker configuration intact, got: %+v, err: %v", workerCfg, err)
 		}
 	})
