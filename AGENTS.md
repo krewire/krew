@@ -14,10 +14,15 @@ Coordinated via `go.work` across 4 independent Go modules:
 
 ## Invariants
 
-- **The Krewire Pyramid (Layer 3 Devtool)**: `krew` depends strictly downward on Layer 2 libraries (`krewire/*`) and Layer 1 kernel primitives.
-- **Port & Adapter Integration**: External database drivers and frontend compilers are integrated through `krewire/hub/*`.
+- **The Krewire Pyramid (Layer 3 Devtool)**: `krew` depends strictly downward on Layer 2 libraries (`krewire/*`, `hub/*`, `ui/*`, `tui/*`, `agent/*`) linked via `go.work`.
+- **Port & Adapter Integration**: External database drivers and frontend compilers are integrated through `github.com/krewire/hub/*`.
 - **Zero Peer Coupling**: Sibling platforms (`cloud`, `auth`, `dash`) must never be imported by `krew`.
 - **Pure Go & CGO-Free**: All code must compile cleanly with `CGO_ENABLED=0`.
+
+## Language Standards
+
+- Write all stored artifacts (code, comments, docstrings, docs, and commit messages) strictly in English.
+- If the human writes in Indonesian or another language, reply in their language in chat while keeping stored artifacts in English.
 
 ## Quality Gates
 

@@ -8,13 +8,15 @@ The repository operates as a **Pure Multi-Module Monorepo** comprising **4 indep
 
 ```text
 krew/
-├── go.work       # Go workspace linking internal modules and ecosystem checkouts
-├── cli/          # Primary binary entrypoint (cmd/krew -> cli/krew), flag router
+├── go.work       # Go workspace linking 4 local modules and sibling checkouts (agent, hub, krewire, tui, ui)
+├── cli/          # Primary binary entrypoint (main.go -> core/cli.BuildApp("krew"))
 ├── core/         # Core developer toolchain commands, scaffolding, dev server, builds, MCP
-│   ├── commands/ # CLI subcommands (init, dev, build, test, migrate, ws, etc.)
-│   ├── scaffold/ # Project templates, equipping variants (app, site, book, etc.)
-│   ├── mcp/      # Model Context Protocol stdio devtools server
-│   └── release/  # Qualification and release packaging
+│   ├── cli/      # App builder & command registration (39 commands, incl. agent delegation)
+│   ├── commands/ # CLI subcommands (init, dev, build, test, verify, migrate, ws, boost, dash, etc.)
+│   ├── dashboard/# Embedded HTTP/SSE developer dashboard & /mcp endpoint
+│   ├── scaffold/ # Project templates and variants (app, site, book, cli, worker, service, gateway, infra, template)
+│   ├── mcp/      # Model Context Protocol (2024-11-05) stdio & HTTP/SSE devtools server
+│   └── release/  # Ecosystem qualification and release planner
 ├── conformance/  # CLI command-contract and cross-platform conformance tests
 └── version/      # Semantic versioning and toolchain watermark signature
 ```
@@ -32,6 +34,10 @@ krew/
 - **Canonical Executable**: The canonical CLI executable is named `krew` (built from `github.com/krewire/krew/cli`).
 - **Compatibility Alias**: The command `kiw` is maintained as a permanent compatibility alias. In POSIX environments, `kiw` is symlinked to `krew`.
 - **Release Artifacts**: All stable, prerelease, and nightly pipelines build and publish canonical `krew-<os>-<arch>` binaries alongside matching `kiw-<os>-<arch>` binaries in both release assets and checksum manifests (`checksums.txt`), ensuring backward compatibility with legacy installation scripts and downstream workflow automation.
+
+## Prerequisites
+
+- [Go](https://go.dev/) 1.27.3 or higher
 
 ## Quality Gates
 
