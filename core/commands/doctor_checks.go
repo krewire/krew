@@ -191,11 +191,19 @@ func checkGoWorkspace(cwd string, report *DoctorReport) {
 func checkProjectConfig(cwd string, report *DoctorReport) {
 	cfgPath := filepath.Join(cwd, "krewire.yaml")
 	if _, err := os.Stat(cfgPath); err != nil {
+		_, hasGoMod := os.Stat(filepath.Join(cwd, "go.mod"))
+		_, hasMainGo := os.Stat(filepath.Join(cwd, "main.go"))
+		hasConvention := hasDir(cwd, "pages") || hasDir(cwd, "content") || hasDir(cwd, "wasm") || hasDir(cwd, "infra") ||
+			hasGoMod == nil || hasMainGo == nil
+		msg := "No krewire.yaml in current directory (run 'krew init' or 'krew new' to start one)"
+		if hasConvention {
+			msg = fmt.Sprintf("Zero-config mode active (project: %q; krewire.yaml is optional)", filepath.Base(cwd))
+		}
 		report.Checks = append(report.Checks, DoctorCheck{
 			Category: "Project",
 			Name:     "Configuration",
 			Status:   StatusPass,
-			Message:  "No krewire.yaml in current directory (run 'krew init' or 'krew new' to start one)",
+			Message:  msg,
 		})
 		return
 	}

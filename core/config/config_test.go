@@ -10,12 +10,43 @@ import (
 )
 
 func TestLoadMissingFile(t *testing.T) {
-	c, err := Load(t.TempDir())
+	dir := t.TempDir()
+	c, err := Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Title != "" || c.Base != "" || c.Input != "" || c.Output != "" || c.Theme != nil || len(c.Nav) != 0 {
-		t.Errorf("expected zero config, got %+v", *c)
+	wantName := filepath.Base(dir)
+	if c.Name != wantName || c.Title != wantName || c.Base != "/" || c.Output != DefaultOutput || c.Styles.Prefix != "kui-" || c.Input != "" || c.Theme != nil || len(c.Nav) != 0 {
+		t.Errorf("unexpected zero-config defaults: %+v", *c)
+	}
+}
+
+func TestLoadZeroConfig_Conventions(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module github.com/acme/portal\n\ngo 1.27.3\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, sub := range []string{"pages", "content/en/docs", "content/id/docs"} {
+		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Name != "portal" || c.Project.Name != "portal" || c.Title != "portal" {
+		t.Errorf("expected inferred name/title 'portal', got name=%q project=%q title=%q", c.Name, c.Project.Name, c.Title)
+	}
+	if c.Book.Mount != "/docs" {
+		t.Errorf("expected hybrid Book.Mount '/docs', got %q", c.Book.Mount)
+	}
+	if c.I18n == nil || c.I18n.DefaultLocale != "en" || len(c.I18n.Locales) != 2 || c.I18n.Locales[0] != "en" || c.I18n.Locales[1] != "id" {
+		t.Errorf("unexpected auto-discovered I18n: %+v", c.I18n)
+	}
+	if c.Input != "content/en/docs" {
+		t.Errorf("expected Input 'content/en/docs', got %q", c.Input)
 	}
 }
 
