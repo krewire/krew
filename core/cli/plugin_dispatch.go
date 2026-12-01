@@ -5,18 +5,39 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/krewire/krewire/errs"
 	"github.com/krewire/tui/core"
 )
 
+// PluginBinDir returns the managed user plugin binary directory
+// ($KREW_PLUGIN_DIR, or ~/.krew/plugins).
+func PluginBinDir() string {
+	if dir := strings.TrimSpace(os.Getenv("KREW_PLUGIN_DIR")); dir != "" {
+		return dir
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return filepath.Join(home, ".krew", "plugins")
+}
+
 // RunWithPlugins dispatches built-in commands through app.Run and falls back
-// to external `krew-<name>` binaries on PATH when an unknown subcommand is
-// invoked.
+// to external `krew-<name>` binaries in PluginBinDir or on PATH when an
+// unknown subcommand is invoked.
 func RunWithPlugins(app *tui.App, args []string) errs.ExitCode {
 	if len(args) > 0 && shouldTryExternalPlugin(app, args[0]) {
-		if binPath, err := exec.LookPath("krew-" + args[0]); err == nil {
+		binName := "krew-" + args[0]
+		if pDir := PluginBinDir(); pDir != "" {
+			candidate := filepath.Join(pDir, binName)
+			if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+				return runExternalPlugin(candidate, args[1:])
+			}
+		}
+		if binPath, err := exec.LookPath(binName); err == nil {
 			return runExternalPlugin(binPath, args[1:])
 		}
 	}

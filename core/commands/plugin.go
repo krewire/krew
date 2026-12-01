@@ -78,8 +78,26 @@ func RunPlugin(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		return runPluginNew(args[1])
+	case "install", "add":
+		if len(args) < 2 {
+			fmt.Fprintln(os.Stderr, "krew plugin install: missing <dir-or-module> (e.g., krew plugin install ./krew-hello)")
+			return errs.ExitCodeUsage
+		}
+		return runPluginInstall(args[1])
+	case "remove", "uninstall", "rm":
+		if len(args) < 2 {
+			fmt.Fprintln(os.Stderr, "krew plugin remove: missing <name> (e.g., krew plugin remove hello)")
+			return errs.ExitCodeUsage
+		}
+		return runPluginRemove(args[1])
+	case "verify", "check":
+		dir := "."
+		if len(args) > 1 {
+			dir = args[1]
+		}
+		return runPluginVerify(dir, jsonOut)
 	default:
-		fmt.Fprintf(os.Stderr, "krew plugin: unknown subcommand %q (supported: list, search, new)\n", args[0])
+		fmt.Fprintf(os.Stderr, "krew plugin: unknown subcommand %q (supported: list, search, new, install, remove, verify)\n", args[0])
 		return errs.ExitCodeUsage
 	}
 }
@@ -88,18 +106,27 @@ func printPluginUsage() {
 	fmt.Println(`krew plugin — manage external krew-<name> plugins and community packages
 
 Usage:
-  krew plugin list [--json]                  list installed krew-* plugins on PATH
+  krew plugin list [--json]                  list installed krew-* plugins
   krew plugin search [query] [--json]        search the community ecosystem registry
   krew plugin new <name>                     scaffold a Pure-Go krew-<name> plugin starter
+  krew plugin install <dir-or-module>        build and install a krew-<name> plugin
+  krew plugin remove <name>                  remove an installed krew-<name> plugin
+  krew plugin verify [dir] [--json]          run conformance and boundary checks
 
 Examples:
   krew plugin list
   krew plugin search postgres
-  krew plugin new hello`)
+  krew plugin new hello
+  krew plugin verify ./krew-hello
+  krew plugin install ./krew-hello`)
 }
 
 func runPluginList(jsonOut bool) errs.ExitCode {
-	plugins := discoverInstalledPlugins(os.Getenv("PATH"))
+	searchPath := os.Getenv("PATH")
+	if pDir := pluginBinDir(); pDir != "" {
+		searchPath = pDir + string(os.PathListSeparator) + searchPath
+	}
+	plugins := discoverInstalledPlugins(searchPath)
 	if jsonOut {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")

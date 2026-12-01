@@ -81,3 +81,27 @@ func TestRunWithPlugins_BuiltInCommandTakesPrecedence(t *testing.T) {
 		t.Fatalf("RunWithPlugins(version) = %d, want 0", code)
 	}
 }
+
+func TestRunWithPlugins_DispatchesFromPluginDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell script test requires POSIX")
+	}
+
+	pDir := t.TempDir()
+	marker := filepath.Join(t.TempDir(), "managed.txt")
+	pluginPath := filepath.Join(pDir, "krew-managed")
+	if err := os.WriteFile(pluginPath, []byte("#!/bin/sh\necho ok > \""+marker+"\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("KREW_PLUGIN_DIR", pDir)
+
+	app := BuildApp("krew")
+	code := RunWithPlugins(app, []string{"managed"})
+	if code != errs.ExitCodeSuccess {
+		t.Fatalf("RunWithPlugins(managed) = %d, want 0", code)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatalf("managed plugin did not run: %v", err)
+	}
+}

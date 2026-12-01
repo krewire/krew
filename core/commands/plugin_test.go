@@ -88,3 +88,76 @@ func TestPluginNew_RejectsInvalidName(t *testing.T) {
 		t.Fatalf("RunPlugin(new ../escape) = %d, want ExitCodeUsage", code)
 	}
 }
+
+func TestPluginLifecycle_NewVerifyInstallListRemove(t *testing.T) {
+	dir := t.TempDir()
+	pluginDir := filepath.Join(dir, "plugins")
+	t.Setenv("KREW_PLUGIN_DIR", pluginDir)
+	chdir(t, dir)
+
+	// 1. Scaffold starter
+	fsNew := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fsNew)
+	_ = fsNew.Parse([]string{"new", "metrics"})
+	if code := RunPlugin(fsNew); code != errs.ExitCodeSuccess {
+		t.Fatalf("new = %d, want 0", code)
+	}
+
+	starterDir := filepath.Join(dir, "krew-metrics")
+
+	// 2. Verify passes all conformance checks
+	fsVerify := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fsVerify)
+	_ = fsVerify.Parse([]string{"verify", starterDir})
+	if code := RunPlugin(fsVerify); code != errs.ExitCodeSuccess {
+		t.Fatalf("verify = %d, want 0", code)
+	}
+
+	// 3. Install into KREW_PLUGIN_DIR
+	fsInstall := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fsInstall)
+	_ = fsInstall.Parse([]string{"install", starterDir})
+	if code := RunPlugin(fsInstall); code != errs.ExitCodeSuccess {
+		t.Fatalf("install = %d, want 0", code)
+	}
+
+	// 4. List discovers it
+	fsList := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fsList)
+	_ = fsList.Parse([]string{"list"})
+	out, code := captureStdout(t, func() errs.ExitCode { return RunPlugin(fsList) })
+	if code != errs.ExitCodeSuccess || !strings.Contains(out, "metrics") {
+		t.Fatalf("list = %d, out=%q", code, out)
+	}
+
+	// 5. Remove deletes it
+	fsRemove := flag.NewFlagSet("plugin", flag.ContinueOnError)
+	RegisterPlugin(fsRemove)
+	_ = fsRemove.Parse([]string{"remove", "metrics"})
+	if code := RunPlugin(fsRemove); code != errs.ExitCodeSuccess {
+		t.Fatalf("remove = %d, want 0", code)
+	}
+	if _, err := os.Stat(filepath.Join(pluginDir, "krew-metrics")); !os.IsNotExist(err) {
+		t.Fatalf("expected krew-metrics binary to be removed")
+	}
+}
+
+func TestPluginVerify_DetectsForbiddenImport(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/krew-bad\n\ngo 1.26\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	badCode := `package main
+
+import _ "github.com/krewire/cloud/controlplane"
+
+func main() {}
+`
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(badCode), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	chk := checkPluginBoundariesAndSecrets(dir)
+	if chk.Passed {
+		t.Fatalf("expected boundary check to fail on restricted cloud import")
+	}
+}
