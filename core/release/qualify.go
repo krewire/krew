@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/krewire/krewire/version"
+	uicomponents "github.com/krewire/ui/components"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
@@ -72,6 +73,33 @@ type QualificationReport struct {
 	Results         []BoundaryResult  `json:"results"`
 }
 
+func validateUIPackageManifest(uiDir string, m *uicomponents.Manifest) error {
+	if m == nil {
+		return fmt.Errorf("ui component manifest is nil")
+	}
+	if m.Package.Name != "@krewire/ui" {
+		return fmt.Errorf("ui package name = %q, want %q", m.Package.Name, "@krewire/ui")
+	}
+	if strings.TrimSpace(m.Package.Version) == "" {
+		return fmt.Errorf("ui package version is empty")
+	}
+	if _, err := version.ParseVersion(m.Package.Version); err != nil {
+		return fmt.Errorf("invalid ui package version %q: %w", m.Package.Version, err)
+	}
+	if len(m.Components) == 0 {
+		return fmt.Errorf("ui component catalog is empty")
+	}
+	stylesRel := m.Package.Styles
+	if strings.TrimSpace(stylesRel) == "" {
+		return fmt.Errorf("ui package styles entry is empty")
+	}
+	cssPath := filepath.Join(uiDir, stylesRel)
+	if _, err := os.Stat(cssPath); err != nil {
+		return fmt.Errorf("missing ui stylesheet %s: %w", stylesRel, err)
+	}
+	return nil
+}
+
 // DefaultCompatibilityMatrix returns the canonical list of cross-repository integration boundaries.
 func DefaultCompatibilityMatrix() []IntegrationBoundary {
 	return []IntegrationBoundary{
@@ -82,21 +110,14 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			VersionConstraint: "^0.2.0",
 			Status:            StatusSupported,
 			Owner:             "@krewire/team-runtime",
-			Description:       "Verify @krewire/ui component catalog (components.json), clean, modern CSS tokens, and component exports",
+			Description:       "Verify @krewire/ui package metadata contract, component exports, and canonical CSS stylesheet",
 			ContractCheck: func(ctx *QualificationContext) error {
 				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
-				// The official component catalog is now derived from the embedded
-				// .kiw sources and ui/components/metadata.go; no manifest file is
-				// required. Verify the metadata source and the stylesheet exist.
-				metadataPath := filepath.Join(uiDir, "components", "metadata.go")
-				if _, err := os.Stat(metadataPath); err != nil {
-					return fmt.Errorf("missing ui/components/metadata.go: %w", err)
+				m, err := uicomponents.LoadManifest()
+				if err != nil {
+					return fmt.Errorf("failed to load ui component manifest: %w", err)
 				}
-				cssPath := filepath.Join(uiDir, "styles", "krewire.css")
-				if _, err := os.Stat(cssPath); err != nil {
-					return fmt.Errorf("missing styles/krewire.css: %w", err)
-				}
-				return nil
+				return validateUIPackageManifest(uiDir, m)
 			},
 		},
 		{

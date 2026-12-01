@@ -3,10 +3,13 @@ package release
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/krewire/krewire/version"
+	uicomponents "github.com/krewire/ui/components"
 )
 
 func TestCompatibilityMatrix_InventoryAndOwnership(t *testing.T) {
@@ -89,6 +92,48 @@ func TestRunQualification_Success(t *testing.T) {
 	}
 	if unmarshaled.GitCommit != "testcommit123" {
 		t.Errorf("unmarshaled commit %q != testcommit123", unmarshaled.GitCommit)
+	}
+}
+
+func TestValidateUIPackageManifest(t *testing.T) {
+	tmp := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(tmp, "styles"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmp, "styles", "krewire.css"), []byte("/* css */"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	valid := &uicomponents.Manifest{
+		Package: uicomponents.PackageMeta{
+			Name:    "@krewire/ui",
+			Version: "0.2.0",
+			Styles:  "styles/krewire.css",
+		},
+		Components: []uicomponents.ComponentMeta{{Name: "Button"}},
+	}
+	if err := validateUIPackageManifest(tmp, valid); err != nil {
+		t.Fatalf("expected valid manifest to pass, got: %v", err)
+	}
+
+	cases := []struct {
+		name string
+		mod  func(m *uicomponents.Manifest)
+	}{
+		{"missing_name", func(m *uicomponents.Manifest) { m.Package.Name = "" }},
+		{"malformed_version", func(m *uicomponents.Manifest) { m.Package.Version = "not-a-semver" }},
+		{"empty_components", func(m *uicomponents.Manifest) { m.Components = nil }},
+		{"missing_styles", func(m *uicomponents.Manifest) { m.Package.Styles = "styles/missing.css" }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cp := *valid
+			cp.Components = append([]uicomponents.ComponentMeta(nil), valid.Components...)
+			tc.mod(&cp)
+			if err := validateUIPackageManifest(tmp, &cp); err == nil {
+				t.Fatalf("expected error for %s, got nil", tc.name)
+			}
+		})
 	}
 }
 
