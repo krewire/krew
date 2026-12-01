@@ -1,9 +1,14 @@
 package commands
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krewire/book"
@@ -47,4 +52,49 @@ func optimizeKrewireCSS(root, outDir string) error {
 	}
 	slog.Info("krewirecss: tree-shaken stylesheet generated", "target", target, "used_classes", len(merged))
 	return os.WriteFile(target, []byte(css), 0o644)
+}
+
+var (
+	reCSSVersionQuery = regexp.MustCompile(`(/assets/krewire\.css)(?:\?v=[^"'\s>]*)?`)
+	reJSVersionQuery  = regexp.MustCompile(`(/assets/krewire\.js)(?:\?v=[^"'\s>]*)?`)
+)
+
+// applyAssetContentHashes replaces ?v=<version> on krewire.css and krewire.js
+// links across all HTML files in outDir with an 8-char SHA-256 content hash so
+// browsers and CDNs bust cache automatically without manual version bumps.
+func applyAssetContentHashes(outDir string) {
+	shortHash := func(rel string) string {
+		data, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(rel)))
+		if err != nil || len(data) == 0 {
+			return ""
+		}
+		sum := sha256.Sum256(data)
+		return hex.EncodeToString(sum[:])[:8]
+	}
+	cssHash := shortHash("assets/krewire.css")
+	jsHash := shortHash("assets/krewire.js")
+	if cssHash == "" && jsHash == "" {
+		return
+	}
+
+	_ = filepath.WalkDir(outDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".html") {
+			return nil
+		}
+		raw, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return nil
+		}
+		updated := string(raw)
+		if cssHash != "" {
+			updated = reCSSVersionQuery.ReplaceAllString(updated, "$1?v="+cssHash)
+		}
+		if jsHash != "" {
+			updated = reJSVersionQuery.ReplaceAllString(updated, "$1?v="+jsHash)
+		}
+		if updated != string(raw) {
+			_ = os.WriteFile(path, []byte(updated), 0o644)
+		}
+		return nil
+	})
 }

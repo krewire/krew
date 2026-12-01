@@ -245,6 +245,14 @@ func buildProject(root string, cfg *config.Config, fs *flag.FlagSet, res shape.R
 		built = true
 	}
 
+	if built && firstErr == errs.ExitCodeSuccess {
+		outRel := flagValue(fs, "output")
+		if outRel == "" {
+			outRel = cfg.Build.Output
+		}
+		applyAssetContentHashes(joinRoot(root, outRel, config.DefaultOutput))
+	}
+
 	return built, firstErr
 }
 
@@ -299,5 +307,6 @@ func buildBookWorkload(root string, cfg *config.Config, fs *flag.FlagSet, hybrid
 		cfg.Output = origOutput
 		cfg.Base = origBase
 	}
+
 	return built, firstErr
 }
