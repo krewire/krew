@@ -233,10 +233,8 @@ func navFromConfig(links []config.Link) []book.Link {
 
 func discoverBrandLogo(root string) string {
 	candidates := []string{
-		"assets/images/krewire-logo-nbg.png",
 		"assets/images/logo.png",
 		"logo.svg",
-		"favicon.svg",
 	}
 	for _, rel := range candidates {
 		if st, err := os.Stat(filepath.Join(root, "public", filepath.FromSlash(rel))); err == nil && !st.IsDir() {
