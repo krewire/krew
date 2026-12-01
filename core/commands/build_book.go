@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/krewire/krew/core/config"
@@ -55,6 +57,7 @@ func buildManuscript(root string, cfg *config.Config, fs *flag.FlagSet, hybrid b
 		Include:    include,
 		Exclude:    exclude,
 		Lang:       lang,
+		BrandLogo:  discoverBrandLogo(root),
 	}
 	slog.Info("building book workload", "input", bcfg.Input, "output", bcfg.Output)
 	if hybrid {
@@ -226,4 +229,19 @@ func navFromConfig(links []config.Link) []book.Link {
 		out = append(out, book.Link{Text: l.Text, URL: l.URL})
 	}
 	return out
+}
+
+func discoverBrandLogo(root string) string {
+	candidates := []string{
+		"assets/images/krewire-logo-nbg.png",
+		"assets/images/logo.png",
+		"logo.svg",
+		"favicon.svg",
+	}
+	for _, rel := range candidates {
+		if st, err := os.Stat(filepath.Join(root, "public", filepath.FromSlash(rel))); err == nil && !st.IsDir() {
+			return "/" + rel
+		}
+	}
+	return ""
 }

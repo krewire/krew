@@ -71,7 +71,7 @@ func applyZeroConfigDefaults(dir string, c *Config) {
 		c.Project.Name = c.Name
 	}
 	if c.Title == "" {
-		c.Title = c.Name
+		c.Title = inferProjectTitle(dir, c.Name)
 	}
 	if c.Output == "" {
 		c.Output = DefaultOutput
@@ -123,6 +123,84 @@ func applyZeroConfigDefaults(dir string, c *Config) {
 	if hasContent && c.Input == "" {
 		c.Input = DefaultInput
 	}
+	if len(c.Nav) == 0 && hasPages {
+		c.Nav = discoverNavbarLinks(dir)
+	}
+}
+
+func inferProjectTitle(dir, name string) string {
+	for _, layout := range []string{"Landing.kiw", "Docs.kiw", "Base.kiw"} {
+		if data, err := os.ReadFile(filepath.Join(dir, "layouts", layout)); err == nil {
+			s := string(data)
+			if idx := strings.Index(s, `BrandName="`); idx != -1 {
+				rest := s[idx+len(`BrandName="`):]
+				if end := strings.IndexByte(rest, '"'); end > 0 {
+					return rest[:end]
+				}
+			}
+		}
+	}
+	for _, suffix := range []string{".com", ".io", ".dev", ".org"} {
+		if strings.HasSuffix(name, suffix) {
+			clean := strings.TrimSuffix(name, suffix)
+			if clean != "" {
+				return strings.ToUpper(clean[:1]) + clean[1:]
+			}
+		}
+	}
+	return name
+}
+
+func discoverNavbarLinks(dir string) []Link {
+	for _, layout := range []string{"Landing.kiw", "Docs.kiw", "Base.kiw"} {
+		data, err := os.ReadFile(filepath.Join(dir, "layouts", layout))
+		if err != nil {
+			continue
+		}
+		s := string(data)
+		navStart := strings.Index(s, "<Navbar")
+		navEnd := strings.Index(s, "</Navbar>")
+		if navStart == -1 || navEnd == -1 || navEnd <= navStart {
+			continue
+		}
+		section := s[navStart:navEnd]
+		if slotIdx := strings.Index(section, `slot="drawerBody"`); slotIdx != -1 {
+			section = section[:slotIdx]
+		}
+		var links []Link
+		for {
+			i := strings.Index(section, "<a ")
+			if i == -1 {
+				break
+			}
+			section = section[i:]
+			endTag := strings.Index(section, "</a>")
+			if endTag == -1 {
+				break
+			}
+			tag := section[:endTag]
+			section = section[endTag+4:]
+			hrefIdx := strings.Index(tag, `href="`)
+			gtIdx := strings.IndexByte(tag, '>')
+			if hrefIdx == -1 || gtIdx == -1 || gtIdx <= hrefIdx {
+				continue
+			}
+			hrefRest := tag[hrefIdx+6:]
+			hrefEnd := strings.IndexByte(hrefRest, '"')
+			if hrefEnd == -1 {
+				continue
+			}
+			href := hrefRest[:hrefEnd]
+			text := strings.TrimSpace(tag[gtIdx+1:])
+			if href != "" && text != "" && !strings.Contains(text, "<") {
+				links = append(links, Link{Text: text, URL: href})
+			}
+		}
+		if len(links) > 0 {
+			return links
+		}
+	}
+	return nil
 }
 
 func inferProjectName(dir string) string {
