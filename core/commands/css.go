@@ -35,6 +35,9 @@ func optimizeKrewireCSS(root, outDir string) error {
 
 	css := compiler.GenerateCSS(merged)
 	target := filepath.Join(outDir, "assets", "krewire.css")
+	if existingCSS, err := os.ReadFile(target); err == nil && len(existingCSS) > 0 {
+		css += "\n/* --- Component & Layout Styles --- */\n" + string(existingCSS)
+	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
