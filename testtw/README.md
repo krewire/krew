@@ -4,5 +4,5 @@
 
 ## Purpose
 
-- Tests project detection, shape detection, and config schema validation (`krewire.yaml`).
+- Tests project detection, shape detection, and config schema validation (zero-configuration conventions).
 - Used by unit and integration tests (e.g. `internal/config/schema_test.go`) without affecting production workloads.

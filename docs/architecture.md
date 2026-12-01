@@ -16,7 +16,7 @@ Krew is the unified developer toolchain and CLI driver for the Krewire digital S
        ▼                        ▼                        ▼                        ▼
 internal/commands      internal/dashboard         internal/scaffold       internal/config
 - Command Handlers     - Dev Dashboard Server     - Code Generators       - Schema Validator
-- Flags & Validation   - SSE Telemetry Stream     - Template Equipping    - krewire.yaml AST
+- Flags & Validation   - SSE Telemetry Stream     - Template Equipping    - zero-configuration conventions AST
 - Execution Drivers    - Web Console UI (/mcp)    - Workload Shapes       - Diagnostics
        │                        │                        │                        │
        └────────────────────────┴────────────┬───────────┴────────────────────────┘
@@ -48,7 +48,7 @@ internal/commands      internal/dashboard         internal/scaffold       intern
   - Serves local development dashboard, SSE telemetry (`/api/events`), health checks (`/api/health`), project info (`/api/info`), and mounts the MCP server endpoint.
 
 - **`internal/config` & `internal/shape`**:
-  - Declarative configuration parser (`krewire.yaml`), JSON schema validation, and project workload shape detector (`app`, `site`, `book`, `cli`, `worker`, `service`, `gateway`, `infra`).
+  - Declarative configuration parser (zero-configuration conventions), JSON schema validation, and project workload shape detector (`app`, `site`, `book`, `cli`, `worker`, `service`, `gateway`, `infra`).
 
 - **`internal/scaffold`**:
   - Deterministic project scaffolding, template extraction, and workload equipping.
