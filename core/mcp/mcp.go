@@ -18,6 +18,7 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	kiwconfig "github.com/krewire/krew/core/config"
 	kiwcontext "github.com/krewire/krew/core/context"
+	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/scaffold"
 	"github.com/krewire/krew/core/shape"
 	"github.com/krewire/krewire/model"
@@ -143,6 +144,12 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					"description": "Project uptime and health check status",
 					"mimeType":    "application/json",
 				},
+				{
+					"uri":         "krewire://ecosystem/topology",
+					"name":        "Multi-Repo Ecosystem Topology",
+					"description": "12-repository topology, go.work modules, dirty/affected repos, and bottom-up commit order",
+					"mimeType":    "application/json",
+				},
 			},
 		}, nil
 
@@ -255,6 +262,52 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 						},
 					},
 				},
+				{
+					"name":        "kiw_ecosystem_topology",
+					"description": "Inspect the 12-repository Krewire ecosystem topology, go.work sibling graph, dirty/affected repos, and bottom-up commit order.",
+					"inputSchema": map[string]any{
+						"type":       "object",
+						"properties": map[string]any{},
+					},
+				},
+				{
+					"name":        "kiw_check_import",
+					"description": "Pre-flight check whether a Go import complies with Krewire's 6-layer pyramid, third-party isolation, and zero peer coupling rules.",
+					"inputSchema": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"source_repo": map[string]any{
+								"type":        "string",
+								"description": "Source repository name (e.g. krewire, hub, krew, auth, cloud, dash)",
+							},
+							"source_module": map[string]any{
+								"type":        "string",
+								"description": "Optional source module name (e.g. model, errs, term)",
+							},
+							"target_import": map[string]any{
+								"type":        "string",
+								"description": "Target Go import path to validate",
+							},
+						},
+						"required": []string{"source_repo", "target_import"},
+					},
+				},
+				{
+					"name":        "kiw_check_docs",
+					"description": "Verify README.md and AGENTS.md presence and relative Markdown link integrity across the ecosystem.",
+					"inputSchema": map[string]any{
+						"type":       "object",
+						"properties": map[string]any{},
+					},
+				},
+				{
+					"name":        "kiw_ws_sync_check",
+					"description": "Audit go.work files and Go toolchain versions across all ecosystem repositories without mutating files.",
+					"inputSchema": map[string]any{
+						"type":       "object",
+						"properties": map[string]any{},
+					},
+				},
 			},
 		}, nil
 
@@ -309,6 +362,13 @@ func (s *Server) readResource(uri string) (string, error) {
 			"timestamp":      m["timestamp"],
 		}
 		b, _ := json.MarshalIndent(health, "", "  ")
+		return string(b), nil
+	case "krewire://ecosystem/topology":
+		topo, err := multirepo.DiscoverTopology(s.root)
+		if err != nil {
+			return "", err
+		}
+		b, _ := json.MarshalIndent(topo, "", "  ")
 		return string(b), nil
 	default:
 		return "", fmt.Errorf("unknown resource uri: %s", uri)
@@ -533,6 +593,49 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 			return fmt.Sprintf("failed to serialize record: %v", err), nil, true
 		}
 		return string(b), record, !record.OverallVerified
+
+	case "kiw_ecosystem_topology":
+		topo, err := multirepo.DiscoverTopology(s.root)
+		if err != nil {
+			return fmt.Sprintf("failed to discover ecosystem topology: %v", err), nil, true
+		}
+		b, _ := json.MarshalIndent(topo, "", "  ")
+		return string(b), topo, false
+
+	case "kiw_check_import":
+		var p struct {
+			SourceRepo   string `json:"source_repo"`
+			SourceModule string `json:"source_module"`
+			TargetImport string `json:"target_import"`
+		}
+		if err := json.Unmarshal(argsRaw, &p); err != nil {
+			return fmt.Sprintf("invalid arguments: %v", err), nil, true
+		}
+		if p.SourceRepo == "" || p.TargetImport == "" {
+			return "missing required source_repo or target_import", nil, true
+		}
+		topo, _ := multirepo.DiscoverTopology(s.root)
+		res := multirepo.CheckImportWithTopology(topo, p.SourceRepo, p.SourceModule, p.TargetImport)
+		b, _ := json.MarshalIndent(res, "", "  ")
+		return string(b), res, !res.Allowed
+
+	case "kiw_check_docs":
+		topo, err := multirepo.DiscoverTopology(s.root)
+		if err != nil {
+			return fmt.Sprintf("failed to discover topology: %v", err), nil, true
+		}
+		report := multirepo.CheckDocsIntegrity(topo)
+		b, _ := json.MarshalIndent(report, "", "  ")
+		return string(b), report, !report.Clean
+
+	case "kiw_ws_sync_check":
+		topo, err := multirepo.DiscoverTopology(s.root)
+		if err != nil {
+			return fmt.Sprintf("failed to discover topology: %v", err), nil, true
+		}
+		report := multirepo.CheckGoWorkSync(topo)
+		b, _ := json.MarshalIndent(report, "", "  ")
+		return string(b), report, !report.Clean
 
 	default:
 		return fmt.Sprintf("unknown tool %q", name), nil, true

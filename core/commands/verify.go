@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krewire/errs"
 	"github.com/krewire/krewire/model"
 	"github.com/krewire/krewire/sec"
@@ -22,6 +23,7 @@ func RegisterVerify(fs *flag.FlagSet) {
 	fs.String("agent", "krewire-agent", "agent identifier performing the verification")
 	fs.String("ledger", "", "path to tamper-evident ledger JSON file to append evidence block")
 	fs.Bool("verify-ledger", false, "verify cryptographic integrity of existing ledger file without running gates")
+	fs.Bool("docs", false, "include Docs-as-Code README/AGENTS and relative link integrity gate")
 }
 
 // RunVerify executes the canonical verification quality gates and constructs
@@ -170,6 +172,34 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 			ev.Output = sec.RedactSensitiveOutput(rawOutput)
 		}
 
+		ev.EvidenceHash = ev.ComputeHash(gitCommit)
+		evidences = append(evidences, ev)
+	}
+
+	if flagBool(fs, "docs") {
+		start := time.Now()
+		docsReport := multirepo.CheckSingleDirDocs(dir, filepath.Base(dir))
+		ev := model.VerificationEvidence{
+			GateID:      "docs",
+			Type:        model.GateTypeCustom,
+			Description: "Docs-as-Code README/AGENTS and relative link integrity gate",
+			Command:     "krew verify --docs",
+			Required:    true,
+			DurationMs:  time.Since(start).Milliseconds(),
+		}
+		if docsReport.Clean {
+			ev.Status = model.GatePassed
+			ev.ExitCode = 0
+			ev.Output = fmt.Sprintf("%d documentation files verified with 0 broken links", docsReport.FilesChecked)
+		} else {
+			ev.Status = model.GateFailed
+			ev.ExitCode = 1
+			var msgs []string
+			for _, iss := range docsReport.Issues {
+				msgs = append(msgs, iss.Message)
+			}
+			ev.Output = strings.Join(msgs, "; ")
+		}
 		ev.EvidenceHash = ev.ComputeHash(gitCommit)
 		evidences = append(evidences, ev)
 	}

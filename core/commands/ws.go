@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -9,11 +10,19 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/gomod"
+	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/shape"
 	"github.com/krewire/krewire/errs"
 )
 
-func RegisterWs(fs *flag.FlagSet) {}
+func RegisterWs(fs *flag.FlagSet) {
+	fs.Bool("check", false, "audit all go.work files and Go versions across the ecosystem without mutating")
+	fs.Bool("json", false, "output structured JSON")
+	fs.Bool("affected", false, "verify only dirty repos and their downstream dependents")
+	fs.Bool("docs", false, "run Docs-as-Code README/AGENTS and link integrity gate")
+	fs.Bool("imports", false, "run 6-layer pyramid and peer-coupling import guard")
+	fs.Bool("all", false, "show commit order for all repositories")
+}
 
 func RunWs(fs *flag.FlagSet) errs.ExitCode {
 	sub := fs.Arg(0)
@@ -28,9 +37,17 @@ func RunWs(fs *flag.FlagSet) errs.ExitCode {
 	case "remove", "rm":
 		return runWsRemove(fs, args[1:])
 	case "sync":
-		return runWsSync(fs)
+		return runWsSync(fs, args[1:])
 	case "exec":
 		return runWsExec(fs, args[1:])
+	case "context":
+		return runWsContext(fs, args[1:])
+	case "verify":
+		return runWsVerify(fs, args[1:])
+	case "commit-order":
+		return runWsCommitOrder(fs, args[1:])
+	case "check-imports":
+		return runWsCheckImports(fs, args[1:])
 	case "", "help", "-h", "--help":
 		return wsHelp()
 	default:
@@ -47,21 +64,20 @@ Usage:
   krew ws list                   list projects with kind and module
   krew ws add <path>             add module to go.work (multi-repo)
   krew ws remove <path>          remove module from go.work
-  krew ws sync                   run go work sync
+  krew ws sync [--check]         run go work sync (or audit go.work consistency with --check)
+  krew ws context [--json]       show ecosystem-wide multi-repo topology snapshot
+  krew ws verify [flags]         run quality gates across affected/all repos in bottom-up order
+  krew ws commit-order [--json]  show bottom-up commit order for dirty/affected repos
+  krew ws check-imports [--json] validate 6-layer pyramid & zero peer coupling imports
   krew ws exec <cmd> -- [args]   run command in each workspace member
 
 Examples:
   krew ws info
-  krew ws list
-  krew ws add ./services/payment
+  krew ws context --json
+  krew ws sync --check
+  krew ws verify --affected --docs --imports
+  krew ws commit-order
   krew ws exec -- go test ./...
-  krew ws exec -- go vet ./...
-
-Workspace types:
-  monorepo  — single go.mod, no go.work (e.g., single service)
-  multi-repo — go.work with use directives (hub with pkg/kiw)
-  multi-project — go.work members have different kinds (app, service, worker)
-  microservices — multiple kind=service members
 `)
 	return errs.ExitCodeUsage
 }
@@ -245,8 +261,38 @@ func runWsRemove(fs *flag.FlagSet, args []string) errs.ExitCode {
 	return errs.ExitCodeSuccess
 }
 
-func runWsSync(fs *flag.FlagSet) errs.ExitCode {
+func runWsSync(fs *flag.FlagSet, args []string) errs.ExitCode {
+	subFS := flag.NewFlagSet("ws sync", flag.ContinueOnError)
+	checkOnly := subFS.Bool("check", flagBool(fs, "check"), "audit all go.work files and Go versions across the ecosystem without mutating")
+	jsonOut := subFS.Bool("json", flagBool(fs, "json"), "output sync check report in JSON")
+	_ = subFS.Parse(args)
+
 	dir, _ := os.Getwd()
+	if *checkOnly {
+		topo, err := multirepo.DiscoverTopology(dir)
+		if err != nil {
+			return fail(err)
+		}
+		report := multirepo.CheckGoWorkSync(topo)
+		if *jsonOut {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(report)
+		} else {
+			fmt.Printf("Checked %d go.work repositories (expected Go: %s)\n", report.ReposChecked, report.ExpectedGoVersion)
+			for _, iss := range report.Issues {
+				fmt.Printf("  ✗ [%s] %s: %s\n", iss.Repo, iss.Kind, iss.Message)
+			}
+			if report.Clean {
+				fmt.Println("✓ All go.work files are synchronized and consistent.")
+			}
+		}
+		if !report.Clean {
+			return errs.ExitCodeFailure
+		}
+		return errs.ExitCodeSuccess
+	}
+
 	root, _, _ := findWorkspaceRoot(dir)
 	cmd := wsCmd(root, "sync")
 	cmd.Stdout = os.Stdout
