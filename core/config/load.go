@@ -95,6 +95,10 @@ func applyZeroConfigDefaults(dir string, c *Config) {
 	if hasPages && hasContent && c.Book.Mount == "" {
 		c.Book.Mount = "/docs"
 	}
+	if hasPages && hasContent && c.Book.TOC == nil {
+		toc := true
+		c.Book.TOC = &toc
+	}
 
 	if hasContent && c.I18n == nil {
 		if locales := discoverContentLocales(filepath.Join(dir, "content")); len(locales) > 0 {
