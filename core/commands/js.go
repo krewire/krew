@@ -27,6 +27,11 @@ func optimizeKrewireJS(root, outDir string) error {
 	for _, t := range tokensOut {
 		seen[t] = true
 	}
+	if st, err := os.Stat(filepath.Join(root, "content")); err == nil && st.IsDir() {
+		seen["learning-progress"] = true
+		seen["progress-toggle"] = true
+		seen["reading-progress"] = true
+	}
 
 	merged := make([]string, 0, len(seen))
 	for t := range seen {
