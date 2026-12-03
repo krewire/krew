@@ -5,7 +5,7 @@ import (
 	"html/template"
 )
 
-//go:embed dashboard.html
+//go:embed dashboard.kiw
 var dashboardHTML string
 
 // dashboardTemplate is pre-parsed once at initialization to prevent per-request template compilation overhead.
