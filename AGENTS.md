@@ -1,6 +1,6 @@
 # AGENTS.md — Krew Developer Toolchain Monorepo
 
-Agent guide for AI agents working inside the `krew` developer toolchain repository.
+Agent guide for AI agents working inside the `krew` developer toolchain repository ([https://krewire.com](https://krewire.com)).
 
 `krew` is the universal developer CLI and build toolchain for the Krewire ecosystem.
 
@@ -28,9 +28,9 @@ Coordinated via `go.work` across 4 independent Go modules:
 
 ```bash
 gofmt -l .
-go vet ./...
-go test ./...
-CGO_ENABLED=0 go build ./...
+for mod in $(awk '/^\t\.\//{print $1"/..."}' go.work); do
+  go vet "$mod" && go test "$mod" && CGO_ENABLED=0 go build -o /dev/null "$mod"
+done
 ```
 
 
@@ -40,21 +40,24 @@ CGO_ENABLED=0 go build ./...
 
 All AI coding agents and contributors should use **Krewire MCP** to ground architectural decisions, `.kiw` UI usage, migrations, and documentation lookups in the authoritative ecosystem state:
 
-- **Architecture & Layering**: `get_ecosystem()`, `get_architecture_rules()`, `check_layering_rule(from, to)`
-- **Documentation**: `search_docs(query, locale, limit)`, `get_doc(path, locale)`, `list_docs(locale)`
-- **UI Components**: `list_components(category)`, `get_component(name)`
-- **CLI & Scaffolding**: `get_cli_commands()`, `generate_migration(table_name, migration_name)`, `scaffold_project_config(template, name)`
+- **Remote MCP (`https://krewire.com/mcp`)**:
+  - **Architecture & Layering**: `get_ecosystem()`, `get_architecture_rules()`, `check_layering_rule(from, to)`
+  - **Documentation**: `search_docs(query, locale, limit)`, `get_doc(path, locale)`, `list_docs(locale)`
+  - **UI Components**: `list_components(category)`, `get_component(name)`
+  - **CLI & Scaffolding**: `get_cli_commands()`, `generate_migration(table_name, migration_name)`, `scaffold_project_config(template, name)`
+- **Local Workspace MCP (`krew mcp` / `krew mcp --stdio`)**:
+  - `kiw_inspect_project`, `kiw_list_routes`, `kiw_make_scaffold`, `kiw_get_metrics`, `kiw_run_tests`, `kiw_context`, `kiw_verify`, `kiw_ecosystem_topology`, `kiw_check_import`, `kiw_check_docs`, `kiw_ws_sync_check`
 
 ### Setup & Installation
 
 #### Option A: Remote MCP Server (Recommended)
-Connect any MCP-compatible client (Antigravity, Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`) to `https://krewire.com/mcp/sse`:
+Connect any MCP-compatible client (Antigravity, Cursor `.cursor/mcp.json`, Claude Desktop `claude_desktop_config.json`) to the single unified endpoint `https://krewire.com/mcp` (JSON-RPC over POST, SSE over GET):
 
 ```json
 {
   "mcpServers": {
     "krewire": {
-      "url": "https://krewire.com/mcp/sse"
+      "url": "https://krewire.com/mcp"
     }
   }
 }

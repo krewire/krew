@@ -137,8 +137,9 @@ func RunMCP(fs *flag.FlagSet) errs.ExitCode {
 		yellow := func(s string) string { return tm.Paint(s, term.ColorYellow, []term.Style{term.StyleBold}) }
 
 		fmt.Printf("\n  %s\n", boldCyan("Krewire MCP Server (HTTP/SSE)"))
-		fmt.Printf("  %s http://%s/mcp/sse\n", dim("SSE Endpoint:     "), green(addr))
-		fmt.Printf("  %s http://%s/mcp/message\n", dim("Message Endpoint: "), addr)
+		fmt.Printf("  %s http://%s/mcp\n", dim("MCP Endpoint:     "), green(addr))
+		fmt.Printf("  %s POST JSON-RPC, GET text/event-stream\n", dim("Transports:       "))
+		fmt.Printf("  %s http://%s/mcp/sse, http://%s/mcp/message\n", dim("Legacy aliases:   "), addr, addr)
 
 		if !loopback {
 			fmt.Fprintf(os.Stderr, "\n  %s %s\n", yellow("[WARNING]"), tm.Paint(fmt.Sprintf("Bound to non-loopback address %s. Tool execution is network-accessible.", addr), term.ColorYellow, nil))

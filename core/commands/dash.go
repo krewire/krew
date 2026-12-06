@@ -117,7 +117,7 @@ func runDashServer(fs *flag.FlagSet) errs.ExitCode {
 	fmt.Printf("  %s http://%s\n", dim("Dashboard:  "), green(addr))
 	fmt.Printf("  %s http://%s/api/health\n", dim("Health API: "), addr)
 	fmt.Printf("  %s http://%s/api/metrics\n", dim("Metrics API:"), addr)
-	fmt.Printf("  %s http://%s/mcp/sse\n\n", dim("MCP Server: "), addr)
+	fmt.Printf("  %s http://%s/mcp\n\n", dim("MCP Server: "), addr)
 	fmt.Printf("  %s\n\n", dim("Press Ctrl+C to stop."))
 
 	sigChan := make(chan os.Signal, 1)

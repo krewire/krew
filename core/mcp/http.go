@@ -144,7 +144,12 @@ func NewHTTPTransport(srv *Server, opts ...SecurityOptions) *HTTPTransport {
 	}
 }
 
-// Mount attaches MCP routes (/sse and /message) under prefix to the given mux.
+// Mount attaches the unified MCP endpoint, its backward-compatible /sse and
+// /message aliases under prefix to the given mux.
+//
+// The canonical entry point is prefix itself: POST carries JSON-RPC messages,
+// GET with "Accept: text/event-stream" opens the SSE stream, and any other GET
+// returns endpoint metadata.
 func (h *HTTPTransport) Mount(mux *http.ServeMux, prefix string) {
 	prefix = stringsTrimSlash(prefix)
 	if prefix == "" {
@@ -157,8 +162,99 @@ func (h *HTTPTransport) Mount(mux *http.ServeMux, prefix string) {
 	ssePath := prefix + "/sse"
 	msgPath := prefix + "/message"
 
+	mux.HandleFunc(prefix, h.handleRoot)
+	mux.HandleFunc(prefix+"/", h.handleRoot)
 	mux.HandleFunc(ssePath, h.handleSSE)
 	mux.HandleFunc(msgPath, h.handleMessage)
+}
+
+// wantsEventStream reports whether the client asked for an SSE stream, either
+// through the standard Accept header or an explicit stream query parameter.
+func wantsEventStream(r *http.Request) bool {
+	switch strings.ToLower(strings.TrimSpace(r.URL.Query().Get("stream"))) {
+	case "1", "true", "sse":
+		return true
+	}
+	for _, part := range strings.Split(r.Header.Get("Accept"), ",") {
+		if strings.Contains(strings.ToLower(part), "text/event-stream") {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *HTTPTransport) prefixPath() string {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	if h.prefix == "" {
+		return "/mcp"
+	}
+	return h.prefix
+}
+
+// handleRoot serves the unified MCP endpoint with the same security controls as
+// the dedicated transport routes.
+func (h *HTTPTransport) handleRoot(w http.ResponseWriter, r *http.Request) {
+	if !h.applyCORS(w, r) {
+		return
+	}
+
+	prefix := h.prefixPath()
+	if stringsTrimSlash(r.URL.Path) != prefix {
+		http.NotFound(w, r)
+		return
+	}
+
+	if r.Method == http.MethodOptions {
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-MCP-Token, X-MCP-Session-ID")
+		w.Header().Set("Access-Control-Max-Age", "86400")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	if r.Method == http.MethodPost {
+		h.handleMessage(w, r)
+		return
+	}
+
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, POST, OPTIONS")
+		http.Error(w, "method not allowed: unified MCP endpoint accepts GET, POST, and OPTIONS", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if !h.isAuthorized(r) {
+		w.Header().Set("WWW-Authenticate", `Bearer realm="krew-mcp"`)
+		http.Error(w, "unauthorized: valid authentication token required", http.StatusUnauthorized)
+		return
+	}
+
+	if !h.checkRateLimit(w, r) {
+		return
+	}
+
+	if wantsEventStream(r) {
+		h.serveSSE(w, r, prefix)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"server":           "krew",
+		"description":      "Krewire Workspace Model Context Protocol (MCP) Server",
+		"protocol_version": ProtocolVersion,
+		"endpoint":         prefix,
+		"transports": map[string]string{
+			"http": "POST " + prefix,
+			"sse":  "GET " + prefix + " with Accept: text/event-stream",
+		},
+		"endpoints": map[string]string{
+			"mcp":            prefix,
+			"legacy_sse":     prefix + "/sse",
+			"legacy_message": prefix + "/message",
+		},
+	})
 }
 
 func stringsTrimSlash(s string) string {
@@ -378,6 +474,12 @@ func (h *HTTPTransport) handleSSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.serveSSE(w, r, h.prefixPath()+"/message")
+}
+
+// serveSSE streams JSON-RPC responses as Server-Sent Events. Clients post their
+// requests back to endpointBase with the sessionId query parameter attached.
+func (h *HTTPTransport) serveSSE(w http.ResponseWriter, r *http.Request, endpointBase string) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
@@ -398,14 +500,8 @@ func (h *HTTPTransport) handleSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.WriteHeader(http.StatusOK)
 
-	// Send endpoint event for MCP clients with dynamically mounted prefix
-	h.mu.RLock()
-	prefix := h.prefix
-	h.mu.RUnlock()
-	if prefix == "" {
-		prefix = "/mcp"
-	}
-	endpointURI := fmt.Sprintf("%s/message?sessionId=%s", prefix, sessionID)
+	// Send endpoint event for MCP clients on the endpoint the request arrived at
+	endpointURI := fmt.Sprintf("%s?sessionId=%s", endpointBase, sessionID)
 	fmt.Fprintf(w, "event: endpoint\ndata: %s\n\n", endpointURI)
 	flusher.Flush()
 
