@@ -41,6 +41,10 @@ This guide explains how to install, build, and run **Krew** locally as the devel
 
 # Create a documentation site
 ./bin/krew new my-docs --site
+
+# Create an online store (name: a lower-case slug), then resolve its modules
+./bin/krew new my-shop --store --module example.com/my-shop
+cd my-shop && go mod tidy
 ```
 
 ### 2. Live Development Server

@@ -30,7 +30,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("doctor", "diagnose developer environment, toolchain prerequisites, and workspace", commands.RegisterDoctor, commands.RunDoctor).WithGroup("inspect").WithExample("krew doctor")).
 		Command(tui.NewCommand("self-update", "update the krew toolchain to the latest stable release", commands.RegisterSelfUpdate, commands.RunSelfUpdate).WithGroup("inspect").WithExample("krew self-update --check")).
 		// Project commands
-		Command(tui.NewCommand("new", "create a project in a new directory (app by default; --site, --book, --cli, …); asks for name and kind when run bare", commands.RegisterNew, commands.RunNew).WithGroup("project").WithCore().WithExample("krew new my-site --site")).
+		Command(tui.NewCommand("new", "create a project in a new directory (app by default; --site, --book, --cli, --store, …); asks for name and kind when run bare", commands.RegisterNew, commands.RunNew).WithGroup("project").WithCore().WithExample("krew new my-site --site")).
 		Command(tui.NewCommand("init", "set up Krewire in the current directory, optionally equipping a kind (--site, --book, …); asks for the kind when run bare", commands.RegisterInit, commands.RunInit).WithGroup("project").WithExample("krew init --site")).
 		Command(tui.NewCommand("dev", "live development server: watches files, rebuilds, and hot-reloads sites/books or restarts apps and services", commands.RegisterDev, commands.RunDev).WithGroup("develop").WithCore().WithExample("krew dev")).
 		Command(tui.NewCommand("build", "build the project for production (site, book, app, cli, worker, service, gateway, infra)", commands.RegisterBuild, commands.RunBuild).WithGroup("build").WithCore().WithExample("krew build")).

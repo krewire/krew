@@ -26,7 +26,7 @@
 - `core/ecosystem`: `DetectAllHosts`, `DetectHost`, and `FindColocated` for discovering colocated Node/PHP/Go host projects.
 
 ### Scaffolding & UI Component Management (`scaffold`, `kui`)
-- `core/scaffold`: Generates projects and equips `Variant`s (`VariantApp`, `VariantStatic`, `VariantBook`, `VariantCLI`, `VariantWorker`, `VariantService`, `VariantGateway`, `VariantInfra`, `VariantTemplate`) with sentinel guards (`ErrInvalidName`, `ErrProjectExists`, `ErrNotEmpty`, `ErrConflict`).
+- `core/scaffold`: Generates projects and equips `Variant`s (`VariantApp`, `VariantStatic`, `VariantBook`, `VariantCLI`, `VariantWorker`, `VariantService`, `VariantGateway`, `VariantInfra`, `VariantStore`, `VariantTemplate`) with sentinel guards (`ErrInvalidName`, `ErrProjectExists`, `ErrNotEmpty`, `ErrConflict`).
 - `core/kui`: Manages vendored `.kiw` components in `components/` (`Dir = "components"`) tracked by `.kui-lock.json` (`LockFile`), `ReadLock`, `State`, and `ErrModified`.
 
 ### Developer Server, MCP & Diagnostics (`dashboard`, `mcp`, `bench`)

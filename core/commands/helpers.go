@@ -49,6 +49,7 @@ func commandError(err error) errs.ExitCode {
 	fmt.Fprint(os.Stderr, errs.FormatTree(err))
 	switch {
 	case errors.Is(err, scaffold.ErrInvalidName),
+		errors.Is(err, scaffold.ErrInvalidStoreName),
 		errors.Is(err, scaffold.ErrProjectExists),
 		errors.Is(err, scaffold.ErrNotEmpty),
 		errors.Is(err, scaffold.ErrConflict):

@@ -17,7 +17,7 @@ func TestRegisterNew(t *testing.T) {
 	expectedFlags := []string{
 		"module", "dir", "site", "book", "cli",
 		"app", "worker", "service", "gateway", "infra",
-		"template", "title", "no-input",
+		"store", "template", "title", "no-input",
 	}
 	for _, name := range expectedFlags {
 		if fs.Lookup(name) == nil {
@@ -356,6 +356,47 @@ func TestRunInit_WorkerServiceInfra(t *testing.T) {
 				t.Errorf("%s missing %q, got: %s", checkPath, checkWant, string(data))
 			}
 		})
+	}
+}
+
+func TestRunNew_Store(t *testing.T) {
+	run := func(args ...string) errs.ExitCode {
+		fs := flag.NewFlagSet("new", flag.ContinueOnError)
+		RegisterNew(fs)
+		if err := fs.Parse(args); err != nil {
+			t.Fatal(err)
+		}
+		return RunNew(fs)
+	}
+	dir := t.TempDir()
+	chdir(t, dir)
+
+	if code := run("--store", "--module", "example.com/my-shop", "my-shop"); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunNew --store = %v", code)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "my-shop", "go.mod"))
+	if err != nil || !strings.HasPrefix(string(data), "module example.com/my-shop\n") {
+		t.Fatalf("go.mod = %q, %v", data, err)
+	}
+	if code := run("--store", "--dir", "apps", "other-shop"); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunNew --store --dir = %v", code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "apps", "other-shop", "main.go")); err != nil {
+		t.Error(err)
+	}
+
+	for _, args := range [][]string{
+		{"--store", "my-shop"},        // exists
+		{"--store", "My_Shop"},        // not a slug
+		{"--store", "--site", "both"}, // two variants
+		{"--store", "--template", "https://example.com/starter.git", "both"}, // store and template
+	} {
+		if code := run(args...); code != errs.ExitCodeUsage {
+			t.Errorf("RunNew(%v) = %v, want usage error", args, code)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "both")); err == nil {
+		t.Error("a rejected call created its directory")
 	}
 }
 

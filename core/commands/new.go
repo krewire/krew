@@ -23,6 +23,7 @@ func RegisterNew(fs *flag.FlagSet) {
 	fs.Bool("service", false, "equip a standalone microservice (cloud/service)")
 	fs.Bool("gateway", false, "equip an API gateway (pkg/web/gateway)")
 	fs.Bool("infra", false, "equip a cloud infrastructure blueprint (cloud/infra)")
+	fs.Bool("store", false, "create an online store (catalog, checkout, payments) from the core store starter")
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
 	fs.String("title", "", "site title for the site and book variants")
 	fs.Bool("no-input", false, "never prompt; fail with usage when the project name is missing")
@@ -50,14 +51,18 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 	service := flagBool(fs, "service")
 	gateway := flagBool(fs, "gateway")
 	infra := flagBool(fs, "infra")
+	store := flagBool(fs, "store")
 	templateURL := flagValue(fs, "template")
 
-	if count := boolCount(site, book, cli, app, worker, service, gateway, infra, templateURL != ""); count > 1 {
-		fmt.Fprintln(os.Stderr, "krew new: choose at most one variant: --site, --book, --cli, --app, --worker, --service, --gateway, --infra, or --template")
+	if count := boolCount(site, book, cli, app, worker, service, gateway, infra, store, templateURL != ""); count > 1 {
+		fmt.Fprintln(os.Stderr, "krew new: choose at most one variant: --site, --book, --cli, --app, --worker, --service, --gateway, --infra, --store, or --template")
 		return errs.ExitCodeUsage
 	}
 
 	parentDir := flagValue(fs, "dir")
+	if store {
+		return newStore(name, parentDir, flagValue(fs, "module"))
+	}
 	cleanedPath := filepath.Clean(name)
 	projectName := filepath.Base(cleanedPath)
 	if projectName == "." || projectName == "/" || projectName == "" {
@@ -148,5 +153,25 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		fmt.Println("created " + filepath.Join(name, path))
 	}
 	fmt.Printf("\nNext steps:\n  cd %s\n  krew dev\n", name)
+	return errs.ExitCodeSuccess
+}
+
+// newStore creates an online store. Dependencies are left to an explicit
+// `go mod tidy`, so scaffolding needs no network and a resolution error is
+// shown to the user.
+func newStore(name, parentDir, module string) errs.ExitCode {
+	created, err := scaffold.NewStore(scaffold.Options{Name: name, Dir: parentDir, Module: module})
+	if err != nil {
+		return commandError(err)
+	}
+	target := name
+	if !filepath.IsAbs(name) {
+		target = filepath.Join(parentDir, name)
+	}
+	slog.Info("scaffolded Krewire project", "name", name, "variant", scaffold.VariantStore, "files", len(created))
+	for _, path := range created {
+		fmt.Println("created " + filepath.Join(target, path))
+	}
+	fmt.Printf("\nNext steps:\n  cd %s\n  go mod tidy\n  krew dev\n\nThen open http://demo.localhost:8080 (fake payments, data in memory; see README.md).\n", target)
 	return errs.ExitCodeSuccess
 }

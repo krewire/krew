@@ -16,6 +16,9 @@ var (
 	// ErrInvalidName is returned when the project name contains invalid
 	// characters or path separators.
 	ErrInvalidName = errors.New("invalid project name: use letters, digits, dashes, dots, or underscores")
+	// ErrInvalidStoreName is returned by NewStore when the directory name is
+	// not the slug the store starter requires.
+	ErrInvalidStoreName = errors.New("invalid store name: start with a lower-case letter and use only lower-case letters, digits, or dashes (39 characters at most)")
 	// ErrProjectExists is returned when the target directory exists and is
 	// not empty.
 	ErrProjectExists = errors.New("refusing to scaffold: directory already exists and is not empty")
@@ -53,6 +56,9 @@ const (
 	VariantGateway Variant = "gateway"
 	// VariantInfra is a declarative cloud infrastructure blueprint project (cloud/infra).
 	VariantInfra Variant = "infra"
+	// VariantStore is a multi-store online shop rendered from the store starter
+	// of the Krewire core. It is created by NewStore, not by Equip.
+	VariantStore Variant = "store"
 	// VariantTemplate clones a remote starter repository into the target.
 	VariantTemplate Variant = "template"
 )

@@ -14,7 +14,7 @@ krew/
 │   ├── cli/      # App builder & command registration (39 commands, incl. agent delegation)
 │   ├── commands/ # CLI subcommands (init, dev, build, test, verify, migrate, ws, boost, dash, etc.)
 │   ├── dashboard/# Embedded HTTP/SSE developer dashboard & /mcp endpoint
-│   ├── scaffold/ # Project templates and variants (app, site, book, cli, worker, service, gateway, infra, template)
+│   ├── scaffold/ # Project templates and variants (app, site, book, cli, worker, service, gateway, infra, store, template)
 │   ├── mcp/      # Model Context Protocol (2024-11-05) stdio & HTTP/SSE devtools server
 │   └── release/  # Ecosystem qualification and release planner
 ├── conformance/  # CLI command-contract and cross-platform conformance tests
@@ -23,7 +23,7 @@ krew/
 
 ## Features
 
-- **Project Scaffolding**: `krew new` and `krew init` for 8 workload kinds (`app`, `site`, `book`, `service`, `worker`, `infra`, `gateway`, `template`).
+- **Project Scaffolding**: `krew new` and `krew init` for 8 workload kinds (`app`, `site`, `book`, `service`, `worker`, `infra`, `gateway`, `template`), plus `krew new <name> --store` for a multi-store online shop rendered from the `templates` module of `krewire/krewire`.
 - **Live Development**: `krew dev` with Hot Module Reloading (HMR) and in-memory assets.
 - **Production Compilation**: `krew build` producing hermetic, CGO-free single static binaries.
 - **Database Migrations**: `krew migrate` supporting Go-native migrations and SQL files with automatic WAL driver tuning via `github.com/krewire/hub/*`.

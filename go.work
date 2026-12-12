@@ -46,6 +46,7 @@ use (
 	../krewire/runtime
 	../krewire/sec
 	../krewire/storage
+	../krewire/templates
 	../krewire/testing
 	../krewire/toolchain
 	../krewire/validation
