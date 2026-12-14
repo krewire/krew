@@ -18,8 +18,7 @@ var krewireLayerHints = map[string]int{
 	"tui":               2,
 	"agent":             2,
 	"krew":              3,
-	"auth":              4,
-	"cloud":             4,
+	"services":          4,
 	"dash":              5,
 	"internal":          5,
 	"krewire.com":       5,
@@ -137,17 +136,18 @@ func CheckImport(sourceRepo, sourceModule, targetImport string) ImportCheckResul
 	}
 
 	// Rule 4: Zero lateral peer coupling at Layer 4 & Layer 5.
-	if sourceRepo == "auth" && (targetRepo == "cloud" || targetRepo == "dash") {
+	// The `services` repository packages the former `auth` and `cloud` platforms
+	// as sub-modules, so those sub-platforms may import one another freely inside
+	// the repository. Cross-repository peer coupling still applies: Dash may not
+	// link the private Cloud control plane, while Auth's public contracts remain
+	// importable by Dash.
+	if sourceRepo == "services" && targetRepo == "dash" {
 		return deny(sourceRepo, sourceModule, "", targetImport, "zero_peer_coupling",
-			fmt.Sprintf("auth must never import peer platform %s (%q)", targetRepo, targetImport))
+			fmt.Sprintf("services must never import peer platform dash (%q)", targetImport))
 	}
-	if sourceRepo == "cloud" && targetRepo == "dash" {
+	if sourceRepo == "dash" && targetRepo == "services" && targetMod == "cloud" {
 		return deny(sourceRepo, sourceModule, "", targetImport, "zero_peer_coupling",
-			fmt.Sprintf("cloud must never import peer platform dash (%q)", targetImport))
-	}
-	if sourceRepo == "dash" && targetRepo == "cloud" {
-		return deny(sourceRepo, sourceModule, "", targetImport, "zero_peer_coupling",
-			fmt.Sprintf("dash must never import peer platform cloud (%q)", targetImport))
+			fmt.Sprintf("dash must never import private cloud packages from services (%q)", targetImport))
 	}
 
 	// Rule 5: Tooling isolation guard — no Layer 2 repo may import `krew`.

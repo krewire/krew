@@ -22,35 +22,51 @@ use (
 	../krewire/assets
 	../krewire/auth
 	../krewire/book
+	../krewire/broadcast
 	../krewire/cache
 	../krewire/cloud
+	../krewire/cmd/go-krewire
 	../krewire/collab
 	../krewire/commerce
 	../krewire/config
 	../krewire/conformance
+	../krewire/crypt
 	../krewire/env
 	../krewire/errs
+	../krewire/event
+	../krewire/feature
 	../krewire/file
 	../krewire/fs
 	../krewire/functional
+	../krewire/httpclient
 	../krewire/i18n
+	../krewire/inertia
 	../krewire/lifecycle
 	../krewire/log
 	../krewire/mail
 	../krewire/markdown
 	../krewire/model
+	../krewire/notification
 	../krewire/observe
 	../krewire/orm
+	../krewire/process
+	../krewire/queue
 	../krewire/resilience
 	../krewire/router
 	../krewire/runtime
+	../krewire/schedule
+	../krewire/search
 	../krewire/sec
+	../krewire/sms
 	../krewire/storage
+	../krewire/task
 	../krewire/testing
 	../krewire/toolchain
 	../krewire/validation
+	../krewire/vanity
 	../krewire/version
 	../krewire/web
+	../krewire/workflow
 	../krewire/workgraph
 	../tui/core
 	../tui/term

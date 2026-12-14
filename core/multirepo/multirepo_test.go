@@ -25,10 +25,12 @@ func TestCheckImport_Rules(t *testing.T) {
 		{"krewire_to_krew_denied", "krewire", "web", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"agent_to_krew_denied", "agent", "core", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"krew_to_agent_allowed", "krew", "core", "github.com/krewire/agent/core", true, ""},
-		{"krew_to_cloud_denied", "krew", "core", "github.com/krewire/cloud/api", false, "downward_only_layering"},
-		{"auth_to_cloud_denied", "auth", "identity", "github.com/krewire/cloud/api", false, "zero_peer_coupling"},
-		{"cloud_to_dash_denied", "cloud", "api", "github.com/krewire/dash/server", false, "zero_peer_coupling"},
-		{"dash_to_cloud_denied", "dash", "api", "github.com/krewire/cloud/api", false, "zero_peer_coupling"},
+		{"krew_to_services_denied", "krew", "core", "github.com/krewire/services/cloud/api", false, "downward_only_layering"},
+		{"services_auth_to_cloud_allowed", "services", "auth", "github.com/krewire/services/cloud/api", true, ""},
+		{"services_cloud_to_auth_allowed", "services", "cloud", "github.com/krewire/services/auth/rbac", true, ""},
+		{"services_to_dash_denied", "services", "api", "github.com/krewire/dash/server", false, "zero_peer_coupling"},
+		{"dash_to_cloud_denied", "dash", "api", "github.com/krewire/services/cloud/api", false, "zero_peer_coupling"},
+		{"dash_to_auth_allowed", "dash", "api", "github.com/krewire/services/auth/identity", true, ""},
 	}
 
 	for _, tc := range cases {

@@ -25,8 +25,8 @@ type Manifest struct {
 var Modules = []Manifest{
 	{Name: "krewire", Dir: "krewire", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "krew", Dir: "krew", VersionFile: "version/version.go", Tier: model.TierEnterprise},
-	{Name: "auth", Dir: "auth", VersionFile: "version/version.go", Tier: model.TierFree},
-	{Name: "cloud", Dir: "cloud", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "auth", Dir: "services/auth", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "cloud", Dir: "services/cloud", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "dash", Dir: "dash", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "agent", Dir: "agent", VersionFile: "version/version.go", Tier: model.TierFree},
 }

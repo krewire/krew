@@ -1,6 +1,6 @@
 # Krew (`github.com/krewire/krew`)
 
-Unified developer toolchain, CLI driver, scaffolding engine, dev server, build orchestrator, and Model Context Protocol (MCP) server for the Krewire digital SDLC ecosystem.
+Unified developer toolchain, CLI driver, scaffolding engine, dev server, build orchestrator, and Model Context Protocol (MCP) server for the [Krewire](https://krewire.com) digital SDLC ecosystem.
 
 The repository operates as a **Pure Multi-Module Monorepo** comprising **4 independent Go modules** linked via `go.work`, with zero `go.mod` at the repository root.
 
@@ -11,7 +11,7 @@ krew/
 ├── go.work       # Go workspace linking 4 local modules and sibling checkouts (agent, hub, krewire, tui, ui)
 ├── cli/          # Primary binary entrypoint (main.go -> core/cli.BuildApp("krew"))
 ├── core/         # Core developer toolchain commands, scaffolding, dev server, builds, MCP
-│   ├── cli/      # App builder & command registration (39 commands, incl. agent delegation)
+│   ├── cli/      # App builder & command registration (45 registered commands: 43 primary, 2 hidden aliases across 6 groups: agent, inspect, project, develop, build, ship)
 │   ├── commands/ # CLI subcommands (init, dev, build, test, verify, migrate, ws, boost, dash, etc.)
 │   ├── dashboard/# Embedded HTTP/SSE developer dashboard & /mcp endpoint
 │   ├── scaffold/ # Project templates and variants (app, site, book, cli, worker, service, gateway, infra, template)
@@ -23,7 +23,7 @@ krew/
 
 ## Features
 
-- **Project Scaffolding**: `krew new` and `krew init` for 8 workload kinds (`app`, `site`, `book`, `service`, `worker`, `infra`, `gateway`, `template`).
+- **Project Scaffolding**: `krew new` and `krew init` for 8 workload kinds (`app`, `site`, `book`, `cli`, `service`, `worker`, `gateway`, `infra`), plus remote `--template <git-url>`.
 - **Live Development**: `krew dev` with Hot Module Reloading (HMR) and in-memory assets.
 - **Production Compilation**: `krew build` producing hermetic, CGO-free single static binaries.
 - **Database Migrations**: `krew migrate` supporting Go-native migrations and SQL files with automatic WAL driver tuning via `github.com/krewire/hub/*`.
@@ -44,9 +44,9 @@ krew/
 Before submitting changes:
 ```bash
 gofmt -l .
-go vet ./...
-go test ./...
-CGO_ENABLED=0 go build ./...
+for mod in $(awk '/^\t\.\//{print $1"/..."}' go.work); do
+  go vet "$mod" && go test "$mod" && CGO_ENABLED=0 go build -o /dev/null "$mod"
+done
 ```
 
 ## License

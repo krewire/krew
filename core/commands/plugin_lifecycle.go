@@ -218,8 +218,7 @@ func checkGoCmd(dir, checkName string, extraEnv []string, bin string, args ...st
 }
 
 var forbiddenPluginImports = []string{
-	`"github.com/krewire/auth/`,
-	`"github.com/krewire/cloud/`,
+	`"github.com/krewire/services/`,
 	`"github.com/krewire/dash/`,
 }
 

@@ -149,7 +149,7 @@ func TestPluginVerify_DetectsForbiddenImport(t *testing.T) {
 	}
 	badCode := `package main
 
-import _ "github.com/krewire/cloud/controlplane"
+import _ "github.com/krewire/services/cloud/controlplane"
 
 func main() {}
 `

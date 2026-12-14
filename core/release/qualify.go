@@ -149,16 +149,16 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-cloud",
 			Description:       "Verify cloud PaaS control plane consumes krewire core, runner, and gateway contracts",
 			ContractCheck: func(ctx *QualificationContext) error {
-				cloudDir := filepath.Join(ctx.WorkspaceRoot, "cloud")
+				cloudDir := filepath.Join(ctx.WorkspaceRoot, "services", "cloud")
 				if _, err := os.Stat(cloudDir); os.IsNotExist(err) {
 					return nil
 				}
 				modData, err := readRepoManifest(cloudDir)
 				if err != nil {
-					return fmt.Errorf("missing cloud/go.mod: %w", err)
+					return fmt.Errorf("missing services/cloud/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("cloud/go.mod must depend on github.com/krewire/krewire")
+					return fmt.Errorf("services/cloud/go.mod must depend on github.com/krewire/krewire")
 				}
 				return nil
 			},
@@ -172,16 +172,16 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-iam",
 			Description:       "Verify auth IAM platform consumes krewire security primitives and errors",
 			ContractCheck: func(ctx *QualificationContext) error {
-				authDir := filepath.Join(ctx.WorkspaceRoot, "auth")
+				authDir := filepath.Join(ctx.WorkspaceRoot, "services", "auth")
 				if _, err := os.Stat(authDir); os.IsNotExist(err) {
 					return nil
 				}
 				modData, err := readRepoManifest(authDir)
 				if err != nil {
-					return fmt.Errorf("missing auth/go.mod: %w", err)
+					return fmt.Errorf("missing services/auth/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("auth/go.mod must depend on github.com/krewire/krewire")
+					return fmt.Errorf("services/auth/go.mod must depend on github.com/krewire/krewire")
 				}
 				return nil
 			},
@@ -266,16 +266,17 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-iam",
 			Description:       "Verify decoupled token verification contract between Auth and Cloud PaaS",
 			ContractCheck: func(ctx *QualificationContext) error {
-				cloudDir := filepath.Join(ctx.WorkspaceRoot, "cloud")
-				if _, err := os.Stat(cloudDir); os.IsNotExist(err) {
+				servicesDir := filepath.Join(ctx.WorkspaceRoot, "services")
+				if _, err := os.Stat(servicesDir); os.IsNotExist(err) {
 					return nil
 				}
-				modData, err := readRepoManifest(cloudDir)
+				modData, err := readRepoManifest(servicesDir)
 				if err != nil {
-					return fmt.Errorf("missing cloud/go.mod: %w", err)
+					return fmt.Errorf("missing services/go.work: %w", err)
 				}
-				if !strings.Contains(string(modData), "auth") {
-					return fmt.Errorf("cloud/go.mod must require github.com/krewire/auth")
+				manifest := string(modData)
+				if !strings.Contains(manifest, "./cloud/") || !strings.Contains(manifest, "./auth/") {
+					return fmt.Errorf("services/go.work must include both ./cloud and ./auth modules")
 				}
 				if reqs, ok := ctx.ModuleRequirements["cloud"]; ok {
 					if _, hasAuth := reqs["auth"]; !hasAuth {
@@ -302,8 +303,8 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 				if err != nil {
 					return fmt.Errorf("missing dash/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "auth") {
-					return fmt.Errorf("dash/go.mod must require github.com/krewire/auth")
+				if !strings.Contains(string(modData), "services/auth") {
+					return fmt.Errorf("dash/go.mod must require github.com/krewire/services/auth")
 				}
 				if reqs, ok := ctx.ModuleRequirements["dash"]; ok {
 					if _, hasAuth := reqs["auth"]; !hasAuth {

@@ -180,10 +180,8 @@ func expandKrewireShortcut(pkg string) string {
 		return "github.com/krewire/ui/core"
 	case "krew", "@krewire/krew":
 		return "github.com/krewire/krew"
-	case "auth", "@krewire/auth":
-		return "github.com/krewire/auth"
-	case "cloud", "@krewire/cloud":
-		return "github.com/krewire/cloud"
+	case "services", "@krewire/services", "auth", "@krewire/auth", "cloud", "@krewire/cloud":
+		return "github.com/krewire/services"
 	case "dash", "@krewire/dash":
 		return "github.com/krewire/dash"
 	default:
