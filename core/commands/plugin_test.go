@@ -52,7 +52,7 @@ func TestPluginSearch_FiltersLocalRegistry(t *testing.T) {
 	if code != errs.ExitCodeSuccess {
 		t.Fatalf("RunPlugin(search) = %d, want 0", code)
 	}
-	if !strings.Contains(out, "hub/postgres") || strings.Contains(out, "hub/redis") {
+	if !strings.Contains(out, "data/postgres") || strings.Contains(out, "data/redis") {
 		t.Errorf("unexpected search output:\n%s", out)
 	}
 }

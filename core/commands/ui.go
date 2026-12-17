@@ -12,8 +12,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/kui"
-	"go.krewire.com/ui/components"
 	"go.krewire.com/core/errors"
+	"go.krewire.com/ui/components"
 )
 
 // RegisterUI registers flags for the ui command.

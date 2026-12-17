@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	kiwdsl "go.krewire.com/ui/kiw"
 	"go.krewire.com/core/errors"
+	kiwdsl "go.krewire.com/ui/kiw"
 )
 
 func TestPkgCommandLifecycle(t *testing.T) {
