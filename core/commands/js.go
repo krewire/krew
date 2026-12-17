@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/ui/js"
+	"go.krewire.com/ui/js"
 )
 
 // optimizeKrewireJS scans root and outDir and generates a scoped, tree-shaken

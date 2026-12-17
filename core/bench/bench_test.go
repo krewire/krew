@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/ui/kiw"
+	"go.krewire.com/ui/kiw"
 	"go.krewire.com/core/model"
 	"go.krewire.com/web/markdown"
 )

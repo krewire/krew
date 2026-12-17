@@ -20,7 +20,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/krewire/ui/components"
+	"go.krewire.com/ui/components"
 )
 
 // Dir is the project directory components are copied into.

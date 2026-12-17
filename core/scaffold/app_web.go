@@ -90,7 +90,7 @@ func webThemeTemplate() string {
 // default.
 package theme
 
-import "github.com/krewire/ui/core"
+import "go.krewire.com/ui/core"
 
 // New returns the application theme with the default Krewire palette.
 func New() *ui.Theme {

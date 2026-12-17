@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	uicomponents "github.com/krewire/ui/components"
+	uicomponents "go.krewire.com/ui/components"
 	"go.krewire.com/core/version"
 )
 

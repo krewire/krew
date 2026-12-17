@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/ui/core"
+	"go.krewire.com/ui/core"
 	"go.krewire.com/core/errors"
 	"go.krewire.com/web/docs"
 )

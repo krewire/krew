@@ -1,6 +1,6 @@
 package config
 
-import "github.com/krewire/ui/core"
+import "go.krewire.com/ui/core"
 
 // StylesConfig configures KrewireCSS generation and scoped class prefixing.
 type StylesConfig struct {

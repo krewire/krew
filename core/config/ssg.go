@@ -1,7 +1,7 @@
 package config
 
 import (
-	"github.com/krewire/ui/core"
+	"go.krewire.com/ui/core"
 	"go.krewire.com/web/server/ssg"
 )
 

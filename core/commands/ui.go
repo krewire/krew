@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/kui"
-	"github.com/krewire/ui/components"
+	"go.krewire.com/ui/components"
 	"go.krewire.com/core/errors"
 )
 

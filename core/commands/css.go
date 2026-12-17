@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/ui/styles"
+	"go.krewire.com/ui/styles"
 	"go.krewire.com/web/docs"
 )
 

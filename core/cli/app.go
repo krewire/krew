@@ -3,10 +3,10 @@ package cli
 import (
 	"github.com/krewire/krew/core/commands"
 	kiwver "github.com/krewire/krew/core/version"
-	"go.krewire.com/tui/core"
 	_ "go.krewire.com/data/mysql"
 	_ "go.krewire.com/data/postgres"
 	_ "go.krewire.com/data/sqlite"
+	"go.krewire.com/tui/core"
 )
 
 // BuildApp builds the unified TUI CLI application with all developer toolchain commands.

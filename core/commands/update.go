@@ -177,7 +177,7 @@ func expandKrewireShortcut(pkg string) string {
 	case "krewire", "core", "@krewire/core":
 		return "github.com/krewire/go"
 	case "ui", "@krewire/ui":
-		return "github.com/krewire/ui/core"
+		return "go.krewire.com/ui/core"
 	case "krew", "@krewire/krew":
 		return "github.com/krewire/krew"
 	case "services", "@krewire/services", "auth", "@krewire/auth", "cloud", "@krewire/cloud":
