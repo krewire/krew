@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"bufio"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,6 +12,7 @@ import (
 
 	"go.krewire.com/ai/boost"
 	"go.krewire.com/core/errors"
+	"go.krewire.com/tui/core/prompt"
 )
 
 // RegisterBoost registers flags for the boost command group.
@@ -202,17 +202,12 @@ func boostInstallError(err error) errs.ExitCode {
 	}
 }
 
-// promptLine writes question and reads one trimmed input line.
+// promptLine writes question and reads one trimmed input line via Krewire TUI.
 func promptLine(in io.Reader, out io.Writer, question string) (string, error) {
-	fmt.Fprint(out, question)
-	sc := bufio.NewScanner(in)
-	if !sc.Scan() {
-		if err := sc.Err(); err != nil {
-			return "", err
-		}
-		return "", nil
-	}
-	return strings.TrimSpace(sc.Text()), nil
+	p := &prompt.IO{In: in, Out: out}
+	return p.Text(prompt.TextOptions{
+		Label: strings.TrimSpace(strings.TrimRight(question, ": ")),
+	})
 }
 
 // isYes reports whether a confirmation answer is affirmative.

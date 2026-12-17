@@ -9,8 +9,8 @@ import (
 	"syscall"
 
 	"github.com/krewire/krew/core/dashboard"
-	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
+	"go.krewire.com/tui/term"
 )
 
 // RegisterDash registers flags for the dash command group.

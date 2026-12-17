@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/gomod"
-	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
+	"go.krewire.com/tui/term"
 )
 
 // RegisterUpdate registers flags for `krew update`.

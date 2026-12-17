@@ -15,10 +15,10 @@ import (
 	"github.com/krewire/krew/core/gomod"
 	"github.com/krewire/krew/core/shape"
 	kiwver "github.com/krewire/krew/core/version"
-	"go.krewire.com/tui/term"
 	"go.krewire.com/core/env"
 	"go.krewire.com/core/errors"
 	"go.krewire.com/core/version"
+	"go.krewire.com/tui/term"
 )
 
 func RunInfo(_ *flag.FlagSet) errs.ExitCode {

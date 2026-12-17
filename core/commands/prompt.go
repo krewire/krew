@@ -3,11 +3,10 @@ package commands
 import (
 	"bufio"
 	"flag"
-	"fmt"
 	"io"
 	"os"
-	"strings"
 
+	"go.krewire.com/tui/core/prompt"
 	"go.krewire.com/tui/term"
 )
 
@@ -35,16 +34,20 @@ func shouldPrompt(fs *flag.FlagSet) bool {
 	return !flagBool(fs, "no-input") && interactive()
 }
 
+// newPromptIO constructs a Krewire TUI prompt.IO bound to promptIn/promptOut.
+func newPromptIO() *prompt.IO {
+	return &prompt.IO{In: promptIn, Out: promptOut}
+}
+
 // ask prints question and returns the trimmed answer, or def when empty.
 func ask(r *bufio.Reader, question, def string) string {
-	if def != "" {
-		fmt.Fprintf(promptOut, "%s [%s]: ", question, def)
-	} else {
-		fmt.Fprintf(promptOut, "%s: ", question)
+	p := &prompt.IO{In: r, Out: promptOut}
+	ans, err := p.Text(prompt.TextOptions{
+		Label:   question,
+		Default: def,
+	})
+	if err != nil {
+		return def
 	}
-	line, _ := r.ReadString('\n')
-	if line = strings.TrimSpace(line); line != "" {
-		return line
-	}
-	return def
+	return ans
 }
