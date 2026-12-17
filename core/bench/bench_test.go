@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/markdown"
-	"github.com/krewire/krewire/model"
 	"github.com/krewire/ui/kiw"
+	"go.krewire.com/core/model"
+	"go.krewire.com/web/markdown"
 )
 
 // ── 1. Unit Tests for Inventory & Regression ────────────────────────────────
@@ -105,7 +105,7 @@ plugins:
 func BenchmarkCore_ModelResolve(b *testing.B) {
 	p := model.Project{
 		Name:       "benchmark-app",
-		ModulePath: "github.com/krewire/krewire",
+		ModulePath: "github.com/krewire/go",
 	}
 
 	b.ResetTimer()

@@ -11,7 +11,7 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func runGoMigrations(root, dir string, db config.DatabaseConfig, sub string, steps int, timeout time.Duration) errs.ExitCode {
@@ -87,11 +87,11 @@ import (
 
 	_ %q
 
-	"github.com/krewire/krewire/orm"
-	"github.com/krewire/krewire/orm/migrate"
-	_ "github.com/krewire/hub/mysql"
-	_ "github.com/krewire/hub/postgres"
-	"github.com/krewire/hub/sqlite"
+	"go.krewire.com/data/orm"
+	"go.krewire.com/data/orm/migrate"
+	_ "go.krewire.com/data/mysql"
+	_ "go.krewire.com/data/postgres"
+	"go.krewire.com/data/sqlite"
 )
 
 func main() {

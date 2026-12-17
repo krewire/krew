@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/krewire/krewire/cloud/infra/provider"
-	"github.com/krewire/krewire/web/ssg"
+	"go.krewire.com/cloud/infra/provider"
+	"go.krewire.com/web/server/ssg"
 )
 
 const DefaultOutput = ".krewire/build"

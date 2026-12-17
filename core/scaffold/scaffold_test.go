@@ -27,9 +27,9 @@ func TestNewCreatesBootstrap(t *testing.T) {
 	if lessThan(GoVersion, requiredGoBaseline(t)) {
 		t.Errorf("GoVersion = %q is older than the krew module baseline %q", GoVersion, requiredGoBaseline(t))
 	}
-	assertFileNotContains(t, filepath.Join(parent, "demo", "go.mod"), "github.com/krewire/krewire/kern")
+	assertFileNotContains(t, filepath.Join(parent, "demo", "go.mod"), "go.krewire.com/kern")
 	assertFileContains(t, filepath.Join(parent, "demo", "main.go"), "package main")
-	assertFileNotContains(t, filepath.Join(parent, "demo", "main.go"), "github.com/krewire/krewire/kern")
+	assertFileNotContains(t, filepath.Join(parent, "demo", "main.go"), "go.krewire.com/kern")
 	assertFileContains(t, filepath.Join(parent, "demo", ".gitignore"), "/demo")
 }
 
@@ -557,7 +557,7 @@ func TestEquip_Gateway(t *testing.T) {
 		t.Fatal("expected files created")
 	}
 
-	assertFileContains(t, filepath.Join(dir, "main.go"), "github.com/krewire/krewire/web/gateway")
+	assertFileContains(t, filepath.Join(dir, "main.go"), "go.krewire.com/web/server/gateway")
 	assertFileContains(t, filepath.Join(dir, "main.go"), "registry.NewMemoryRegistry()")
 	assertFileContains(t, filepath.Join(dir, "internal", "config", "config.go"), "func (c *Config) Routes()")
 }

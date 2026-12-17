@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/multirepo"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func runWsContext(fs *flag.FlagSet, args []string) errs.ExitCode {

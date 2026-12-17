@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func newBoostFlagSet(args ...string) *flag.FlagSet {

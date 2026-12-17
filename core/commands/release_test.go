@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestRunReleaseDryRunDoesNotMutate(t *testing.T) {

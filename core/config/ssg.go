@@ -1,8 +1,8 @@
 package config
 
 import (
-	"github.com/krewire/krewire/web/ssg"
 	"github.com/krewire/ui/core"
+	"go.krewire.com/web/server/ssg"
 )
 
 // SSGConfig holds SSG-specific fields that live under the `ssg:` key in

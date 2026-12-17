@@ -79,7 +79,7 @@ import (
 	"flag"
 	"fmt"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // Hello prints a friendly greeting.
@@ -95,7 +95,7 @@ func cliReadmeTemplate(name string) string {
 
 A Krewire CLI project scaffolded by the [krew CLI](https://github.com/krewire/krew).
 
-Built on the [Krewire Ecosystem](https://github.com/krewire/krewire).
+Built on the [Krewire Ecosystem](https://github.com/krewire/go).
 
 ## Getting Started
 
@@ -118,8 +118,8 @@ func cliConfigTemplate() string {
 		"import (\n" +
 		"\t\"fmt\"\n" +
 		"\t\"os\"\n\n" +
-		"\trconfig \"github.com/krewire/krewire/config\"\n" +
-		"\tvalidation \"github.com/krewire/krewire/validation\"\n" +
+		"\trconfig \"go.krewire.com/config\"\n" +
+		"\tvalidation \"go.krewire.com/validation\"\n" +
 		")\n\n" +
 		"// Metadata holds zero-config CLI metadata.\n" +
 		"type Metadata struct {\n" +

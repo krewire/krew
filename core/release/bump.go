@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/krewire/krewire/version"
+	"go.krewire.com/core/version"
 )
 
 // BumpType selects which semver component to increment.

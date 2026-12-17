@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/cloud/service/registry"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/web/gateway"
+	"go.krewire.com/cloud/service/registry"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/web/server/gateway"
 )
 
 // RegisterGateway registers flags for the gateway command.

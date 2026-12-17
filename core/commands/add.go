@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/krewire/hub/resolver"
-	"github.com/krewire/krewire/errs"
 	kiwdsl "github.com/krewire/ui/kiw"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/resolver"
 )
 
 func RegisterAdd(fs *flag.FlagSet) {

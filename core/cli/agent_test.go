@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/cli"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestBuildAppAgentCommands(t *testing.T) {

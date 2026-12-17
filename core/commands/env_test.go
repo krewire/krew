@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/krewire/krewire/env"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/env"
+	"go.krewire.com/core/errors"
 )
 
 func TestChildEnviron_ExportsRVEnvAndDebug(t *testing.T) {

@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/book"
-	"github.com/krewire/krewire/errs"
 	"github.com/krewire/ui/core"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/web/docs"
 )
 
 // buildManuscript renders the project's content/ directory with the book engine.

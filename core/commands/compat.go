@@ -8,8 +8,8 @@ import (
 
 	"github.com/krewire/krew/core/release"
 	kiwver "github.com/krewire/krew/core/version"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/version"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/version"
 )
 
 // RunCompat validates version compatibility across the whole Krewire ecosystem.

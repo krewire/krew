@@ -13,8 +13,8 @@ import (
 	"github.com/krewire/krew/core/gomod"
 	"github.com/krewire/krew/core/scaffold"
 	"github.com/krewire/krew/core/shape"
-	"github.com/krewire/krewire/env"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/env"
+	"go.krewire.com/core/errors"
 )
 
 func flagValue(fs *flag.FlagSet, name string) string {

@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // pluginBinDir returns the managed directory for installed external plugins

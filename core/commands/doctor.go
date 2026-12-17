@@ -5,7 +5,7 @@ import (
 	"flag"
 	"os"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 var (

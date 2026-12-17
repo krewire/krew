@@ -8,11 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/krewire/hub/plugin"
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/assets"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/web/ssg"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/plugin"
+	"go.krewire.com/web/assets"
+	"go.krewire.com/web/server/ssg"
 )
 
 // RegisterBundle registers flags for the `krew bundle` command.

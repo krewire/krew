@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/markdown"
-	"github.com/krewire/krewire/model"
-	"github.com/krewire/krewire/web/ssg"
 	"github.com/krewire/ui/kiw"
+	"go.krewire.com/core/model"
+	"go.krewire.com/web/markdown"
+	"go.krewire.com/web/server/ssg"
 )
 
 // RunnerConfig controls the benchmark runner execution.
@@ -113,7 +113,7 @@ func runSingleBenchmark(item BenchmarkItem, cfg RunnerConfig) (BenchmarkResult, 
 		// Benchmark model validation
 		p := model.Project{
 			Name:       "benchmark-app",
-			ModulePath: "github.com/krewire/krewire",
+			ModulePath: "github.com/krewire/go",
 		}
 		iters := cfg.Iterations * 100
 		var m1, m2 runtime.MemStats

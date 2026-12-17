@@ -13,7 +13,7 @@ import (
 	"syscall"
 
 	"github.com/krewire/krew/core/ecosystem"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // executeBuildDeps runs the list of dependency build commands sequentially

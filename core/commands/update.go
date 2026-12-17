@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/errs"
 	"github.com/krewire/tui/term"
+	"go.krewire.com/core/errors"
 )
 
 // RegisterUpdate registers flags for `krew update`.
@@ -175,7 +175,7 @@ func expandKrewireShortcut(pkg string) string {
 	lower := strings.ToLower(pkg)
 	switch lower {
 	case "krewire", "core", "@krewire/core":
-		return "github.com/krewire/krewire"
+		return "github.com/krewire/go"
 	case "ui", "@krewire/ui":
 		return "github.com/krewire/ui/core"
 	case "krew", "@krewire/krew":

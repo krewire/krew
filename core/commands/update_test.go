@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestRegisterUpdate(t *testing.T) {
@@ -26,9 +26,9 @@ func TestExpandKrewireShortcut(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"krewire", "github.com/krewire/krewire"},
-		{"KREWIRE", "github.com/krewire/krewire"},
-		{"core", "github.com/krewire/krewire"},
+		{"krewire", "github.com/krewire/go"},
+		{"KREWIRE", "github.com/krewire/go"},
+		{"core", "github.com/krewire/go"},
 		{"ui", "github.com/krewire/ui/core"},
 		{"krew", "github.com/krewire/krew"},
 		{"auth", "github.com/krewire/services"},
@@ -73,7 +73,7 @@ func TestRunUpdateDryRun(t *testing.T) {
 	}
 	defer os.RemoveAll(tempDir)
 
-	goModContent := "module testmod\n\ngo 1.21\n\nrequire github.com/krewire/krewire v0.1.0\n"
+	goModContent := "module testmod\n\ngo 1.21\n\nrequire github.com/krewire/go v0.1.0\n"
 	if err := os.WriteFile(filepath.Join(tempDir, "go.mod"), []byte(goModContent), 0644); err != nil {
 		t.Fatal(err)
 	}

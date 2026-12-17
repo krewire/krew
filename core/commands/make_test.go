@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
 	"github.com/krewire/ui/kiw"
+	"go.krewire.com/core/errors"
 )
 
 func setupTestRoot(t *testing.T) string {

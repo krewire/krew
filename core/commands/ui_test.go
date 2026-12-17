@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func runWith(t *testing.T, register func(*flag.FlagSet), run func(*flag.FlagSet) errs.ExitCode, args ...string) errs.ExitCode {

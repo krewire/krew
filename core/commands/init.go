@@ -11,7 +11,7 @@ import (
 
 	"github.com/krewire/krew/core/gomod"
 	"github.com/krewire/krew/core/scaffold"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // RegisterInit registers flags for the init command.

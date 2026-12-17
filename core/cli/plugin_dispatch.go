@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/krewire/krewire/errs"
 	"github.com/krewire/tui/core"
+	"go.krewire.com/core/errors"
 )
 
 // PluginBinDir returns the managed user plugin binary directory

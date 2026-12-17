@@ -16,7 +16,7 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/shape"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // RegisterRun registers flags for the run command.

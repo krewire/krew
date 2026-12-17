@@ -6,7 +6,7 @@ import (
 	"os"
 
 	aicli "github.com/krewire/agent/core/cli"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func registerChatFlags(fs *flag.FlagSet) {

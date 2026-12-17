@@ -48,8 +48,8 @@ func infraBlueprintTemplate(name string) string {
 package infra
 
 import (
-	"github.com/krewire/krewire/cloud/infra/provider"
-	"github.com/krewire/krewire/cloud/infra/schema"
+	"go.krewire.com/cloud/infra/provider"
+	"go.krewire.com/cloud/infra/schema"
 )
 
 // DesiredResources returns the declared infrastructure resources.

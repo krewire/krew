@@ -12,7 +12,7 @@ import (
 	"github.com/krewire/krew/core/gomod"
 	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/shape"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func RegisterWs(fs *flag.FlagSet) {

@@ -89,7 +89,7 @@ func readmeTemplate(name string) string {
 
 A Krewire project scaffolded by the [krew CLI](https://github.com/krewire/krew) (binary `+"`krew`"+`).
 
-Built on the [Krewire Ecosystem](https://github.com/krewire/krewire).
+Built on the [Krewire Ecosystem](https://github.com/krewire/go).
 
 ## Project Structure
 

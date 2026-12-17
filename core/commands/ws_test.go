@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func newWsFlagSet(args ...string) *flag.FlagSet {

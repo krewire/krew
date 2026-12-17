@@ -235,7 +235,7 @@ type EquipOptions struct {
 	Module string
 	// Title is used by the static and book variants as the site title.
 	Title string
-	// Version pins the github.com/krewire/krewire require. Defaults to latest.
+	// Version pins the github.com/krewire/go require. Defaults to latest.
 	Version string
 	// TemplateURL is the git URL cloned by the template variant.
 	TemplateURL string

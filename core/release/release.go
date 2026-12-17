@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/krewire/krewire/version"
+	"go.krewire.com/core/version"
 )
 
 // ModuleName is a typed name of an ecosystem module.

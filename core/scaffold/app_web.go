@@ -5,7 +5,7 @@ import "strings"
 func webLayoutsShellTemplate() string {
 	return "// Package layouts defines the application page shells (FRK-STR-006).\n" +
 		"package layouts\n\n" +
-		"import \"github.com/krewire/krewire/web/ssg\"\n\n" +
+		"import \"go.krewire.com/web/server/ssg\"\n\n" +
 		"const shellBody = \"<!DOCTYPE html>\\n\" +\n" +
 		"\"<html lang=\\\"en\\\">\\n\" +\n" +
 		"\"<head>\\n\" +\n" +
@@ -43,7 +43,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/krewire/krewire/web"
+	"go.krewire.com/web/server"
 )
 
 // Register wires all application pages into the web app.
@@ -107,7 +107,7 @@ func webComponentsTemplate() string {
 // Pages reference these by name via PageSpec.Root.
 package components
 
-import "github.com/krewire/krewire/web/ssg"
+import "go.krewire.com/web/server/ssg"
 
 // heroBody is the default landing component. It expects a map with the keys
 // badge, title, subtitle, and an optional cta_left map of label/href.

@@ -11,7 +11,7 @@ import (
 
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // buildAppBinary compiles the project Go binary into .krewire/build/bin/<name> (KWN-BUILD-001).

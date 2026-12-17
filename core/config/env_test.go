@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/krewire/krewire/env"
+	"go.krewire.com/core/env"
 )
 
 func TestZeroConfigResolvesEnvAndDebugDefaults(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // RegisterConfig registers flags for the config command.

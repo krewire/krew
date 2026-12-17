@@ -18,9 +18,9 @@ func TestCheckImport_Rules(t *testing.T) {
 		{"stdlib_allowed", "krewire", "errs", "fmt", true, ""},
 		{"krewire_third_party_denied", "krewire", "orm", "github.com/jackc/pgx/v5", false, "third_party_isolation"},
 		{"hub_third_party_allowed", "hub", "postgres", "github.com/jackc/pgx/v5", true, ""},
-		{"model_to_errs_allowed", "krewire", "model", "github.com/krewire/krewire/errs", true, ""},
-		{"model_to_web_denied", "krewire", "model", "github.com/krewire/krewire/web", false, "layer1_kernel_guard"},
-		{"errs_to_model_denied", "krewire", "errs", "github.com/krewire/krewire/model", false, "layer1_kernel_guard"},
+		{"model_to_errs_allowed", "krewire", "model", "go.krewire.com/core/errors", true, ""},
+		{"model_to_web_denied", "krewire", "model", "go.krewire.com/web/server", false, "layer1_kernel_guard"},
+		{"errs_to_model_denied", "krewire", "errs", "go.krewire.com/core/model", false, "layer1_kernel_guard"},
 		{"tui_term_to_core_denied", "tui", "term", "github.com/krewire/tui/core", false, "tui_leaf_guard"},
 		{"krewire_to_krew_denied", "krewire", "web", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"agent_to_krew_denied", "agent", "core", "github.com/krewire/krew/core", false, "tooling_isolation"},
@@ -53,7 +53,7 @@ func TestCheckGoWorkSync(t *testing.T) {
 	// Repo 1: krewire (clean, go 1.27.3)
 	krewireDir := filepath.Join(tmp, "krewire")
 	mustMkdirAll(t, filepath.Join(krewireDir, "errs"))
-	mustWriteFile(t, filepath.Join(krewireDir, "errs", "go.mod"), "module github.com/krewire/krewire/errs\n\ngo 1.27.3\n")
+	mustWriteFile(t, filepath.Join(krewireDir, "errs", "go.mod"), "module go.krewire.com/errs\n\ngo 1.27.3\n")
 	mustWriteFile(t, filepath.Join(krewireDir, "go.work"), "go 1.27.3\n\nuse (\n\t./errs\n)\n")
 	mustWriteFile(t, filepath.Join(krewireDir, "README.md"), "# krewire\n")
 	mustWriteFile(t, filepath.Join(krewireDir, "AGENTS.md"), "# AGENTS\n")
@@ -62,8 +62,8 @@ func TestCheckGoWorkSync(t *testing.T) {
 	hubDir := filepath.Join(tmp, "hub")
 	mustMkdirAll(t, filepath.Join(hubDir, "sqlite"))
 	mustMkdirAll(t, filepath.Join(hubDir, "redis"))
-	mustWriteFile(t, filepath.Join(hubDir, "sqlite", "go.mod"), "module github.com/krewire/hub/sqlite\n\ngo 1.27.0\n")
-	mustWriteFile(t, filepath.Join(hubDir, "redis", "go.mod"), "module github.com/krewire/hub/redis\n\ngo 1.27.0\n")
+	mustWriteFile(t, filepath.Join(hubDir, "sqlite", "go.mod"), "module go.krewire.com/sqlite\n\ngo 1.27.0\n")
+	mustWriteFile(t, filepath.Join(hubDir, "redis", "go.mod"), "module go.krewire.com/redis\n\ngo 1.27.0\n")
 	mustWriteFile(t, filepath.Join(hubDir, "go.work"), "go 1.27.0\n\nuse (\n\t./sqlite\n\t./nonexistent\n\t../krewire/errs\n)\n")
 	mustWriteFile(t, filepath.Join(hubDir, "README.md"), "# hub\n")
 	mustWriteFile(t, filepath.Join(hubDir, "AGENTS.md"), "# AGENTS\n")

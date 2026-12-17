@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // TestWorkflow_CLIApplication validates end-to-end initialization and build of a CLI application.

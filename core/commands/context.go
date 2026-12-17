@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/context"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/model"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/model"
 )
 
 var (

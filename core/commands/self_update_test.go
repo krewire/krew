@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/version"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/version"
 )
 
 func TestRegisterSelfUpdate(t *testing.T) {

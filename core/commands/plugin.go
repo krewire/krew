@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // DefaultEcosystemRegistryURL is the canonical static community ecosystem index.

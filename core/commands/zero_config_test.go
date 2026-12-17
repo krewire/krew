@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestZeroConfig_HybridSiteAndDocsBuildAndDoctor(t *testing.T) {

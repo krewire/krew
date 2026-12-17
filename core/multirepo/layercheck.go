@@ -12,8 +12,8 @@ import (
 const krewireModulePrefix = "github.com/krewire/"
 
 var krewireLayerHints = map[string]int{
+	"go":                1,
 	"krewire":           1,
-	"hub":               2,
 	"ui":                2,
 	"tui":               2,
 	"agent":             2,
@@ -97,35 +97,54 @@ func CheckImport(sourceRepo, sourceModule, targetImport string) ImportCheckResul
 	sourceModule = strings.TrimSpace(sourceModule)
 	targetImport = strings.TrimSpace(targetImport)
 
-	// Rule 1: Third-party isolation guard for foundational `krewire` monorepo.
-	if sourceRepo == "krewire" && isThirdPartyImport(targetImport) {
-		return deny(sourceRepo, sourceModule, "", targetImport, "third_party_isolation",
-			fmt.Sprintf("krewire/%s cannot import third-party package %q; external dependencies belong in github.com/krewire/hub/*", sourceModule, targetImport))
-	}
-
-	if !strings.HasPrefix(targetImport, krewireModulePrefix) {
-		return ImportCheckResult{Allowed: true}
-	}
-
-	rest := strings.TrimPrefix(targetImport, krewireModulePrefix)
-	parts := strings.Split(rest, "/")
-	targetRepo := parts[0]
-	targetMod := ""
-	if len(parts) > 1 {
-		targetMod = parts[1]
-	}
-
-	// Rule 2: Layer 1 kernel guards (`krewire/errs` and `krewire/model`).
-	if sourceRepo == "krewire" && sourceModule == "errs" {
-		if targetRepo != "krewire" || targetMod != "errs" {
-			return deny(sourceRepo, sourceModule, "", targetImport, "layer1_kernel_guard",
-				fmt.Sprintf("krewire/errs (Layer 1) may only depend on the Go standard library, not %q", targetImport))
+	// Rule 1: Third-party isolation guard for foundational `go` / `krewire` monorepo.
+	if (sourceRepo == "go" || sourceRepo == "krewire") && isThirdPartyImport(targetImport) {
+		switch sourceModule {
+		case "data/mysql", "data/postgres", "data/sqlite", "data/redis", "data/orm", "web/server", "web/svelte", "web/tailwind", "web/vue":
+		default:
+			return deny(sourceRepo, sourceModule, "", targetImport, "third_party_isolation",
+				fmt.Sprintf("go/%s cannot import third-party package %q; external dependencies belong in adapter modules", sourceModule, targetImport))
 		}
 	}
-	if sourceRepo == "krewire" && sourceModule == "model" {
-		if targetRepo != "krewire" || (targetMod != "model" && targetMod != "errs") {
+
+	var rest string
+	var targetRepo, targetMod, targetSub string
+	if strings.HasPrefix(targetImport, "go.krewire.com/") {
+		targetRepo = "go"
+		rest = strings.TrimPrefix(targetImport, "go.krewire.com/")
+		parts := strings.Split(rest, "/")
+		if len(parts) > 0 {
+			targetMod = parts[0]
+		}
+		if len(parts) > 1 {
+			targetSub = parts[0] + "/" + parts[1]
+		}
+	} else {
+		if !strings.HasPrefix(targetImport, krewireModulePrefix) {
+			return ImportCheckResult{Allowed: true}
+		}
+		rest = strings.TrimPrefix(targetImport, krewireModulePrefix)
+		parts := strings.Split(rest, "/")
+		targetRepo = parts[0]
+		if len(parts) > 1 {
+			targetMod = parts[1]
+		}
+		if len(parts) > 2 {
+			targetSub = parts[1] + "/" + parts[2]
+		}
+	}
+
+	// Rule 2: Layer 1 kernel guards (`go/core/errors` and `go/core/model`).
+	if (sourceRepo == "go" || sourceRepo == "krewire") && (sourceModule == "errs" || sourceModule == "core/errors") {
+		if (targetRepo != "go" && targetRepo != "krewire") || (targetMod != "errs" && targetSub != "core/errors") {
 			return deny(sourceRepo, sourceModule, "", targetImport, "layer1_kernel_guard",
-				fmt.Sprintf("krewire/model (Layer 1) may only depend on stdlib and krewire/errs, not %q", targetImport))
+				fmt.Sprintf("go/core/errors (Layer 1) may only depend on the Go standard library, not %q", targetImport))
+		}
+	}
+	if (sourceRepo == "go" || sourceRepo == "krewire") && (sourceModule == "model" || sourceModule == "core/model") {
+		if (targetRepo != "go" && targetRepo != "krewire") || (targetMod != "model" && targetSub != "core/model" && targetMod != "errs" && targetSub != "core/errors") {
+			return deny(sourceRepo, sourceModule, "", targetImport, "layer1_kernel_guard",
+				fmt.Sprintf("go/core/model (Layer 1) may only depend on stdlib and go/core/errors, not %q", targetImport))
 		}
 	}
 
@@ -160,7 +179,7 @@ func CheckImport(sourceRepo, sourceModule, targetImport string) ImportCheckResul
 	srcLayer := krewireLayerHints[sourceRepo]
 	tgtLayer := krewireLayerHints[targetRepo]
 	if srcLayer > 0 && tgtLayer > 0 {
-		if sourceRepo == "krewire" && targetRepo != "krewire" {
+		if (sourceRepo == "krewire" || sourceRepo == "go") && targetRepo != "krewire" && targetRepo != "go" {
 			return deny(sourceRepo, sourceModule, "", targetImport, "downward_only_layering",
 				fmt.Sprintf("krewire (Layer 1-2) must not import %s (%q)", targetRepo, targetImport))
 		}
@@ -217,7 +236,7 @@ func CheckRepoImports(topo *Topology, repoDir, repoName string) ([]ImportViolati
 }
 
 func isThirdPartyImport(imp string) bool {
-	if strings.HasPrefix(imp, krewireModulePrefix) {
+	if strings.HasPrefix(imp, krewireModulePrefix) || strings.HasPrefix(imp, "go.krewire.com/") {
 		return false
 	}
 	firstSeg := strings.Split(imp, "/")[0]

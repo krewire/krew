@@ -9,9 +9,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/cloud/infra/provider"
-	"github.com/krewire/krewire/cloud/infra/schema"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/cloud/infra/provider"
+	"go.krewire.com/cloud/infra/schema"
+	"go.krewire.com/core/errors"
 )
 
 const (

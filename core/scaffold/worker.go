@@ -66,7 +66,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/krewire/krewire/cloud/worker"
+	"go.krewire.com/cloud/worker"
 	"%s/internal/jobs"
 )
 

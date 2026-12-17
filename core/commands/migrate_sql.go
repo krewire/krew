@@ -12,11 +12,11 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/krewire/hub/sqlite"
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/orm"
-	"github.com/krewire/krewire/orm/migrate"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/data/orm"
+	"go.krewire.com/data/orm/migrate"
+	"go.krewire.com/data/sqlite"
 )
 
 // openMigrator opens the database and loads the migrations directory. kiw

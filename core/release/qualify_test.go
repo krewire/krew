@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/version"
 	uicomponents "github.com/krewire/ui/components"
+	"go.krewire.com/core/version"
 )
 
 func TestCompatibilityMatrix_InventoryAndOwnership(t *testing.T) {

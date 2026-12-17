@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	"github.com/krewire/agent/core/boost"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 // RegisterBoost registers flags for the boost command group.

@@ -7,10 +7,10 @@ import (
 	"path"
 	"strings"
 
-	"github.com/krewire/hub/plugin"
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/web/ssg"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/plugin"
+	"go.krewire.com/web/server/ssg"
 )
 
 // buildSSGFromFile builds the project's SSG site from the file-based layout

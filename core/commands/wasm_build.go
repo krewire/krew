@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/runtime/build"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/runtime/wasm/build"
 )
 
 // buildWASM compiles the project's WASM entry point (KWF-T4X9P FRK-WASM-002).

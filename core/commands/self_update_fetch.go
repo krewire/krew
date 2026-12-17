@@ -12,9 +12,9 @@ import (
 	"time"
 
 	kiwver "github.com/krewire/krew/core/version"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/version"
 	"github.com/krewire/tui/term"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/version"
 )
 
 var (

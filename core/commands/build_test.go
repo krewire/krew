@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/book"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/web/ssg"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/web/docs"
+	"go.krewire.com/web/server/ssg"
 )
 
 func TestVersionedAssetURLs(t *testing.T) {

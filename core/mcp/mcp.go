@@ -21,8 +21,8 @@ import (
 	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/scaffold"
 	"github.com/krewire/krew/core/shape"
-	"github.com/krewire/krewire/model"
-	"github.com/krewire/krewire/sec"
+	"go.krewire.com/core/model"
+	"go.krewire.com/security/http"
 )
 
 // ProtocolVersion is the MCP specification version supported.

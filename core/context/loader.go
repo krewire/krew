@@ -8,7 +8,7 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/model"
+	"go.krewire.com/core/model"
 )
 
 // SchemaVersion defines the specification version of the ProjectContext schema.

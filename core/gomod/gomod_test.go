@@ -22,8 +22,8 @@ func TestReadParsesModuleAndRequireBlock(t *testing.T) {
 go 1.22
 
 require (
-	github.com/krewire/krewire/model v0.0.0-20260818-abcdef
-	github.com/krewire/krewire/pkg v0.1.0
+	go.krewire.com/core/model v0.0.0-20260818-abcdef
+	go.krewire.com/pkg v0.1.0
 )
 `)
 
@@ -34,10 +34,10 @@ require (
 	if m.Path != "github.com/acme/demo" {
 		t.Errorf("Path = %q, want github.com/acme/demo", m.Path)
 	}
-	if got := m.Requires["github.com/krewire/krewire/model"]; got != "v0.0.0-20260818-abcdef" {
+	if got := m.Requires["go.krewire.com/core/model"]; got != "v0.0.0-20260818-abcdef" {
 		t.Errorf("framework version = %q", got)
 	}
-	if got := m.Requires["github.com/krewire/krewire/pkg"]; got != "v0.1.0" {
+	if got := m.Requires["go.krewire.com/pkg"]; got != "v0.1.0" {
 		t.Errorf("libs version = %q", got)
 	}
 	if !m.UsesKrewire() {
@@ -51,14 +51,14 @@ func TestReadParsesSingleLineRequire(t *testing.T) {
 
 go 1.22
 
-require github.com/krewire/krewire/pkg v0.1.0
+require go.krewire.com/pkg v0.1.0
 `)
 
 	m, err := Read(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := m.Requires["github.com/krewire/krewire/pkg"]; got != "v0.1.0" {
+	if got := m.Requires["go.krewire.com/pkg"]; got != "v0.1.0" {
 		t.Errorf("libs version = %q, want v0.1.0", got)
 	}
 }

@@ -1,12 +1,12 @@
 package cli
 
 import (
-	_ "github.com/krewire/hub/mysql"
-	_ "github.com/krewire/hub/postgres"
-	_ "github.com/krewire/hub/sqlite"
 	"github.com/krewire/krew/core/commands"
 	kiwver "github.com/krewire/krew/core/version"
 	"github.com/krewire/tui/core"
+	_ "go.krewire.com/data/mysql"
+	_ "go.krewire.com/data/postgres"
+	_ "go.krewire.com/data/sqlite"
 )
 
 // BuildApp builds the unified TUI CLI application with all developer toolchain commands.

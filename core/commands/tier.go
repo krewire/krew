@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krewire/errs"
-	"github.com/krewire/krewire/model"
 	"github.com/krewire/tui/term"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/model"
 )
 
 var (

@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/krewire/hub/resolver"
-	"github.com/krewire/hub/svelte"
-	"github.com/krewire/hub/tailwind"
-	"github.com/krewire/hub/vue"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
+	"go.krewire.com/core/resolver"
+	"go.krewire.com/web/svelte"
+	"go.krewire.com/web/tailwind"
+	"go.krewire.com/web/vue"
 )
 
 func TestRunAdd_EmptyArgsReturnsUsage(t *testing.T) {

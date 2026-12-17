@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestBootRuntime_InstallsEnvAppropriateLogger(t *testing.T) {

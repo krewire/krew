@@ -1,15 +1,15 @@
 package commands
 
-import "github.com/krewire/krewire/model"
+import "go.krewire.com/core/model"
 
 // CanonicalPackageCatalog returns the objective metadata inventory for foundational
-// and modular domain packages in the Krewire monorepo (github.com/krewire/krewire).
+// and modular domain packages in the Krewire monorepo (github.com/krewire/go).
 func CanonicalPackageCatalog() []model.PackageMetadata {
 	return []model.PackageMetadata{
 		// ── Layer 1: Core Foundation & Kernel ─────────────────────────────────
 		{
 			Name:                 "model",
-			ImportPath:           "github.com/krewire/krewire/model",
+			ImportPath:           "go.krewire.com/core/model",
 			Layer:                1,
 			Purpose:              "Pure domain models, workload definitions, scopes, tiers, and security baselines",
 			License:              "MIT",
@@ -20,7 +20,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "errs",
-			ImportPath:           "github.com/krewire/krewire/errs",
+			ImportPath:           "go.krewire.com/core/errors",
 			Layer:                1,
 			Purpose:              "POSIX exit codes, structured diagnostic attributes, and error chain helpers",
 			License:              "MIT",
@@ -31,7 +31,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "lifecycle",
-			ImportPath:           "github.com/krewire/krewire/lifecycle",
+			ImportPath:           "go.krewire.com/core/lifecycle",
 			Layer:                1,
 			Purpose:              "Workload supervisor, graceful shutdown, module registry, and execution kernel",
 			License:              "MIT",
@@ -42,7 +42,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "version",
-			ImportPath:           "github.com/krewire/krewire/version",
+			ImportPath:           "go.krewire.com/core/version",
 			Layer:                1,
 			Purpose:              "SemVer parsing, build watermark stamps, and cross-repository version constraints",
 			License:              "MIT",
@@ -55,7 +55,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		// ── Layer 2: Modular Domain Libraries ─────────────────────────────────
 		{
 			Name:                 "sec",
-			ImportPath:           "github.com/krewire/krewire/sec",
+			ImportPath:           "go.krewire.com/security/http",
 			Layer:                2,
 			Purpose:              "Defensive web headers, CSRF guards, SSRF protection, SafePath, and PBKDF2 hashing",
 			License:              "MIT",
@@ -66,7 +66,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "auth",
-			ImportPath:           "github.com/krewire/krewire/auth",
+			ImportPath:           "go.krewire.com/security/auth",
 			Layer:                2,
 			Purpose:              "Identity propagation, Basic auth, JWT verification, and structured HTTP errors",
 			License:              "MIT",
@@ -77,7 +77,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "web",
-			ImportPath:           "github.com/krewire/krewire/web",
+			ImportPath:           "go.krewire.com/web/server",
 			Layer:                2,
 			Purpose:              "High-performance HTTP router, middleware chain, SSG/SSR pipelines, and gateway reverse proxy",
 			License:              "MIT",
@@ -88,7 +88,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "log",
-			ImportPath:           "github.com/krewire/krewire/log",
+			ImportPath:           "go.krewire.com/core/log",
 			Layer:                2,
 			Purpose:              "Structured slog logger, JSON production formatting, and request correlation IDs",
 			License:              "MIT",
@@ -99,7 +99,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "config",
-			ImportPath:           "github.com/krewire/krewire/config",
+			ImportPath:           "go.krewire.com/core/config",
 			Layer:                2,
 			Purpose:              "Declarative krewire.yaml parser, .env loader, and environment variable overlays",
 			License:              "MIT",
@@ -110,7 +110,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "orm",
-			ImportPath:           "github.com/krewire/krewire/orm",
+			ImportPath:           "go.krewire.com/data/orm",
 			Layer:                2,
 			Purpose:              "Pure-Go multi-driver ORM, SQL query builder, and migration runner",
 			License:              "MIT",
@@ -121,7 +121,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "cache",
-			ImportPath:           "github.com/krewire/krewire/cache",
+			ImportPath:           "go.krewire.com/data/cache",
 			Layer:                2,
 			Purpose:              "Multi-driver caching interface (Memory, File, Redis) with TTL eviction",
 			License:              "MIT",
@@ -132,7 +132,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "resilience",
-			ImportPath:           "github.com/krewire/krewire/resilience",
+			ImportPath:           "go.krewire.com/async/resilience",
 			Layer:                2,
 			Purpose:              "Retry policies with exponential backoff and circuit breakers",
 			License:              "MIT",
@@ -143,7 +143,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "storage",
-			ImportPath:           "github.com/krewire/krewire/storage",
+			ImportPath:           "go.krewire.com/data/storage",
 			Layer:                2,
 			Purpose:              "Backend-independent object storage abstraction (disk, memory)",
 			License:              "MIT",
@@ -165,7 +165,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "runtime",
-			ImportPath:           "github.com/krewire/krewire/runtime",
+			ImportPath:           "go.krewire.com/runtime/wasm",
 			Layer:                2,
 			Purpose:              "Client WebAssembly VDOM engine, reactive components, and client-side hydration",
 			License:              "MIT",

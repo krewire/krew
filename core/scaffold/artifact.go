@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/krewire/krewire/sec"
+	"go.krewire.com/security/http"
 )
 
 // ErrUnknownKind is returned when an unsupported artifact kind is requested.

@@ -12,8 +12,8 @@ const Signature = "build with krewire"
 // the compiled binary at link time.
 //
 // Target variables:
-//   - github.com/krewire/krewire/version.Signature
-//   - github.com/krewire/krewire.Signature
+//   - go.krewire.com/version.Signature
+//   - github.com/krewire/go.Signature
 //   - main.Signature
 //
 // If strip is true, it prepends "-s -w" to strip symbol tables and debug information.
@@ -23,8 +23,8 @@ func LDFlags(strip bool) string {
 		parts = append(parts, "-s", "-w")
 	}
 	symbols := []string{
-		"github.com/krewire/krewire/version.Signature",
-		"github.com/krewire/krewire.Signature",
+		"go.krewire.com/version.Signature",
+		"github.com/krewire/go.Signature",
 		"main.Signature",
 	}
 	for _, sym := range symbols {

@@ -65,7 +65,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/krewire/krewire/cloud/service/registry"
+	"go.krewire.com/cloud/service/registry"
 	"%s/internal/handler"
 )
 

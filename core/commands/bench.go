@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/krewire/krew/core/bench"
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 var (

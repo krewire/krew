@@ -4,7 +4,7 @@ import (
 	"flag"
 	"testing"
 
-	"github.com/krewire/krewire/errs"
+	"go.krewire.com/core/errors"
 )
 
 func TestRunTier_Basic(t *testing.T) {

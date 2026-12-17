@@ -7,9 +7,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/krewire/krewire/model"
-	"github.com/krewire/krewire/version"
-	ver "github.com/krewire/krewire/version"
+	"go.krewire.com/core/model"
+	"go.krewire.com/core/version"
+	ver "go.krewire.com/core/version"
 )
 
 // Manifest describes a module's location and version file within the workspace.
