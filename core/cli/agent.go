@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	aicli "github.com/krewire/agent/core/cli"
+	aicli "go.krewire.com/ai/agent/cli"
 	"go.krewire.com/core/errors"
 )
 

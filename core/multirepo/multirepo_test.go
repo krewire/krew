@@ -24,7 +24,7 @@ func TestCheckImport_Rules(t *testing.T) {
 		{"tui_term_to_core_denied", "tui", "term", "github.com/krewire/tui/core", false, "tui_leaf_guard"},
 		{"krewire_to_krew_denied", "krewire", "web", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"agent_to_krew_denied", "agent", "core", "github.com/krewire/krew/core", false, "tooling_isolation"},
-		{"krew_to_agent_allowed", "krew", "core", "github.com/krewire/agent/core", true, ""},
+		{"krew_to_agent_allowed", "krew", "core", "go.krewire.com/ai/core", true, ""},
 		{"krew_to_services_denied", "krew", "core", "github.com/krewire/services/cloud/api", false, "downward_only_layering"},
 		{"services_auth_to_cloud_allowed", "services", "auth", "github.com/krewire/services/cloud/api", true, ""},
 		{"services_cloud_to_auth_allowed", "services", "cloud", "github.com/krewire/services/auth/rbac", true, ""},

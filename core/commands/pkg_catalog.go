@@ -176,7 +176,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "agent",
-			ImportPath:           "github.com/krewire/agent/core",
+			ImportPath:           "go.krewire.com/ai/core",
 			Layer:                2,
 			Purpose:              "Autonomous AI Agent SDK: provider streaming, function calling, memory, and governance",
 			License:              "MIT",

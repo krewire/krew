@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/krewire/agent/core/boost"
+	"go.krewire.com/ai/boost"
 	"go.krewire.com/core/errors"
 )
 
