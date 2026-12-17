@@ -21,7 +21,7 @@
 Building and running the `krew` binary locally with `CGO_ENABLED=0`:
 
 ```bash
-cd /home/krewire/workspace/krewire/krew
+cd https://github.com/krewire/krew
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/krew ./cli
 ./bin/krew version
 ./bin/krew doctor
@@ -29,7 +29,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/krew ./cli
 
 ## Verification
 
-Run from `/home/krewire/workspace/krewire/krew/cli`:
+Run from `https://github.com/krewire/krew/tree/main/cli`:
 
 ```bash
 gofmt -l .

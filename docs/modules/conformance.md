@@ -24,20 +24,20 @@
 Running the full platform conformance suite (including cross-compilation and reproducibility checks):
 
 ```bash
-cd /home/krewire/workspace/krewire/krew/conformance
+cd https://github.com/krewire/krew/tree/main/conformance
 go test -v ./...
 ```
 
 Running in fast mode (skips full binary builds):
 
 ```bash
-cd /home/krewire/workspace/krewire/krew/conformance
+cd https://github.com/krewire/krew/tree/main/conformance
 go test -short -v ./...
 ```
 
 ## Verification
 
-Run from `/home/krewire/workspace/krewire/krew/conformance`:
+Run from `https://github.com/krewire/krew/tree/main/conformance`:
 
 ```bash
 gofmt -l .

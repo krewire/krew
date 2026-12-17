@@ -39,7 +39,7 @@ func main() {
 
 ## Verification
 
-Run from `/home/krewire/workspace/krewire/krew/version`:
+Run from `https://github.com/krewire/krew/tree/main/version`:
 
 ```bash
 gofmt -l .
