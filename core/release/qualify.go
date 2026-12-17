@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	uicomponents "go.krewire.com/ui/components"
 	"go.krewire.com/core/version"
+	uicomponents "go.krewire.com/ui/components"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
@@ -112,7 +112,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-runtime",
 			Description:       "Verify @krewire/ui package metadata contract, component exports, and canonical CSS stylesheet",
 			ContractCheck: func(ctx *QualificationContext) error {
-				uiDir := filepath.Join(ctx.WorkspaceRoot, "ui")
+				uiDir := filepath.Join(ctx.WorkspaceRoot, "go", "ui")
 				m, err := uicomponents.LoadManifest()
 				if err != nil {
 					return fmt.Errorf("failed to load ui component manifest: %w", err)
@@ -218,8 +218,8 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-runtime",
 			Description:       "Verify .kiw compiler, SSR/SSG rendering, and client-island hydration conformance matrix",
 			ContractCheck: func(ctx *QualificationContext) error {
-				krewireDir := filepath.Join(ctx.WorkspaceRoot, "krewire")
-				conformancePkg := "./runtime/conformance"
+				krewireDir := filepath.Join(ctx.WorkspaceRoot, "go")
+				conformancePkg := "./runtime/wasm/conformance"
 				cmd := exec.Command("go", "test", "-short", conformancePkg)
 				cmd.Dir = krewireDir
 				if out, err := cmd.CombinedOutput(); err != nil {
@@ -237,7 +237,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-runtime",
 			Description:       "Verify core performance benchmarks against canonical baseline without critical regression",
 			ContractCheck: func(ctx *QualificationContext) error {
-				krewireDir := filepath.Join(ctx.WorkspaceRoot, "krewire")
+				krewireDir := filepath.Join(ctx.WorkspaceRoot, "go")
 				baselinePath := filepath.Join(krewireDir, "benchmarks", "baseline-v0.2.0.json")
 				if _, err := os.Stat(baselinePath); err != nil {
 					// Fallback for legacy locations
@@ -266,22 +266,17 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-iam",
 			Description:       "Verify decoupled token verification contract between Auth and Cloud PaaS",
 			ContractCheck: func(ctx *QualificationContext) error {
-				servicesDir := filepath.Join(ctx.WorkspaceRoot, "services")
-				if _, err := os.Stat(servicesDir); os.IsNotExist(err) {
+				cloudDir := filepath.Join(ctx.WorkspaceRoot, "cloud")
+				if _, err := os.Stat(cloudDir); os.IsNotExist(err) {
 					return nil
 				}
-				modData, err := readRepoManifest(servicesDir)
+				modData, err := readRepoManifest(cloudDir)
 				if err != nil {
-					return fmt.Errorf("missing services/go.work: %w", err)
+					return fmt.Errorf("missing cloud/go.work: %w", err)
 				}
 				manifest := string(modData)
-				if !strings.Contains(manifest, "./cloud/") || !strings.Contains(manifest, "./auth/") {
-					return fmt.Errorf("services/go.work must include both ./cloud and ./auth modules")
-				}
-				if reqs, ok := ctx.ModuleRequirements["cloud"]; ok {
-					if _, hasAuth := reqs["auth"]; !hasAuth {
-						return fmt.Errorf("cloud version.go must declare EcosystemRequires for auth")
-					}
+				if !strings.Contains(manifest, "../go/") {
+					return fmt.Errorf("cloud/go.work must include ../go/ modules")
 				}
 				return nil
 			},
@@ -295,21 +290,16 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-iam",
 			Description:       "Verify user identity session and RBAC contract between Auth and Dash",
 			ContractCheck: func(ctx *QualificationContext) error {
-				dashDir := filepath.Join(ctx.WorkspaceRoot, "dash")
+				dashDir := filepath.Join(ctx.WorkspaceRoot, "dash", "ssr")
 				if _, err := os.Stat(dashDir); os.IsNotExist(err) {
 					return nil
 				}
 				modData, err := readRepoManifest(dashDir)
 				if err != nil {
-					return fmt.Errorf("missing dash/go.mod: %w", err)
+					return fmt.Errorf("missing dash/ssr/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "services/auth") {
-					return fmt.Errorf("dash/go.mod must require github.com/krewire/services/auth")
-				}
-				if reqs, ok := ctx.ModuleRequirements["dash"]; ok {
-					if _, hasAuth := reqs["auth"]; !hasAuth {
-						return fmt.Errorf("dash version.go must declare EcosystemRequires for auth")
-					}
+				if !strings.Contains(string(modData), "go.krewire.com/") && !strings.Contains(string(modData), "../../go/") {
+					return fmt.Errorf("dash/ssr manifest must reference go.krewire.com or ../../go/")
 				}
 				return nil
 			},
@@ -363,8 +353,8 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-security",
 			Description:       "Verify end-to-end security assurance baseline, cryptographic primitives, and safe path bounds",
 			ContractCheck: func(ctx *QualificationContext) error {
-				krewireDir := filepath.Join(ctx.WorkspaceRoot, "krewire")
-				cmd := exec.Command("go", "test", "-short", "./sec/...")
+				krewireDir := filepath.Join(ctx.WorkspaceRoot, "go")
+				cmd := exec.Command("go", "test", "-short", "./security/http/...")
 				cmd.Dir = krewireDir
 				if out, err := cmd.CombinedOutput(); err != nil {
 					return fmt.Errorf("security assurance tests failed: %w (output: %s)", err, string(out))

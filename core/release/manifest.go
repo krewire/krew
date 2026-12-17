@@ -23,22 +23,20 @@ type Manifest struct {
 
 // Modules lists the ecosystem modules in dependency order (dependencies first).
 var Modules = []Manifest{
-	{Name: "krewire", Dir: "krewire", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "krewire", Dir: "go", VersionFile: "core/version/version.go", Tier: model.TierFree},
 	{Name: "krew", Dir: "krew", VersionFile: "version/version.go", Tier: model.TierEnterprise},
-	{Name: "auth", Dir: "services/auth", VersionFile: "version/version.go", Tier: model.TierFree},
-	{Name: "cloud", Dir: "services/cloud", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "auth", Dir: "auth", VersionFile: "version/version.go", Tier: model.TierFree},
+	{Name: "cloud", Dir: "cloud", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "dash", Dir: "dash", VersionFile: "version/version.go", Tier: model.TierFree},
-	{Name: "agent", Dir: "agent", VersionFile: "version/version.go", Tier: model.TierFree},
 }
 
 // dependents maps each module to the modules that require it.
 var dependents = map[string][]string{
-	"krewire": {"krew", "auth", "cloud", "dash", "agent"},
+	"krewire": {"krew", "auth", "cloud", "dash"},
 	"krew":    {},
 	"auth":    {"cloud", "dash"},
 	"cloud":   {},
 	"dash":    {},
-	"agent":   {},
 }
 
 // DefaultRequirements maps each module to the static default versions of ecosystem modules it requires.
@@ -75,11 +73,11 @@ func FindWorkspaceRoot() (string, error) {
 		return "", err
 	}
 	for {
-		// The ecosystem workspace root contains the foundational krewire repo
-		if _, err := os.Stat(filepath.Join(dir, "krewire", "go.work")); err == nil {
+		// The ecosystem workspace root contains the foundational go repo
+		if _, err := os.Stat(filepath.Join(dir, "go", "go.work")); err == nil {
 			return dir, nil
 		}
-		if _, err := os.Stat(filepath.Join(dir, "krewire", "version")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "go", "core", "version")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
