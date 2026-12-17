@@ -81,6 +81,34 @@ func TestOutsideGoModuleExitCode(t *testing.T) {
 	}
 }
 
+func TestDetectPolyglotTestCommand(t *testing.T) {
+	cases := []struct {
+		file    string
+		filter  string
+		wantBin string
+		wantArg string
+	}{
+		{"package.json", "auth", "npm", "--test-name-pattern=auth"},
+		{"Cargo.toml", "env", "cargo", "env"},
+		{"composer.json", "", "composer", "test"},
+		{"pyproject.toml", "sec", "python3", "-k"},
+	}
+	for _, tc := range cases {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, tc.file), []byte("{}"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		bin, args, _, ok := detectPolyglotTestCommand(dir, tc.filter)
+		if !ok || bin != tc.wantBin {
+			t.Fatalf("%s: got (%q, %v), want %q", tc.file, bin, ok, tc.wantBin)
+		}
+		joined := strings.Join(args, " ")
+		if !strings.Contains(joined, tc.wantArg) {
+			t.Fatalf("%s: args %q missing %q", tc.file, joined, tc.wantArg)
+		}
+	}
+}
+
 func TestRunTest_Success(t *testing.T) {
 	orig, err := os.Getwd()
 	if err != nil {

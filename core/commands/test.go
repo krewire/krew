@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -39,6 +40,37 @@ func RegisterTest(fs *flag.FlagSet) {
 	fs.String("reporter", "", "reporter: verbose, dot, json (like vitest --reporter)")
 }
 
+func detectPolyglotTestCommand(dir, filter string) (string, []string, string, bool) {
+	exists := func(name string) bool {
+		_, err := os.Stat(filepath.Join(dir, name))
+		return err == nil
+	}
+	switch {
+	case exists("package.json"):
+		args := []string{"test"}
+		if filter != "" {
+			args = append(args, "--", "--test-name-pattern="+filter)
+		}
+		return "npm", args, "typescript", true
+	case exists("Cargo.toml"):
+		args := []string{"test", "--workspace"}
+		if filter != "" {
+			args = append(args, filter)
+		}
+		return "cargo", args, "rust", true
+	case exists("composer.json"):
+		return "composer", []string{"test"}, "php", true
+	case exists("pyproject.toml"):
+		args := []string{"-m", "unittest", "discover", "-s", "tests"}
+		if filter != "" {
+			args = append(args, "-k", filter)
+		}
+		return "python3", args, "python", true
+	default:
+		return "", nil, "", false
+	}
+}
+
 // RunTest executes tests for the current Go module project.
 func RunTest(fs *flag.FlagSet) errs.ExitCode {
 	dir, err := os.Getwd()
@@ -47,7 +79,19 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 	}
 	mod, err := gomod.Find(dir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: not inside a Go module — run 'krew new <project>' first")
+		if bin, args, lang, ok := detectPolyglotTestCommand(dir, flagValue(fs, "filter")); ok {
+			slog.Info("running polyglot tests", "runtime", lang)
+			cmd := exec.Command(bin, args...)
+			cmd.Dir = dir
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			cmd.Stdin = os.Stdin
+			if runErr := cmd.Run(); runErr != nil {
+				return errs.ExitCodeFailure
+			}
+			return errs.ExitCodeSuccess
+		}
+		fmt.Fprintln(os.Stderr, "krew: not inside a Go module or polyglot Krewire project — run 'krew new <project>' first")
 		return errs.ExitCodeUsage
 	}
 	slog.Info("running tests", "module", mod.Path)
