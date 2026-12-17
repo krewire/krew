@@ -53,15 +53,21 @@ func RunInfo(_ *flag.FlagSet) errs.ExitCode {
 	fmt.Println()
 	fmt.Println(boldDim("─ Project ────────────────────────────────────"))
 	printKV(tm, "Directory", dim(dir), dim)
+	colocated := ecosystem.FindColocated(dir)
 	modulePath := dim("<none>")
 	usesKrewire := dim("no")
+	builtOnKrewire := (mod != nil && mod.UsesKrewire()) ||
+		len(colocated) > 0 ||
+		res.Capabilities.HasPages ||
+		res.Capabilities.HasBook ||
+		cfg.IsSSG()
 	if mod != nil {
 		modulePath = cyan(mod.Path)
-		if mod.UsesKrewire() {
-			usesKrewire = green("yes")
-		} else {
-			usesKrewire = yellow("no")
-		}
+	}
+	if builtOnKrewire {
+		usesKrewire = green("yes")
+	} else if mod != nil {
+		usesKrewire = yellow("no")
 	}
 	printKV(tm, "Module path", modulePath, dim)
 	printKV(tm, "Built on Krewire", usesKrewire, dim)
@@ -102,7 +108,6 @@ func RunInfo(_ *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	colocated := ecosystem.FindColocated(dir)
 	if len(colocated) > 0 {
 		fmt.Println()
 		fmt.Println(boldDim("─ Co-located Krewire ─────────────────────────"))
