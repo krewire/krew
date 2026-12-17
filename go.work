@@ -75,8 +75,8 @@ use (
 	../go/web/server
 	../go/async/workflow
 	../go/runtime/workgraph
-	../tui/core
-	../tui/term
+	../go/tui/core
+	../go/tui/term
 	../ui/components
 	../ui/core
 	../ui/dsl
