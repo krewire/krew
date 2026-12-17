@@ -49,7 +49,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/krewire/tui/core"
+	"go.krewire.com/tui/core"
 	"%s/internal/commands"
 	"%s/internal/config"
 )

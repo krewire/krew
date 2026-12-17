@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 )
 
 func renderDoctorConsole(report DoctorReport) {

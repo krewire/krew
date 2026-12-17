@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/krewire/tui/core"
+	"go.krewire.com/tui/core"
 	"go.krewire.com/core/errors"
 )
 

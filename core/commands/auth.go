@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
 )
 

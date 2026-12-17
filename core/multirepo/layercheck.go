@@ -149,7 +149,7 @@ func CheckImport(sourceRepo, sourceModule, targetImport string) ImportCheckResul
 	}
 
 	// Rule 3: `tui/term` leaf package guard.
-	if sourceRepo == "tui" && sourceModule == "term" && targetRepo == "tui" && targetMod == "core" {
+	if sourceRepo == "tui" && sourceModule == "term" && (targetMod == "core" || targetSub == "tui/core") {
 		return deny(sourceRepo, sourceModule, "", targetImport, "tui_leaf_guard",
 			"tui/term is a leaf package and must never import tui/core")
 	}

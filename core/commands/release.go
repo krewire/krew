@@ -11,7 +11,7 @@ import (
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/release"
 	"github.com/krewire/krew/core/shape"
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
 	"go.krewire.com/core/version"
 )

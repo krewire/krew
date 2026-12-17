@@ -3,7 +3,7 @@ package cli
 import (
 	"github.com/krewire/krew/core/commands"
 	kiwver "github.com/krewire/krew/core/version"
-	"github.com/krewire/tui/core"
+	"go.krewire.com/tui/core"
 	_ "go.krewire.com/data/mysql"
 	_ "go.krewire.com/data/postgres"
 	_ "go.krewire.com/data/sqlite"

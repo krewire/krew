@@ -9,7 +9,7 @@ import (
 	"syscall"
 
 	"github.com/krewire/krew/core/dashboard"
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
 )
 

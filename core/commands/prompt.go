@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 )
 
 // Prompt I/O and terminal detection, replaceable in tests.

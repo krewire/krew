@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/buildinfo"
-	"github.com/krewire/tui/term"
+	"go.krewire.com/tui/term"
 	"go.krewire.com/core/errors"
 	"go.krewire.com/core/version"
 )
