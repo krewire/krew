@@ -58,6 +58,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("seed", "seed the database with records via Go seeders and factories", commands.RegisterSeed, commands.RunSeed).WithGroup("project").WithExample("krew seed --class DatabaseSeeder")).
 		Command(tui.NewCommand("db:seed", "alias for krew seed", commands.RegisterSeed, commands.RunSeed).WithGroup("project").WithHidden(true).WithExample("krew db:seed")).
 		Command(tui.NewCommand("ui", "browse, install, and diff kui components: list, info <name>, add <name|pack:x>, diff <name>", commands.RegisterUI, commands.RunUI).WithGroup("project").WithExample("krew ui list")).
+		Command(tui.NewCommand("tui", "preview and inspect Krewire TUI components: demo, info", commands.RegisterTUI, commands.RunTUI).WithGroup("project").WithExample("krew tui demo")).
 		Command(tui.NewCommand("pkg", "manage standalone .kiw component packages: init <name>, pack [dir], add <src>, list, export", commands.RegisterPkg, commands.RunPkg).WithGroup("project").WithCore().WithExample("krew pkg pack ./my-ui")).
 		Command(tui.NewCommand("plugin", "manage external krew-* plugins and search the community ecosystem registry", commands.RegisterPlugin, commands.RunPlugin).WithGroup("project").WithCore().WithExample("krew plugin search postgres")).
 		Command(tui.NewCommand("auth", "manage developer authentication: login, logout, status", commands.RegisterAuth, commands.RunAuth).WithGroup("project").WithCore().WithExample("krew auth login --token <token>"))
