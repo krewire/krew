@@ -5,9 +5,16 @@ use (
 	./conformance
 	./core
 	./version
-	../agent/conformance
-	../agent/core
-	../agent/version
+	../go/ai/conformance
+	../go/ai/agent
+	../go/ai/boost
+	../go/ai/core
+	../go/ai/memory
+	../go/ai/persona
+	../go/ai/providers
+	../go/ai/sdlc
+	../go/ai/tools
+	../go/mcp/transport
 	../go/data/mysql
 	../go/core/plugin
 	../go/data/postgres
