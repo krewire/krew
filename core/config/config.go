@@ -33,8 +33,8 @@ const DefaultInput = "content"
 type Config struct {
 	// Name holds the project name when declared at top level.
 	Name string `yaml:"name"`
-	// Project pins the project kind when discovery is ambiguous. Empty means
-	// auto-detection (app > site > book precedence).
+	// Project holds per-project metadata and directory overrides. Capabilities
+	// are auto-detected from project structure without rigid project kinds.
 	Project Project `yaml:"project"`
 	// Env pins the target environment: "local", "production", or "testing".
 	// Empty resolves to local; KIW_ENV and --env override (KWL-K4T7W).

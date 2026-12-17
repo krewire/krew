@@ -126,7 +126,7 @@ func TestRunInfo_LaravelEcosystemAndColocated(t *testing.T) {
 	}
 }
 
-func TestRunInfo_ReportsWorkloadKinds(t *testing.T) {
+func TestRunInfo_ReportsProjectCapabilities(t *testing.T) {
 	orig, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)

@@ -149,7 +149,6 @@ type Config struct {
 // Project holds the project metadata section.
 type Project struct {
 	Name    string ` + "`" + `yaml:"name"` + "`" + `
-	Kind    string ` + "`" + `yaml:"kind"` + "`" + `
 	Version string ` + "`" + `yaml:"version"` + "`" + `
 }
 
@@ -176,7 +175,7 @@ type Route struct {
 // Load returns zero-config gateway settings overlaid with environment variables.
 func Load() (*Config, error) {
 	config := Config{
-		Project: Project{Name: "gateway", Kind: "gateway", Version: "0.1.0"},
+		Project: Project{Name: "gateway", Version: "0.1.0"},
 		Gateway: Gateway{Host: "0.0.0.0", Port: 8080},
 	}
 	if err := rconfig.Override(&config, os.LookupEnv); err != nil {

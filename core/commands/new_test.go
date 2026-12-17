@@ -142,27 +142,37 @@ func TestRunNew_CLIAndGateway(t *testing.T) {
 	}
 }
 
-func TestRunNew_VariantConflict(t *testing.T) {
-	conflicts := [][]string{
-		{"--site", "--book"},
-		{"--app", "--worker"},
-		{"--cli", "--service"},
-		{"--gateway", "--infra"},
-		{"--site", "--template=https://github.com/example/template"},
+func TestRunNew_ComposableCapabilities(t *testing.T) {
+	combos := []struct {
+		flags []string
+		want  []string
+	}{
+		{
+			flags: []string{"--site", "--book"},
+			want:  []string{"pages/index.kiw", "content/docs/01-introduction.md"},
+		},
+		{
+			flags: []string{"--cli", "--book"},
+			want:  []string{"main.go", "content/docs/01-introduction.md"},
+		},
 	}
-	for _, flags := range conflicts {
-		t.Run(strings.Join(flags, "_"), func(t *testing.T) {
+	for _, tc := range combos {
+		t.Run(strings.Join(tc.flags, "_"), func(t *testing.T) {
 			dir := t.TempDir()
 			chdir(t, dir)
 
 			fs := flag.NewFlagSet("new", flag.ContinueOnError)
 			RegisterNew(fs)
-			args := append(flags, "conflict-proj")
+			args := append(tc.flags, "combo-proj")
 			_ = fs.Parse(args)
 
-			code := RunNew(fs)
-			if code != errs.ExitCodeUsage {
-				t.Fatalf("expected ExitCodeUsage (%v), got %v", errs.ExitCodeUsage, code)
+			if code := RunNew(fs); code != errs.ExitCodeSuccess {
+				t.Fatalf("expected ExitCodeSuccess, got %v", code)
+			}
+			for _, rel := range tc.want {
+				if _, err := os.Stat(filepath.Join(dir, "combo-proj", rel)); err != nil {
+					t.Errorf("expected %s to exist: %v", rel, err)
+				}
 			}
 		})
 	}

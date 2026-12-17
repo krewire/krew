@@ -101,7 +101,6 @@ func internalConfigTemplate() string {
 		"// Project holds the project metadata section.\n" +
 		"type Project struct {\n" +
 		"\tName    string `yaml:\"name\" validate:\"required\"`\n" +
-		"\tKind    string `yaml:\"kind\" validate:\"required\"`\n" +
 		"\tVersion string `yaml:\"version\"`\n" +
 		"}\n\n" +
 		"// Dev holds the dev server configuration section.\n" +
@@ -129,7 +128,7 @@ func internalConfigTemplate() string {
 		"// validated.\n" +
 		"func LoadMetadata() (*Metadata, error) {\n" +
 		"\tconfig := &Metadata{\n" +
-		"\t\tProject: Project{Name: \"app\", Kind: \"app\", Version: \"0.1.0\"},\n" +
+		"\t\tProject: Project{Name: \"app\", Version: \"0.1.0\"},\n" +
 		"\t\tDev:     Dev{Port: 8080},\n" +
 		"\t}\n" +
 		"\tif err := rconfig.Override(config, os.LookupEnv); err != nil {\n" +

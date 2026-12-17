@@ -123,7 +123,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 				{
 					"uri":         "krewire://project/info",
 					"name":        "Project Information",
-					"description": "Project kind, configuration, Go toolchain, and services manifest",
+					"description": "Project structure, capabilities, configuration, Go toolchain, and services manifest",
 					"mimeType":    "application/json",
 				},
 				{

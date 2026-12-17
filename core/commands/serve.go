@@ -78,7 +78,7 @@ func RegisterServe(fs *flag.FlagSet) {
 	registerRuntimeFlags(fs)
 }
 
-// RunServe starts the current project locally for every kind
+// RunServe starts the current project locally for any detected capability
 // (KWN-6K41E RND-SRV-001): an app is compiled and listened on, a cli
 // executes with argument passthrough, and site/book projects preview their
 // static output over HTTP. A hybrid project (ssg + book) serves the merged

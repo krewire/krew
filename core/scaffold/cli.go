@@ -128,14 +128,13 @@ func cliConfigTemplate() string {
 		"// Project holds the project metadata section.\n" +
 		"type Project struct {\n" +
 		"\tName    string `yaml:\"name\" validate:\"required\"`\n" +
-		"\tKind    string `yaml:\"kind\" validate:\"required\"`\n" +
 		"\tVersion string `yaml:\"version\"`\n" +
 		"}\n\n" +
 		"// LoadMetadata returns zero-config metadata overlaid with environment variables and\n" +
 		"// validated.\n" +
 		"func LoadMetadata() (*Metadata, error) {\n" +
 		"\tconfig := &Metadata{\n" +
-		"\t\tProject: Project{Name: \"cli\", Kind: \"cli\", Version: \"0.1.0\"},\n" +
+		"\t\tProject: Project{Name: \"cli\", Version: \"0.1.0\"},\n" +
 		"\t}\n" +
 		"\tif err := rconfig.Override(config, os.LookupEnv); err != nil {\n" +
 		"\t\treturn nil, err\n" +

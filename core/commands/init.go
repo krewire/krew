@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -70,17 +69,8 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	templateURL := flagValue(fs, "template")
-	site := flagBool(fs, "site")
-	book := flagBool(fs, "book")
-	cli := flagBool(fs, "cli")
-	app := flagBool(fs, "app")
-	worker := flagBool(fs, "worker")
-	service := flagBool(fs, "service")
-	gateway := flagBool(fs, "gateway")
-	infra := flagBool(fs, "infra")
-
-	hasVariant := site || book || cli || app || worker || service || gateway || infra || templateURL != ""
-	if !hasVariant {
+	hasCap := hasAnyCapabilityFlag(fs) || templateURL != ""
+	if !hasCap {
 		slog.Info("initialized minimal Krewire project", "dir", dir, "files", len(initCreated))
 		for _, path := range initCreated {
 			fmt.Println("created " + path)
@@ -89,21 +79,14 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeSuccess
 	}
 
-	if count := boolCount(site, book, cli, app, worker, service, gateway, infra, templateURL != ""); count > 1 {
-		fmt.Fprintln(os.Stderr, "krew init: choose at most one variant: --site, --book, --cli, --app, --worker, --service, --gateway, --infra, or --template")
-		return errs.ExitCodeUsage
-	}
-
-	opts := resolveEquipOptions(fs, dir, name)
-
-	created, err := scaffold.Equip(opts)
+	created, err := equipSelectedCapabilities(fs, dir, name, resolveModulePath(dir, name), templateURL, false)
 	if err != nil {
 		if isScaffoldUsage(err) {
 			return commandError(err)
 		}
 		return fail(err)
 	}
-	slog.Info("equipped Krewire project", "dir", dir, "variant", opts.Variant, "files", len(created))
+	slog.Info("equipped Krewire project", "dir", dir, "files", len(created))
 	for _, path := range created {
 		fmt.Println("created " + path)
 	}
@@ -117,50 +100,83 @@ func resolveModulePath(dir, name string) string {
 	return name
 }
 
-func resolveEquipOptions(fs *flag.FlagSet, dir, name string) scaffold.EquipOptions {
-	templateURL := flagValue(fs, "template")
+var capabilityFlags = []struct {
+	flag    string
+	variant scaffold.Variant
+}{
+	{"app", scaffold.VariantApp},
+	{"cli", scaffold.VariantCLI},
+	{"service", scaffold.VariantService},
+	{"worker", scaffold.VariantWorker},
+	{"gateway", scaffold.VariantGateway},
+	{"site", scaffold.VariantStatic},
+	{"book", scaffold.VariantBook},
+	{"infra", scaffold.VariantInfra},
+}
+
+func hasAnyCapabilityFlag(fs *flag.FlagSet) bool {
+	for _, c := range capabilityFlags {
+		if flagBool(fs, c.flag) {
+			return true
+		}
+	}
+	return false
+}
+
+func equipSelectedCapabilities(fs *flag.FlagSet, dir, name, modulePath, templateURL string, defaultApp bool) ([]string, error) {
 	title := flagValue(fs, "title")
+	ver := resolveVersion()
+	var created []string
 
-	opts := scaffold.EquipOptions{
-		Dir:         dir,
-		Name:        name,
-		Title:       title,
-		TemplateURL: templateURL,
+	if templateURL != "" {
+		files, err := scaffold.Equip(scaffold.EquipOptions{
+			Dir:         dir,
+			Name:        name,
+			Title:       title,
+			TemplateURL: templateURL,
+			Variant:     scaffold.VariantTemplate,
+		})
+		if err != nil {
+			return nil, err
+		}
+		created = append(created, files...)
 	}
 
-	switch {
-	case flagBool(fs, "site"):
-		opts.Variant = scaffold.VariantStatic
-		opts.Title = firstNonEmpty(title, name)
-	case flagBool(fs, "book"):
-		opts.Variant = scaffold.VariantBook
-		opts.Title = firstNonEmpty(title, name)
-	case flagBool(fs, "cli"):
-		opts.Variant = scaffold.VariantCLI
-		opts.Module = resolveModulePath(dir, name)
-		opts.Version = resolveVersion()
-	case flagBool(fs, "worker"):
-		opts.Variant = scaffold.VariantWorker
-		opts.Module = resolveModulePath(dir, name)
-		opts.Version = resolveVersion()
-	case flagBool(fs, "service"):
-		opts.Variant = scaffold.VariantService
-		opts.Module = resolveModulePath(dir, name)
-		opts.Version = resolveVersion()
-	case flagBool(fs, "gateway"):
-		opts.Variant = scaffold.VariantGateway
-		opts.Module = resolveModulePath(dir, name)
-		opts.Version = resolveVersion()
-	case flagBool(fs, "infra"):
-		opts.Variant = scaffold.VariantInfra
-	case templateURL != "":
-		opts.Variant = scaffold.VariantTemplate
-	default: // app
-		opts.Variant = scaffold.VariantApp
-		opts.Module = resolveModulePath(dir, name)
-		opts.Version = resolveVersion()
+	equipped := 0
+	for _, c := range capabilityFlags {
+		if !flagBool(fs, c.flag) {
+			continue
+		}
+		files, err := scaffold.Equip(scaffold.EquipOptions{
+			Dir:     dir,
+			Name:    name,
+			Module:  modulePath,
+			Title:   firstNonEmpty(title, name),
+			Version: ver,
+			Variant: c.variant,
+		})
+		if err != nil {
+			return nil, err
+		}
+		created = append(created, files...)
+		equipped++
 	}
-	return opts
+
+	if equipped == 0 && templateURL == "" && defaultApp {
+		files, err := scaffold.Equip(scaffold.EquipOptions{
+			Dir:     dir,
+			Name:    name,
+			Module:  modulePath,
+			Title:   firstNonEmpty(title, name),
+			Version: ver,
+			Variant: scaffold.VariantApp,
+		})
+		if err != nil {
+			return nil, err
+		}
+		created = append(created, files...)
+	}
+	return created, nil
 }
 
 // moduleBase returns the last path segment of a module path, used as the

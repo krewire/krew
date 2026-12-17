@@ -61,7 +61,7 @@ func TestBootRuntime_ResolvesConfigDotenvEnvAndDebug(t *testing.T) {
 	}
 }
 
-func TestRunServe_OnCLIKind_PassesArgsAndPropagatesExit(t *testing.T) {
+func TestRunServe_OnCLIProject_PassesArgsAndPropagatesExit(t *testing.T) {
 	dir := t.TempDir()
 	main := `package main
 

@@ -42,20 +42,7 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeUsage
 	}
 
-	site := flagBool(fs, "site")
-	book := flagBool(fs, "book")
-	cli := flagBool(fs, "cli")
-	app := flagBool(fs, "app")
-	worker := flagBool(fs, "worker")
-	service := flagBool(fs, "service")
-	gateway := flagBool(fs, "gateway")
-	infra := flagBool(fs, "infra")
 	templateURL := flagValue(fs, "template")
-
-	if count := boolCount(site, book, cli, app, worker, service, gateway, infra, templateURL != ""); count > 1 {
-		fmt.Fprintln(os.Stderr, "krew new: choose at most one variant: --site, --book, --cli, --app, --worker, --service, --gateway, --infra, or --template")
-		return errs.ExitCodeUsage
-	}
 
 	parentDir := flagValue(fs, "dir")
 	cleanedPath := filepath.Clean(name)
@@ -87,55 +74,8 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		return commandError(err)
 	}
 
-	// 2. Run scaffolding (default is fullstack monolith VariantApp)
-	opts := scaffold.EquipOptions{
-		Dir:         targetDir,
-		Name:        projectName,
-		Title:       flagValue(fs, "title"),
-		TemplateURL: templateURL,
-	}
-	switch {
-	case site:
-		opts.Variant = scaffold.VariantStatic
-		opts.Name = name
-		opts.Title = firstNonEmpty(opts.Title, name)
-	case book:
-		opts.Variant = scaffold.VariantBook
-		opts.Name = name
-		opts.Title = firstNonEmpty(opts.Title, name)
-	case cli:
-		opts.Variant = scaffold.VariantCLI
-		opts.Module = modulePath
-		opts.Name = name
-		opts.Version = resolveVersion()
-	case worker:
-		opts.Variant = scaffold.VariantWorker
-		opts.Module = modulePath
-		opts.Name = name
-		opts.Version = resolveVersion()
-	case service:
-		opts.Variant = scaffold.VariantService
-		opts.Module = modulePath
-		opts.Name = name
-		opts.Version = resolveVersion()
-	case gateway:
-		opts.Variant = scaffold.VariantGateway
-		opts.Module = modulePath
-		opts.Name = name
-		opts.Version = resolveVersion()
-	case infra:
-		opts.Variant = scaffold.VariantInfra
-		opts.Name = name
-	case templateURL != "":
-		opts.Variant = scaffold.VariantTemplate
-	default: // app fullstack monolith scaffolding
-		opts.Variant = scaffold.VariantApp
-		opts.Module = modulePath
-		opts.Name = name
-		opts.Version = resolveVersion()
-	}
-
-	eqCreated, err := scaffold.Equip(opts)
+	// 2. Equip requested capabilities (default is fullstack monolith VariantApp).
+	eqCreated, err := equipSelectedCapabilities(fs, targetDir, name, modulePath, templateURL, true)
 	if err != nil {
 		if isScaffoldUsage(err) {
 			return commandError(err)
@@ -143,7 +83,7 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 
-	slog.Info("scaffolded Krewire project", "name", name, "variant", opts.Variant, "files", len(eqCreated))
+	slog.Info("scaffolded Krewire project", "name", name, "files", len(eqCreated))
 	for _, path := range eqCreated {
 		fmt.Println("created " + filepath.Join(name, path))
 	}
