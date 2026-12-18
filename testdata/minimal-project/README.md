@@ -1,6 +1,6 @@
-# testtw
+# minimal-project
 
-`testtw` is a minimal standalone test fixture project used for testing `krew` developer toolchain commands in an isolated environment.
+`testdata/minimal-project` is a minimal standalone test fixture project used for testing `krew` developer toolchain commands in an isolated environment.
 
 ## Purpose
 
