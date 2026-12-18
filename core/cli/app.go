@@ -50,6 +50,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("dashboard", "alias for krew dash (local dev dashboard, logs, traces)", commands.RegisterDashboard, commands.RunDashboard).WithGroup("develop").WithHidden(true).WithExample("krew dashboard")).
 		Command(tui.NewCommand("gateway", "run API gateway reverse proxy for microservices", commands.RegisterGateway, commands.RunGateway).WithGroup("develop").WithExample("krew gateway --port 8080")).
 		Command(tui.NewCommand("mcp", "native Model Context Protocol server for AI coding agents", commands.RegisterMCP, commands.RunMCP).WithGroup("develop").WithExample("krew mcp --stdio")).
+		Command(tui.NewCommand("agent", "invoke Krewire Agent (Business & Coding Assistant)", commands.RegisterAgent, commands.RunAgent).WithGroup("develop").WithExample("krew agent --mode coding \"Review router middleware\"")).
 		Command(tui.NewCommand("ws", "workspace for monorepo, multi-repo, multi-project, microservices", commands.RegisterWs, commands.RunWs).WithGroup("ship").WithExample("krew ws help")).
 		Command(tui.NewCommand("boost", "manage Boost AI agent template (install, status)", commands.RegisterBoost, commands.RunBoost).WithGroup("ship").WithExample("krew boost status")).
 		Command(tui.NewCommand("release", "bump versions and stage a release across modules", commands.RegisterRelease, commands.RunRelease).WithGroup("ship").WithExample("krew release framework --bump minor --apply")).
