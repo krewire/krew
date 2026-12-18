@@ -11,6 +11,6 @@ Krew is the Layer 3 unified developer toolchain, CLI driver, and Model Context P
 
 ## Architectural Invariants
 
-1. **Layer 3 Tooling Isolation**: `krew` sits at Layer 3 of the 6-Layer Pyramid Architecture. It depends strictly downward on Layer 1–2 libraries (`krewire/*`, `tui/*`, `ui/*`, `hub/*`), and foundational domain modules (`krewire/*`) must never import `krew`.
+1. **Layer 4 Single Dev-Toolchain Isolation**: `krew` sits at Layer 4 of the 7-Layer Polyglot Pyramid Architecture. It depends strictly downward on Layer 3 (**Krewire Framework** `krewire/`) and Layer 1–2 libraries (`go/*`, `tui/*`, `ui/*`), and foundational domain modules (`go/*`, `krewire/*`) must never import `krew`.
 2. **Zero Peer Coupling**: `krew` never imports lateral peer platforms (`cloud`, `auth`, `dash`).
 3. **Pure Go (`CGO_ENABLED=0`)**: All 4 modules compile without CGO, verified by `conformance/platform_test.go`.

@@ -6,7 +6,7 @@ This guide explains how to install, build, and run **Krew** locally as the devel
 
 - **Go**: Version 1.27.1 or newer.
 - **Git**: Configured for your GitHub account.
-- **Docker** (optional): For running local containerized services (e.g. `krewire-db`).
+- **Docker** (optional): For running local containerized Krewire products (`krewire-auth`, `krewire-cloud`, `krewire-dash`, `krewire-web`, `krewire-open`, `krewire-go`).
 
 ## Local Setup
 
