@@ -19,7 +19,7 @@ import (
 	kiwconfig "github.com/krewire/krew/core/config"
 	kiwcontext "github.com/krewire/krew/core/context"
 	"github.com/krewire/krew/core/multirepo"
-	"github.com/krewire/krew/core/scaffold"
+	"github.com/krewire/krewire/scaffold"
 	"github.com/krewire/krew/core/shape"
 	"go.krewire.com/core/model"
 	"go.krewire.com/security/http"

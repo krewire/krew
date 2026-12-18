@@ -5,6 +5,8 @@ use (
 	./conformance
 	./core
 	./version
+	../krewire
+	../test
 	../go/ai/conformance
 	../go/ai/agent
 	../go/ai/boost

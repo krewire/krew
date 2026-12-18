@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"github.com/krewire/krew/core/scaffold"
+	"github.com/krewire/krewire/scaffold"
 	"go.krewire.com/core/errors"
 )
 
