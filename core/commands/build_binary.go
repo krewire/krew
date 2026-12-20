@@ -32,6 +32,9 @@ func buildAppBinary(root string, cfg *config.Config, fs *flag.FlagSet) errs.Exit
 	slog.Info("building binary", "entry", entry, "output", binPath)
 	cmd := exec.Command("go", "build", "-trimpath", "-ldflags="+buildinfo.LDFlags(true), "-o", binPath, entry)
 	cmd.Dir = root
+	if os.Getenv("CGO_ENABLED") == "" {
+		cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
+	}
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {

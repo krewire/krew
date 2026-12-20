@@ -94,7 +94,7 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 		}
 		if strings.HasSuffix(lower, ".css") {
 			cssFiles = append(cssFiles, n)
-		} else if strings.HasSuffix(lower, ".js") {
+		} else if strings.HasSuffix(lower, ".js") || isCompilableTSFile(lower) {
 			jsFiles = append(jsFiles, n)
 		}
 	}
@@ -115,7 +115,7 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 	_ = optimizeKrewireCSS(root, outDir)
-	_ = optimizeKrewireJS(root, outDir)
+	_ = optimizeKrewireTS(root, outDir)
 
 	for _, c := range created {
 		fullPath := filepath.Join(outDir, filepath.FromSlash(c))

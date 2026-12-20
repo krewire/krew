@@ -84,7 +84,7 @@ use (
 	../go/ui/dsl
 	../go/ui/editors
 	../go/ui/form
-	../go/ui/js
+	../go/ui/ts
 	../go/ui/kiw
 	../go/ui/node
 	../go/ui/panel

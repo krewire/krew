@@ -237,7 +237,23 @@ func buildProject(root string, cfg *config.Config, fs *flag.FlagSet, res shape.R
 		}
 	}
 
-	// 4. WASM entry point if configured or wasm directory present
+	// 4. Compile project TypeScript assets (.ts -> .js) for web/binary/standalone workloads
+	outRelTS := flagValue(fs, "output")
+	if outRelTS == "" {
+		outRelTS = cfg.Output
+	}
+	if tsCreated, tsErr := compileProjectTS(root, joinRoot(root, outRelTS, config.DefaultOutput)); tsErr != nil {
+		if firstErr == errs.ExitCodeSuccess {
+			firstErr = fail(tsErr)
+		}
+	} else if len(tsCreated) > 0 {
+		for _, p := range tsCreated {
+			fmt.Println("created " + p)
+		}
+		built = true
+	}
+
+	// 5. WASM entry point if configured or wasm directory present
 	if cfg.Wasm.Entry != "" || hasDir(root, "wasm") {
 		if code := buildWASM(root, cfg, fs); code != errs.ExitCodeSuccess {
 			return false, code
