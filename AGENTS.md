@@ -17,7 +17,8 @@ Coordinated via `go.work` across 4 independent Go modules:
 - **The Krewire Pyramid (Layer 3 Devtool)**: `krew` depends strictly downward on Layer 2 libraries (`krewire/*`, `hub/*`, `ui/*`, `tui/*`, `agent/*`) linked via `go.work`.
 - **Port & Adapter Integration**: External database drivers and frontend compilers are integrated through `github.com/krewire/hub/*`.
 - **Zero Peer Coupling**: Sibling platforms (`cloud`, `auth`, `dash`) must never be imported by `krew`.
-- **Pure Go & CGO-Free**: All code must compile cleanly with `CGO_ENABLED=0`.
+- **Pure Go & CGO-Free**: All code must compile cleanly with `CGO_ENABLED=0`, including `.ts` → `.js` compilation in `krew build`.
+- **No Hardcoding**: Never hardcode URLs, tokens, paths, duplicated asset plans, or parallel `books`/`docs` stylesheets; derive asset ordering, versions, and UI/TS outputs from one SSOT (`go.krewire.com/ui/styles`, `go.krewire.com/ui/ts`, `go.krewire.com/web/assets`).
 
 ## Language Standards
 
