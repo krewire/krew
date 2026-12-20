@@ -1,8 +1,11 @@
 package commands
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -69,6 +72,7 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 				merged := compiledCSS + "\n" + string(existing)
 				_ = os.WriteFile(cssPath, []byte(merged), 0o644)
 			}
+			stampBundleAssets(outDir)
 			printBundleSuccess(outDir)
 			return errs.ExitCodeSuccess
 		}
@@ -136,6 +140,45 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	return errs.ExitCodeSuccess
+}
+
+func stampBundleAssets(outDir string) {
+	hashOf := func(rel string) string {
+		data, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(rel)))
+		if err != nil || len(data) == 0 {
+			return ""
+		}
+		sum := sha256.Sum256(data)
+		return hex.EncodeToString(sum[:])[:8]
+	}
+
+	cssHash := hashOf(assets.DefaultCSSBundlePath)
+	jsHash := hashOf(assets.DefaultJSBundlePath)
+	if cssHash == "" && jsHash == "" {
+		return
+	}
+
+	_ = filepath.WalkDir(outDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(strings.ToLower(path), ".html") {
+			return nil
+		}
+		raw, rerr := os.ReadFile(path)
+		if rerr != nil {
+			return nil
+		}
+		html := string(raw)
+		updated := html
+		if cssHash != "" {
+			updated = strings.ReplaceAll(updated, `href="/assets/krewire.css"`, `href="/assets/krewire.css?v=`+cssHash+`"`)
+		}
+		if jsHash != "" {
+			updated = strings.ReplaceAll(updated, `src="/assets/krewire.js"`, `src="/assets/krewire.js?v=`+jsHash+`"`)
+		}
+		if updated != html {
+			_ = os.WriteFile(path, []byte(updated), 0o644)
+		}
+		return nil
+	})
 }
 
 func printBundleSuccess(outDir string) {
