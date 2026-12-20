@@ -2,10 +2,14 @@ package config
 
 import "go.krewire.com/ui/core"
 
-// StylesConfig configures KrewireCSS generation and scoped class prefixing.
+// StylesConfig configures KrewireCSS generation, optional prefixing, and Tailwind CSS compatibility.
 type StylesConfig struct {
-	// Prefix is the scoped CSS utility class prefix (default: "kui-").
+	// Prefix is the optional scoped CSS utility class prefix (default: "" — prefix-free).
+	// Set to "kui-" to opt into scoped prefix emission.
 	Prefix string `yaml:"prefix"`
+	// Tailwind controls Tailwind CSS v3/v4 compatibility mode ("auto", "true", "false"; default: "auto").
+	// When enabled, Krewire emits design tokens and @layer components only.
+	Tailwind string `yaml:"tailwind"`
 }
 
 // Theme configures the theme switcher and per-mode palette overrides.

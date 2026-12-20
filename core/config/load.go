@@ -46,8 +46,8 @@ func applyZeroConfigDefaults(dir string, c *Config) {
 	if c.Build.Base == "" {
 		c.Build.Base = c.Base
 	}
-	if c.Styles.Prefix == "" {
-		c.Styles.Prefix = "kui-"
+	if c.Styles.Tailwind == "" {
+		c.Styles.Tailwind = "auto"
 	}
 
 	hasPages := isDir(filepath.Join(dir, "pages"))

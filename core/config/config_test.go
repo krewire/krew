@@ -24,8 +24,11 @@ func TestLoadZeroConfig_Conventions(t *testing.T) {
 	if c.Base != "/" || c.Build.Base != "/" {
 		t.Errorf("expected default base '/', got %q / %q", c.Base, c.Build.Base)
 	}
-	if c.Styles.Prefix != "kui-" {
-		t.Errorf("expected default styles prefix 'kui-', got %q", c.Styles.Prefix)
+	if c.Styles.Prefix != "" {
+		t.Errorf("expected default prefix-free styles prefix '', got %q", c.Styles.Prefix)
+	}
+	if c.Styles.Tailwind != "auto" {
+		t.Errorf("expected default styles tailwind 'auto', got %q", c.Styles.Tailwind)
 	}
 }
 
