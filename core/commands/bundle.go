@@ -64,9 +64,21 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 			if _, berr := site.Build(outDir); berr != nil {
 				return fail(berr)
 			}
-			// Merge tree-shaken KrewireCSS with bundled site CSS so component styles
-			// and utility classes are never overwritten by krew bundle.
-			if compiledCSS, cerr := styles.CompileDir(root, styles.WithPrefix(cfg.Styles.Prefix)); cerr == nil && compiledCSS != "" {
+			// Merge tree-shaken KrewireCSS from both source files (root) and rendered HTML
+			// (outDir, which includes expanded UI components like Navbar/Footer/Drawer).
+			seen := make(map[string]struct{})
+			var allClasses []string
+			for _, scanTarget := range []string{root, outDir} {
+				if classes, serr := styles.ScanDir(scanTarget); serr == nil {
+					for _, c := range classes {
+						if _, ok := seen[c]; !ok {
+							seen[c] = struct{}{}
+							allClasses = append(allClasses, c)
+						}
+					}
+				}
+			}
+			if compiledCSS := styles.CompileClasses(allClasses, styles.WithPrefix(cfg.Styles.Prefix)); compiledCSS != "" {
 				cssPath := filepath.Join(outDir, "assets", "krewire.css")
 				existing, _ := os.ReadFile(cssPath)
 				merged := compiledCSS + "\n" + string(existing)
