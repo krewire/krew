@@ -11,7 +11,7 @@ require (
 
 replace (
 	github.com/krewire/krewire => ../../krewire
-	pkg.krewire.com/go/ui/components => ../../go/ui/components
-	pkg.krewire.com/go/ui/styles => ../../go/ui/styles
-	pkg.krewire.com/go/ui/ts => ../../go/ui/ts
+	pkg.krewire.com/go/ui/components => ../../ui/components
+	pkg.krewire.com/go/ui/styles => ../../ui/styles
+	pkg.krewire.com/go/ui/ts => ../../ui/ts
 )
