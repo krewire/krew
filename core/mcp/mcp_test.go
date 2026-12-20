@@ -14,7 +14,7 @@ import (
 	"time"
 
 	kiwconfig "github.com/krewire/krew/core/config"
-	"go.krewire.com/core/model"
+	"pkg.krewire.com/go/core/model"
 )
 
 func setupTestServer(t *testing.T) (*Server, string) {

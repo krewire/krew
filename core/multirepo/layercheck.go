@@ -109,9 +109,9 @@ func CheckImport(sourceRepo, sourceModule, targetImport string) ImportCheckResul
 
 	var rest string
 	var targetRepo, targetMod, targetSub string
-	if strings.HasPrefix(targetImport, "go.krewire.com/") {
+	if strings.HasPrefix(targetImport, "pkg.krewire.com/go/") {
 		targetRepo = "go"
-		rest = strings.TrimPrefix(targetImport, "go.krewire.com/")
+		rest = strings.TrimPrefix(targetImport, "pkg.krewire.com/go/")
 		parts := strings.Split(rest, "/")
 		if len(parts) > 0 {
 			targetMod = parts[0]
@@ -236,7 +236,7 @@ func CheckRepoImports(topo *Topology, repoDir, repoName string) ([]ImportViolati
 }
 
 func isThirdPartyImport(imp string) bool {
-	if strings.HasPrefix(imp, krewireModulePrefix) || strings.HasPrefix(imp, "go.krewire.com/") {
+	if strings.HasPrefix(imp, krewireModulePrefix) || strings.HasPrefix(imp, "pkg.krewire.com/go/") {
 		return false
 	}
 	firstSeg := strings.Split(imp, "/")[0]

@@ -8,8 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"go.krewire.com/core/errors"
-	pkgtesting "go.krewire.com/devtools/testing"
+	"pkg.krewire.com/go/core/errors"
+	pkgtesting "pkg.krewire.com/go/devtools/testing"
 )
 
 // CoverageOptions defines the configuration for test coverage execution and reporting.

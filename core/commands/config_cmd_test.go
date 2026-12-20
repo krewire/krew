@@ -4,7 +4,7 @@ import (
 	"flag"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func runConfigArgs(t *testing.T, args ...string) errs.ExitCode {

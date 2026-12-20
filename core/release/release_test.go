@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.krewire.com/core/version"
+	"pkg.krewire.com/go/core/version"
 )
 
 func TestBump(t *testing.T) {

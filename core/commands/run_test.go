@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestRunRun_RejectsNonRunnableWorkloads(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	aicli "go.krewire.com/ai/agent/cli"
-	"go.krewire.com/core/errors"
+	aicli "pkg.krewire.com/go/ai/agent/cli"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func registerChatFlags(fs *flag.FlagSet) {

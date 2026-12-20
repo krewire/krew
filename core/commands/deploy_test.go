@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestRunDeploy_BinaryWorkloads(t *testing.T) {

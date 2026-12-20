@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/context"
-	"go.krewire.com/core/model"
+	"pkg.krewire.com/go/core/model"
 )
 
 func TestLoad_Success(t *testing.T) {

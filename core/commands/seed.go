@@ -11,7 +11,7 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 const seedUsage = `usage: krew seed [flags]
@@ -125,11 +125,11 @@ import (
 
 	_ %q
 
-	"go.krewire.com/data/orm"
-	_ "go.krewire.com/data/mysql"
-	_ "go.krewire.com/data/postgres"
-	"go.krewire.com/data/orm/seeder"
-	"go.krewire.com/data/sqlite"
+	"pkg.krewire.com/go/data/orm"
+	_ "pkg.krewire.com/go/data/mysql"
+	_ "pkg.krewire.com/go/data/postgres"
+	"pkg.krewire.com/go/data/orm/seeder"
+	"pkg.krewire.com/go/data/sqlite"
 )
 
 func main() {

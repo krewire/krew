@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"os"
 
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/resolver"
-	"go.krewire.com/core/version"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/resolver"
+	"pkg.krewire.com/go/core/version"
 )
 
 func RegisterRemove(fs *flag.FlagSet) {}

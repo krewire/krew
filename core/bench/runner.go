@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/core/model"
-	"go.krewire.com/ui/kiw"
-	"go.krewire.com/web/markdown"
-	"go.krewire.com/web/server/ssg"
+	"pkg.krewire.com/go/core/model"
+	"pkg.krewire.com/go/ui/kiw"
+	"pkg.krewire.com/go/web/markdown"
+	"pkg.krewire.com/go/web/server/ssg"
 )
 
 // RunnerConfig controls the benchmark runner execution.

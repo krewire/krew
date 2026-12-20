@@ -11,8 +11,8 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krewire/scaffold"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/data/orm/migrate"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/data/orm/migrate"
 )
 
 const migrateUsage = `usage: krew migrate <command> [flags]

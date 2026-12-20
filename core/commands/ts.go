@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/ui/ts"
+	"pkg.krewire.com/go/ui/ts"
 )
 
 // compileProjectTS finds project TypeScript browser sources (.ts / .mts)

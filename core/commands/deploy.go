@@ -13,8 +13,8 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/shape"
-	"go.krewire.com/cloud/deploy"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/cloud/deploy"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // pagesBranches lists the branches probed (in order) for site publishing

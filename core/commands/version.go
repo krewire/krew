@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/buildinfo"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/version"
-	"go.krewire.com/tui/term"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/version"
+	"pkg.krewire.com/go/tui/term"
 )
 
 func RunVersion(_ *flag.FlagSet) errs.ExitCode {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go.krewire.com/ui/kiw"
+	"pkg.krewire.com/go/ui/kiw"
 )
 
 // lintKiwFiles runs kiw.Lint on every .kiw file under root, skipping hidden,

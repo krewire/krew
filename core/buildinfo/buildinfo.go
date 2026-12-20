@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"go.krewire.com/core/version"
+	"pkg.krewire.com/go/core/version"
 )
 
 const (
-	ModKrewire = "go.krewire.com/core/version"
+	ModKrewire = "pkg.krewire.com/go/core/version"
 )
 
 // DevelVersion is the version Go records for modules built from source

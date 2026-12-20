@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go.krewire.com/ai/boost"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/tui/core/prompt"
+	"pkg.krewire.com/go/ai/boost"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/tui/core/prompt"
 )
 
 // RegisterBoost registers flags for the boost command group.

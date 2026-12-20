@@ -9,7 +9,7 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krewire/scaffold"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // RegisterMake registers flags for the make command.

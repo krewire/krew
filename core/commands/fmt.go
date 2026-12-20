@@ -8,7 +8,7 @@ import (
 	"os/exec"
 
 	"github.com/krewire/krew/core/gomod"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // RegisterFmt configures flags for the `krew fmt` command.

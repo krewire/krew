@@ -13,10 +13,10 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/data/orm"
-	"go.krewire.com/data/orm/migrate"
-	"go.krewire.com/data/sqlite"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/data/orm"
+	"pkg.krewire.com/go/data/orm/migrate"
+	"pkg.krewire.com/go/data/sqlite"
 )
 
 // openMigrator opens the database and loads the migrations directory. kiw

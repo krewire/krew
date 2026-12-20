@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestExecuteBuildDeps_Success(t *testing.T) {

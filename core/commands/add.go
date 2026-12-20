@@ -7,15 +7,27 @@ import (
 	"os"
 	"strings"
 
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/resolver"
-	kiwdsl "go.krewire.com/ui/kiw"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/resolver"
+	"pkg.krewire.com/go/ui/components"
+	kiwdsl "pkg.krewire.com/go/ui/kiw"
 )
 
 func RegisterAdd(fs *flag.FlagSet) {
 	// Package versions are encoded in package@version syntax.
 	fs.Bool("force", false, "ui/<name>: overwrite locally modified components")
 	fs.Bool("dry-run", false, "ui/<name>: show what would change without writing")
+}
+
+// starterPacks renders the canonical starter pack registry so CLI help cannot
+// drift from the component catalog.
+func starterPacks() string {
+	packs := components.Packs()
+	names := make([]string, 0, len(packs))
+	for _, pack := range packs {
+		names = append(names, "ui:"+pack.Name)
+	}
+	return strings.Join(names, ", ")
 }
 
 func RunAdd(fs *flag.FlagSet) errs.ExitCode {
@@ -25,7 +37,7 @@ func RunAdd(fs *flag.FlagSet) errs.ExitCode {
 		fmt.Fprintln(os.Stderr, "  package@latest  latest version (e.g. github.com/krewire/ui, twcss)")
 		fmt.Fprintln(os.Stderr, "  package@1.2.3   specific version")
 		fmt.Fprintln(os.Stderr, "  ui/<component>  copy a kui component into ./components (e.g. ui/button)")
-		fmt.Fprintln(os.Stderr, "  ui:<pack>       copy a starter pack (ui:minimal, ui:base, ui:dashboard)")
+		fmt.Fprintf(os.Stderr, "  ui:<pack>       copy a starter pack (%s)\n", starterPacks())
 		fmt.Fprintln(os.Stderr, "examples: krew add github.com/krewire/ui, krew add twcss, krew add ui/card")
 		fmt.Fprintln(os.Stderr, "hint: browse components with 'krew ui list'")
 		return errs.ExitCodeUsage

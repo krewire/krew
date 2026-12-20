@@ -34,7 +34,6 @@ use (
 	../go/messaging/broadcast
 	../go/data/cache
 	../go/cloud
-	../go/cmd/krewire-go
 	../go/messaging/collab
 	../go/api/commerce
 	../go/core/config

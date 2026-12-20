@@ -10,7 +10,7 @@ The repository operates as a **Pure Multi-Module Monorepo** comprising **4 indep
 krew/
 ├── go.work       # Go workspace linking 4 local modules and sibling checkouts (go)
 ├── cli/          # Primary binary entrypoint (main.go -> core/cli.BuildApp("krew"))
-├── core/         # Core developer toolchain commands, scaffolding, dev server, builds, MCP (built on go.krewire.com/tui)
+├── core/         # Core developer toolchain commands, scaffolding, dev server, builds, MCP (built on pkg.krewire.com/go/tui)
 │   ├── cli/      # App builder & command registration (45 registered commands: 43 primary, 2 hidden aliases across 6 groups: agent, inspect, project, develop, build, ship)
 │   ├── commands/ # CLI subcommands (init, dev, build, test, verify, migrate, ws, boost, dash, etc.)
 │   ├── dashboard/# Embedded HTTP/SSE developer dashboard & /mcp endpoint
@@ -26,7 +26,7 @@ krew/
 - **Project Scaffolding**: `krew new` and `krew init` for 8 workload kinds (`app`, `site`, `book`, `cli`, `service`, `worker`, `gateway`, `infra`), plus remote `--template <git-url>`.
 - **Live Development**: `krew dev` with Hot Module Reloading (HMR) and in-memory assets.
 - **Production Compilation**: `krew build` producing hermetic, CGO-free single static binaries.
-- **Database Migrations**: `krew migrate` supporting Go-native migrations and SQL files with automatic WAL driver tuning via `go.krewire.com/data/*`.
+- **Database Migrations**: `krew migrate` supporting Go-native migrations and SQL files with automatic WAL driver tuning via `pkg.krewire.com/go/data/*`.
 - **Model Context Protocol (MCP)**: `krew mcp` providing IDEs with unified tools for verification, scaffolding, and workspace navigation.
 
 ## Binary Identity & Compatibility Alias Policy

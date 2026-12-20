@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestRunGoFile_ExecutesAndForwardsExit(t *testing.T) {

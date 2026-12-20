@@ -6,8 +6,8 @@ import (
 	"io"
 	"os"
 
-	"go.krewire.com/tui/core/prompt"
-	"go.krewire.com/tui/term"
+	"pkg.krewire.com/go/tui/core/prompt"
+	"pkg.krewire.com/go/tui/term"
 )
 
 // Prompt I/O and terminal detection, replaceable in tests.

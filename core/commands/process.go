@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"syscall"
 
-	"go.krewire.com/core/env"
+	"pkg.krewire.com/go/core/env"
 )
 
 var currentChild *exec.Cmd

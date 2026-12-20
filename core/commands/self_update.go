@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	kiwver "github.com/krewire/krew/core/version"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/version"
-	"go.krewire.com/tui/term"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/version"
+	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterSelfUpdate registers flags for `krew self-update`.

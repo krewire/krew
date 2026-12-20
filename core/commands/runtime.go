@@ -6,9 +6,9 @@ import (
 	"os"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/core/env"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/log"
+	"pkg.krewire.com/go/core/env"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/log"
 )
 
 // debugEnabled records whether the current command resolved debug mode, so

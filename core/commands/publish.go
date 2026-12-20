@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // DefaultPackageRegistry is the unified polyglot Krewire registry URL.

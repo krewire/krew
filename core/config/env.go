@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"go.krewire.com/core/config"
-	"go.krewire.com/core/env"
+	"pkg.krewire.com/go/core/config"
+	"pkg.krewire.com/go/core/env"
 )
 
 // ResolveEnv resolves the effective environment with strict precedence:

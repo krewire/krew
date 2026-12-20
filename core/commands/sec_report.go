@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"go.krewire.com/core/model"
+	"pkg.krewire.com/go/core/model"
 )
 
 // renderSecurityAssuranceReport prints an end-to-end user-facing security baseline report,

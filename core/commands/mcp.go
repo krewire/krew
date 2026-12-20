@@ -14,8 +14,8 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/mcp"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/tui/term"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterMCP registers flags for the mcp command.

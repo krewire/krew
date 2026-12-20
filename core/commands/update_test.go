@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestRegisterUpdate(t *testing.T) {
@@ -29,7 +29,7 @@ func TestExpandKrewireShortcut(t *testing.T) {
 		{"krewire", "github.com/krewire/go"},
 		{"KREWIRE", "github.com/krewire/go"},
 		{"core", "github.com/krewire/go"},
-		{"ui", "go.krewire.com/ui/core"},
+		{"ui", "pkg.krewire.com/go/ui/core"},
 		{"krew", "github.com/krewire/krew"},
 		{"auth", "github.com/krewire/services"},
 		{"cloud", "github.com/krewire/services"},

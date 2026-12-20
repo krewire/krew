@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"go.krewire.com/core/errors"
-	"go.krewire.com/tui/core/prompt"
-	"go.krewire.com/tui/term"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/tui/core/prompt"
+	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterTUI registers flags for the tui command.
@@ -34,12 +34,12 @@ func RunTUI(fs *flag.FlagSet) errs.ExitCode {
 	switch sub {
 	case "demo":
 		p.Intro("Krewire TUI")
-		p.Note("Unified terminal UI primitives from go.krewire.com/tui/core/prompt.", "Krewire TUI")
+		p.Note("Unified terminal UI primitives from pkg.krewire.com/go/tui/core/prompt.", "Krewire TUI")
 		p.Table(
 			[]string{"Package", "Language", "Role"},
 			[][]string{
-				{"go.krewire.com/tui/core", "Go", "CLI app router, flags, and command runner"},
-				{"go.krewire.com/tui/core/prompt", "Go", "Interactive prompts, tables, spinners, and bars"},
+				{"pkg.krewire.com/go/tui/core", "Go", "CLI app router, flags, and command runner"},
+				{"pkg.krewire.com/go/tui/core/prompt", "Go", "Interactive prompts, tables, spinners, and bars"},
 				{"@krewire/tui", "TypeScript", "Zero-dependency polyglot TUI runtime"},
 			},
 		)

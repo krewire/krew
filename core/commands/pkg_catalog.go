@@ -1,6 +1,6 @@
 package commands
 
-import "go.krewire.com/core/model"
+import "pkg.krewire.com/go/core/model"
 
 // CanonicalPackageCatalog returns the objective metadata inventory for foundational
 // and modular domain packages in the Krewire monorepo (github.com/krewire/go).
@@ -9,7 +9,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		// ── Layer 1: Core Foundation & Kernel ─────────────────────────────────
 		{
 			Name:                 "model",
-			ImportPath:           "go.krewire.com/core/model",
+			ImportPath:           "pkg.krewire.com/go/core/model",
 			Layer:                1,
 			Purpose:              "Pure domain models, workload definitions, scopes, tiers, and security baselines",
 			License:              "MIT",
@@ -20,7 +20,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "errs",
-			ImportPath:           "go.krewire.com/core/errors",
+			ImportPath:           "pkg.krewire.com/go/core/errors",
 			Layer:                1,
 			Purpose:              "POSIX exit codes, structured diagnostic attributes, and error chain helpers",
 			License:              "MIT",
@@ -31,7 +31,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "lifecycle",
-			ImportPath:           "go.krewire.com/core/lifecycle",
+			ImportPath:           "pkg.krewire.com/go/core/lifecycle",
 			Layer:                1,
 			Purpose:              "Workload supervisor, graceful shutdown, module registry, and execution kernel",
 			License:              "MIT",
@@ -42,7 +42,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "version",
-			ImportPath:           "go.krewire.com/core/version",
+			ImportPath:           "pkg.krewire.com/go/core/version",
 			Layer:                1,
 			Purpose:              "SemVer parsing, build watermark stamps, and cross-repository version constraints",
 			License:              "MIT",
@@ -55,7 +55,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		// ── Layer 2: Modular Domain Libraries ─────────────────────────────────
 		{
 			Name:                 "sec",
-			ImportPath:           "go.krewire.com/security/http",
+			ImportPath:           "pkg.krewire.com/go/security/http",
 			Layer:                2,
 			Purpose:              "Defensive web headers, CSRF guards, SSRF protection, SafePath, and PBKDF2 hashing",
 			License:              "MIT",
@@ -66,7 +66,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "auth",
-			ImportPath:           "go.krewire.com/security/auth",
+			ImportPath:           "pkg.krewire.com/go/security/auth",
 			Layer:                2,
 			Purpose:              "Identity propagation, Basic auth, JWT verification, and structured HTTP errors",
 			License:              "MIT",
@@ -77,7 +77,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "web",
-			ImportPath:           "go.krewire.com/web/server",
+			ImportPath:           "pkg.krewire.com/go/web/server",
 			Layer:                2,
 			Purpose:              "High-performance HTTP router, middleware chain, SSG/SSR pipelines, and gateway reverse proxy",
 			License:              "MIT",
@@ -88,7 +88,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "log",
-			ImportPath:           "go.krewire.com/core/log",
+			ImportPath:           "pkg.krewire.com/go/core/log",
 			Layer:                2,
 			Purpose:              "Structured slog logger, JSON production formatting, and request correlation IDs",
 			License:              "MIT",
@@ -99,7 +99,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "config",
-			ImportPath:           "go.krewire.com/core/config",
+			ImportPath:           "pkg.krewire.com/go/core/config",
 			Layer:                2,
 			Purpose:              "Declarative krewire.yaml parser, .env loader, and environment variable overlays",
 			License:              "MIT",
@@ -110,7 +110,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "orm",
-			ImportPath:           "go.krewire.com/data/orm",
+			ImportPath:           "pkg.krewire.com/go/data/orm",
 			Layer:                2,
 			Purpose:              "Pure-Go multi-driver ORM, SQL query builder, and migration runner",
 			License:              "MIT",
@@ -121,7 +121,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "cache",
-			ImportPath:           "go.krewire.com/data/cache",
+			ImportPath:           "pkg.krewire.com/go/data/cache",
 			Layer:                2,
 			Purpose:              "Multi-driver caching interface (Memory, File, Redis) with TTL eviction",
 			License:              "MIT",
@@ -132,7 +132,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "resilience",
-			ImportPath:           "go.krewire.com/async/resilience",
+			ImportPath:           "pkg.krewire.com/go/async/resilience",
 			Layer:                2,
 			Purpose:              "Retry policies with exponential backoff and circuit breakers",
 			License:              "MIT",
@@ -143,7 +143,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "storage",
-			ImportPath:           "go.krewire.com/data/storage",
+			ImportPath:           "pkg.krewire.com/go/data/storage",
 			Layer:                2,
 			Purpose:              "Backend-independent object storage abstraction (disk, memory)",
 			License:              "MIT",
@@ -154,7 +154,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "kiw",
-			ImportPath:           "go.krewire.com/ui/kiw",
+			ImportPath:           "pkg.krewire.com/go/ui/kiw",
 			Layer:                2,
 			Purpose:              "Unified .kiw DSL parser, AST desugaring, and HTML component compiler",
 			License:              "MIT",
@@ -165,7 +165,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "runtime",
-			ImportPath:           "go.krewire.com/runtime/wasm",
+			ImportPath:           "pkg.krewire.com/go/runtime/wasm",
 			Layer:                2,
 			Purpose:              "Client WebAssembly VDOM engine, reactive components, and client-side hydration",
 			License:              "MIT",
@@ -176,7 +176,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "agent",
-			ImportPath:           "go.krewire.com/ai/core",
+			ImportPath:           "pkg.krewire.com/go/ai/core",
 			Layer:                2,
 			Purpose:              "Autonomous AI Agent SDK: provider streaming, function calling, memory, and governance",
 			License:              "MIT",

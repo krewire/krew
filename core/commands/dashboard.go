@@ -4,7 +4,7 @@ import (
 	"flag"
 
 	"github.com/krewire/krew/core/dashboard"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 const (

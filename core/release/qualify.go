@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"go.krewire.com/core/version"
-	uicomponents "go.krewire.com/ui/components"
+	"pkg.krewire.com/go/core/version"
+	uicomponents "pkg.krewire.com/go/ui/components"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.
@@ -298,8 +298,8 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 				if err != nil {
 					return fmt.Errorf("missing dash/ssr/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "go.krewire.com/") && !strings.Contains(string(modData), "../../go/") {
-					return fmt.Errorf("dash/ssr manifest must reference go.krewire.com or ../../go/")
+				if !strings.Contains(string(modData), "pkg.krewire.com/go/") && !strings.Contains(string(modData), "../../go/") {
+					return fmt.Errorf("dash/ssr manifest must reference pkg.krewire.com/go or ../../go/")
 				}
 				return nil
 			},

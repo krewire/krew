@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/gomod"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestIsPackageFilter_Valid(t *testing.T) {
@@ -18,7 +18,7 @@ func TestIsPackageFilter_Valid(t *testing.T) {
 		want bool
 	}{
 		{"./web", true},
-		{"go.krewire.com/web/server", true},
+		{"pkg.krewire.com/go/web/server", true},
 		{"web_test.go", true},
 		{"TestKWF", false},
 		{"M4P", false},

@@ -12,7 +12,7 @@ const Signature = "build with krewire"
 // the compiled binary at link time.
 //
 // Target variables:
-//   - go.krewire.com/version.Signature
+//   - pkg.krewire.com/go/version.Signature
 //   - github.com/krewire/go.Signature
 //   - main.Signature
 //
@@ -23,7 +23,7 @@ func LDFlags(strip bool) string {
 		parts = append(parts, "-s", "-w")
 	}
 	symbols := []string{
-		"go.krewire.com/version.Signature",
+		"pkg.krewire.com/go/version.Signature",
 		"github.com/krewire/go.Signature",
 		"main.Signature",
 	}

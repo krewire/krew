@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/ui/styles"
+	"pkg.krewire.com/go/ui/styles"
 )
 
 // optimizeKrewireCSS scans root and outDir and generates an optimized, tree-shaken

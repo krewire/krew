@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // RegisterCompact registers flags for the compact command.

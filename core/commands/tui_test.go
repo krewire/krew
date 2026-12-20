@@ -3,7 +3,7 @@ package commands
 import (
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestRunTUI(t *testing.T) {

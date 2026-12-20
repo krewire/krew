@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.krewire.com/core/env"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/env"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // chdir moves into dir for the duration of the test, restoring afterwards

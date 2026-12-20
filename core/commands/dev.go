@@ -18,8 +18,8 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/shape"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/web/server/ssg/hmr"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/web/server/ssg/hmr"
 )
 
 // RegisterDev registers flags for the dev command.

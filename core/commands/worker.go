@@ -12,9 +12,9 @@ import (
 	"syscall"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/cloud/storage"
-	"go.krewire.com/cloud/worker"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/cloud/storage"
+	"pkg.krewire.com/go/cloud/worker"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // RegisterWorker registers flags for the worker command.

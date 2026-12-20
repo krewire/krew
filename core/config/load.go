@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"go.krewire.com/web/server/ssg"
+	"pkg.krewire.com/go/web/server/ssg"
 )
 
 // Load infers a Config populated with convention-over-configuration

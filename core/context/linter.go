@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"go.krewire.com/core/model"
+	"pkg.krewire.com/go/core/model"
 )
 
 // Lint checks a ProjectContext for missing sources, conflicts, and duplicate rules.

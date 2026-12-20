@@ -1,7 +1,7 @@
 package version
 
 import (
-	ver "go.krewire.com/core/version"
+	ver "pkg.krewire.com/go/core/version"
 )
 
 var rawVersion = ""

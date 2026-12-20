@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/commands"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestAuthLoginWithTokenAndLogout(t *testing.T) {

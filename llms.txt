@@ -6,7 +6,7 @@ Layer 4 unified developer toolchain and build driver (`krew new/build/test/ui/tu
 - `go.work`: Coordinates 4 Go modules (`cli`, `core`, `conformance`, `version`).
 - `cli/`: Binary entrypoint (`main.go`).
 - `core/commands/`: CLI subcommands (`build`, `test`, `dev`, `mcp`, `ui`, `tui`, `compact`).
-- `core/dashboard/`: Local dev dashboard (`.kiw` + `.ts` transpiled via `go.krewire.com/ui/ts`).
+- `core/dashboard/`: Local dev dashboard (`.kiw` + `.ts` transpiled via `pkg.krewire.com/go/ui/ts`).
 - `core/mcp/`: Local workspace MCP server (`krew mcp --stdio`).
 - `conformance/`: End-to-end command contract tests.
 

@@ -13,8 +13,8 @@ import (
 
 	kiwconfig "github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"go.krewire.com/core/config"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/config"
+	"pkg.krewire.com/go/core/errors"
 )
 
 // RegisterVet configures flags for the `krew vet` command.

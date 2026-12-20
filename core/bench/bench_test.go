@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/core/model"
-	"go.krewire.com/ui/kiw"
-	"go.krewire.com/web/markdown"
+	"pkg.krewire.com/go/core/model"
+	"pkg.krewire.com/go/ui/kiw"
+	"pkg.krewire.com/go/web/markdown"
 )
 
 // ── 1. Unit Tests for Inventory & Regression ────────────────────────────────

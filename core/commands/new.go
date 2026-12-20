@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/krewire/krewire/scaffold"
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func RegisterNew(fs *flag.FlagSet) {

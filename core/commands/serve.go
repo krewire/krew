@@ -17,8 +17,8 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/shape"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/web/docs"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/web/docs"
 )
 
 // serveDefaultTimeouts mirrors web.App.Serve to prevent Slowloris attacks.

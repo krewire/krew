@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"go.krewire.com/core/errors"
-	"go.krewire.com/core/plugin"
-	"go.krewire.com/web/server/ssg"
+	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/plugin"
+	"pkg.krewire.com/go/web/server/ssg"
 )
 
 // buildSSGFromFile builds the project's SSG site from the file-based layout

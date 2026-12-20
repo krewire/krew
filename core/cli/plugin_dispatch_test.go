@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"go.krewire.com/core/errors"
+	"pkg.krewire.com/go/core/errors"
 )
 
 func TestIsValidExternalPluginName(t *testing.T) {
