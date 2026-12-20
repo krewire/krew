@@ -20,9 +20,11 @@ func buildWASM(root string, cfg *config.Config, fs *flag.FlagSet) errs.ExitCode 
 
 	slog.Info("building WASM module", "entry", entry, "output", outDir)
 	artifacts, err := build.BuildWASM(build.Config{
-		Entry:  entry,
-		OutDir: outDir,
-		Name:   name,
+		Entry:   entry,
+		WorkDir: root,
+		OutDir:  outDir,
+		Name:    name,
+		Gzip:    true,
 	})
 	if err != nil {
 		return fail(err)
@@ -31,15 +33,24 @@ func buildWASM(root string, cfg *config.Config, fs *flag.FlagSet) errs.ExitCode 
 	// Mirror artifacts into assets/ subdirectory for web client availability
 	assetsDir := filepath.Join(outDir, "assets")
 	_ = os.MkdirAll(assetsDir, 0o755)
-	if data, err := os.ReadFile(artifacts.WASM); err == nil {
-		_ = os.WriteFile(filepath.Join(assetsDir, filepath.Base(artifacts.WASM)), data, 0o644)
-	}
-	if data, err := os.ReadFile(artifacts.JS); err == nil {
-		_ = os.WriteFile(filepath.Join(assetsDir, filepath.Base(artifacts.JS)), data, 0o644)
+	for _, p := range []string{artifacts.WASM, artifacts.JS, artifacts.Gzip} {
+		if p == "" {
+			continue
+		}
+		if data, err := os.ReadFile(p); err == nil {
+			_ = os.WriteFile(filepath.Join(assetsDir, filepath.Base(p)), data, 0o644)
+		}
 	}
 
 	fp := build.Fingerprint(artifacts.Digest)
-	slog.Info("WASM build complete", "wasm", filepath.Base(artifacts.WASM), "js", filepath.Base(artifacts.JS), "fingerprint", fp)
-	fmt.Printf("created %s (fingerprint: %s)\n", artifacts.WASM, fp)
+	slog.Info("WASM build complete",
+		"target", artifacts.Target,
+		"compiler", artifacts.Compiler,
+		"wasm", filepath.Base(artifacts.WASM),
+		"bytes", artifacts.SizeBytes,
+		"gzip_bytes", artifacts.GzipSizeBytes,
+		"fingerprint", fp,
+	)
+	fmt.Printf("created %s (%d bytes, gzip %d bytes, fingerprint: %s)\n", artifacts.WASM, artifacts.SizeBytes, artifacts.GzipSizeBytes, fp)
 	return errs.ExitCodeSuccess
 }
