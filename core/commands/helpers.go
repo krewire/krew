@@ -11,8 +11,8 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/scaffold"
 	"github.com/krewire/krew/core/shape"
+	"github.com/krewire/krewire/scaffold"
 	"go.krewire.com/core/env"
 	"go.krewire.com/core/errors"
 )
