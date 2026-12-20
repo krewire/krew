@@ -63,8 +63,8 @@ func TestMake_Component(t *testing.T) {
 		t.Fatalf("expected components/CardItem.kiw to exist: %v", err)
 	}
 	content := string(b)
-	if !strings.Contains(content, `{{class "card-item" .Variant "default" .Class}}`) || !strings.Contains(content, "{body}") {
-		t.Errorf("expected component class card-item and a {body} slot, got: %s", content)
+	if !strings.Contains(content, `{{class "kui-card" .Variant "default" .Class}} kui-card-item`) || !strings.Contains(content, "{body}") {
+		t.Errorf("expected component class kui-card-item and a {body} slot, got: %s", content)
 	}
 	if diags := kiw.Lint("CardItem.kiw", content); len(diags) > 0 {
 		t.Errorf("generated component does not lint clean: %v", diags)
@@ -111,7 +111,7 @@ func TestMake_Page(t *testing.T) {
 		t.Fatalf("expected pages/pricing.kiw to exist: %v", err)
 	}
 	content := string(b)
-	if !strings.Contains(content, `title: "Pricing"`) || !strings.Contains(content, `<div class="pricing-page">`) {
+	if !strings.Contains(content, `title: "Pricing"`) || !strings.Contains(content, `kui-page-pricing`) {
 		t.Errorf("unexpected page content: %s", content)
 	}
 }
