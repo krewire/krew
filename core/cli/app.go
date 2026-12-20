@@ -28,6 +28,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).
 		Command(tui.NewCommand("config", "inspect resolved zero-config settings inferred from go.mod, layout, and .env", commands.RegisterConfig, commands.RunConfig).WithGroup("inspect").WithExample("krew config --json")).
 		Command(tui.NewCommand("compact", "run token-efficient wrappers for go-test, go-vet, git-status, git-diff, and shell commands", commands.RegisterCompact, commands.RunCompact).WithGroup("inspect").WithExample("krew compact go-test")).
+		Command(tui.NewCommand("publish", "validate native package manifest and prepare publish for pkg.krewire.com/<lang>/", commands.RegisterPublish, commands.RunPublish).WithGroup("ship").WithExample("krew publish --dry-run")).
 		Command(tui.NewCommand("doctor", "diagnose developer environment, toolchain prerequisites, and workspace", commands.RegisterDoctor, commands.RunDoctor).WithGroup("inspect").WithExample("krew doctor")).
 		Command(tui.NewCommand("self-update", "update the krew toolchain to the latest stable release", commands.RegisterSelfUpdate, commands.RunSelfUpdate).WithGroup("inspect").WithExample("krew self-update --check")).
 		// Project commands
