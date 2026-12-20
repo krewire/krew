@@ -1,0 +1,20 @@
+# Krew CLI (`github.com/krewire/krew`)
+
+Layer 4 unified developer toolchain and build driver (`krew new/build/test/ui/tui/mcp/compact`).
+
+## Key Paths
+- `go.work`: Coordinates 4 Go modules (`cli`, `core`, `conformance`, `version`).
+- `cli/`: Binary entrypoint (`main.go`).
+- `core/commands/`: CLI subcommands (`build`, `test`, `dev`, `mcp`, `ui`, `tui`, `compact`).
+- `core/dashboard/`: Local dev dashboard (`.kiw` + `.ts` transpiled via `go.krewire.com/ui/ts`).
+- `core/mcp/`: Local workspace MCP server (`krew mcp --stdio`).
+- `conformance/`: End-to-end command contract tests.
+
+## Verify
+- `gofmt -l .`
+- `krew-compact go-vet ./core && krew-compact go-test ./core`
+- `CGO_ENABLED=0 go build -o /home/reasvyn/.local/bin/krew ./cli`
+
+## Guides
+- Local rules: `AGENTS.md`
+- Root rules: `../AGENTS.md`
