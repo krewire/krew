@@ -11,6 +11,7 @@ import (
 	"github.com/krewire/krew/core/config"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/plugin"
+	"pkg.krewire.com/go/ui/styles"
 	"pkg.krewire.com/go/web/assets"
 	"pkg.krewire.com/go/web/server/ssg"
 )
@@ -59,6 +60,14 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 			site.WithMinify(minify)
 			if _, berr := site.Build(outDir); berr != nil {
 				return fail(berr)
+			}
+			// Merge tree-shaken KrewireCSS with bundled site CSS so component styles
+			// and utility classes are never overwritten by krew bundle.
+			if compiledCSS, cerr := styles.CompileDir(root, styles.WithPrefix(cfg.Styles.Prefix)); cerr == nil && compiledCSS != "" {
+				cssPath := filepath.Join(outDir, "assets", "krewire.css")
+				existing, _ := os.ReadFile(cssPath)
+				merged := compiledCSS + "\n" + string(existing)
+				_ = os.WriteFile(cssPath, []byte(merged), 0o644)
 			}
 			printBundleSuccess(outDir)
 			return errs.ExitCodeSuccess
