@@ -29,3 +29,6 @@ coverage.txt
 !.env.example
 
 # Go workspace
+
+# Compiled binary
+/cli/cli

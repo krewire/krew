@@ -14,6 +14,7 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/mcp"
+	"go.krewire.com/ui/styles"
 )
 
 const (
@@ -55,6 +56,8 @@ func NewServer(root string, cfg *config.Config, env, host, port string) *Server 
 func (d *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", d.handleHome)
+	mux.HandleFunc("/assets/krewire.css", d.handleStyles)
+	mux.HandleFunc("/assets/dashboard.js", d.handleScript)
 	mux.HandleFunc("/api/info", d.handleInfo)
 	mux.HandleFunc("/api/metrics", d.handleMetrics)
 	mux.HandleFunc("/api/health", d.handleHealth)
@@ -185,6 +188,26 @@ func (d *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Template Render Error: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+func (d *Server) handleStyles(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	_, _ = w.Write([]byte(styles.CSS))
+}
+
+func (d *Server) handleScript(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=3600")
+	_, _ = w.Write([]byte(dashboardJS))
 }
 
 func (d *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
