@@ -31,5 +31,5 @@ jobs:
           test -z "$(gofmt -l .)"
           for p in core/... cli/...; do
             go vet "./$p"
-            CGO_ENABLED=0 go build "./$p"
+            CGO_ENABLED=0 go build -o /dev/null "./$p"
           done
