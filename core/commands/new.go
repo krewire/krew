@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/krewire/krewire/scaffold"
+	"pkg.krewire.com/go/app/scaffold"
 	"pkg.krewire.com/go/core/errors"
 )
 

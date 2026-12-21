@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/gomod"
-	"github.com/krewire/krewire/scaffold"
+	"pkg.krewire.com/go/app/scaffold"
 	"pkg.krewire.com/go/core/errors"
 )
 

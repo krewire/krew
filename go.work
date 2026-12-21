@@ -5,7 +5,7 @@ use (
 	./conformance
 	./core
 	./version
-	../krewire
+	../go/app
 	../go/ai
 	../go/mcp
 	../go/data
