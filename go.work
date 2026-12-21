@@ -7,75 +7,19 @@ use (
 	./version
 	../krewire
 	../test
-	../go/ai/conformance
-	../go/ai/agent
-	../go/ai/boost
-	../go/ai/core
-	../go/ai/memory
-	../go/ai/persona
-	../go/ai/providers
-	../go/ai/sdlc
-	../go/ai/tools
-	../go/mcp/transport
-	../go/data/mysql
-	../go/core/plugin
-	../go/data/postgres
-	../go/data/redis
-	../go/core/resolver
-	../go/data/sqlite
-	../go/web/svelte
-	../go/web/tailwind
-	../go/web/vue
-	../go/api/contract
-	../go/core/app
-	../go/web/assets
-	../go/security/auth
-	../go/web/docs
-	../go/messaging/broadcast
-	../go/data/cache
+	../go/ai
+	../go/mcp
+	../go/data
+	../go/core
+	../go/web
+	../go/api
+	../go/security
+	../go/messaging
 	../go/cloud
-	../go/messaging/collab
-	../go/api/commerce
-	../go/core/config
-	../go/devtools/conformance
-	../go/security/crypto
-	../go/core/env
-	../go/core/errors
-	../go/messaging/event
-	../go/async/feature
-	../go/data/file
-	../go/data/fs
-	../go/core/functional
-	../go/web/http
-	../go/web/i18n
-	../go/web/inertia
-	../go/core/lifecycle
-	../go/core/log
-	../go/messaging/mail
-	../go/web/markdown
-	../go/core/model
-	../go/messaging/notification
-	../go/observability/telemetry
-	../go/data/orm
-	../go/async/process
-	../go/async/queue
-	../go/async/resilience
-	../go/web/router
-	../go/runtime/wasm
-	../go/async/schedule
-	../go/data/search
-	../go/security/http
-	../go/messaging/sms
-	../go/data/storage
-	../go/async/task
-	../go/devtools/testing
-	../go/devtools/toolchain
-	../go/security/validation
-	../go/web/vanity
-	../go/core/version
-	../go/web/server
-	../go/async/workflow
-	../go/runtime/workgraph
+	../go/devtools
+	../go/async
+	../go/observability
+	../go/runtime
 	../go/tui
 	../go/ui
 )
