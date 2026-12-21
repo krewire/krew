@@ -87,6 +87,7 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 					slog.Warn("unresolved CSS classes detected", "count", len(missing), "classes", strings.Join(missing, ", "))
 				}
 			}
+			_ = optimizeKrewireTS(root, outDir)
 			stampBundleAssets(outDir)
 			printBundleSuccess(outDir)
 			return errs.ExitCodeSuccess
