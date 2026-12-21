@@ -80,6 +80,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"text/tabwriter"
@@ -159,7 +160,7 @@ func main() {
 		if len(results) == 0 {
 			fmt.Println("nothing to migrate: the database is up to date")
 		}
-	case "down":
+	case "down", "rollback":
 		results, err := gm.Down(ctx, steps)
 		for _, r := range results {
 			fmt.Printf("rolled back %%s (%%s)\n", r.Migration, r.Duration.Round(time.Millisecond))
@@ -170,6 +171,35 @@ func main() {
 		}
 		if len(results) == 0 {
 			fmt.Println("nothing to roll back: no migration is applied")
+		}
+	case "reset":
+		results, err := gm.Down(ctx, math.MaxInt)
+		for _, r := range results {
+			fmt.Printf("rolled back %%s (%%s)\n", r.Migration, r.Duration.Round(time.Millisecond))
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "krew migrate: %%v\n", err)
+			os.Exit(1)
+		}
+		if len(results) == 0 {
+			fmt.Println("nothing to roll back: no migration is applied")
+		}
+	case "refresh", "fresh":
+		downRes, err := gm.Down(ctx, math.MaxInt)
+		for _, r := range downRes {
+			fmt.Printf("rolled back %%s (%%s)\n", r.Migration, r.Duration.Round(time.Millisecond))
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "krew migrate: %%v\n", err)
+			os.Exit(1)
+		}
+		upRes, err := gm.Up(ctx, 0)
+		for _, r := range upRes {
+			fmt.Printf("applied %%s (%%s)\n", r.Migration, r.Duration.Round(time.Millisecond))
+		}
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "krew migrate: %%v\n", err)
+			os.Exit(1)
 		}
 	case "redo":
 		results, err := gm.Redo(ctx)

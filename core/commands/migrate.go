@@ -20,6 +20,10 @@ const migrateUsage = `usage: krew migrate <command> [flags]
 commands:
   up [n]          apply pending migrations (all, or the next n)
   down [n]        roll back the last n applied migrations (default 1)
+  rollback [n]    alias for down
+  reset           roll back all applied migrations
+  refresh         roll back all applied migrations and re-run them
+  fresh           drop all migrations and re-run from scratch
   redo            roll back the last migration and apply it again
   status          list migrations and their state
   create <name>   create database/migrations/<timestamp>_<name>.go (use .sql for raw SQL)
@@ -67,7 +71,7 @@ func RunMigrate(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeFailure
 		}
 		return errs.ExitCodeSuccess
-	case "up", "down", "redo", "status":
+	case "up", "down", "rollback", "reset", "refresh", "fresh", "redo", "status":
 	default:
 		fmt.Fprintf(os.Stderr, "krew migrate: unknown command %q\n\n%s\n", sub, migrateUsage)
 		return errs.ExitCodeUsage
@@ -99,15 +103,15 @@ func RunMigrate(fs *flag.FlagSet) errs.ExitCode {
 	return runMigrateCommand(context.Background(), os.Stdout, m, sub, steps)
 }
 
-// migrateSteps parses the optional step count of up and down.
+// migrateSteps parses the optional step count of up, down, and rollback.
 func migrateSteps(sub string, args []string) (int, error) {
 	if len(args) == 0 {
-		if sub == "down" {
+		if sub == "down" || sub == "rollback" {
 			return 1, nil
 		}
 		return 0, nil
 	}
-	if (sub != "up" && sub != "down") || len(args) > 1 {
+	if (sub != "up" && sub != "down" && sub != "rollback") || len(args) > 1 {
 		return 0, fmt.Errorf("unexpected arguments %v for %q", args, sub)
 	}
 	n, err := strconv.Atoi(args[0])

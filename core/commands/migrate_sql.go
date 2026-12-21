@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -67,8 +68,18 @@ func runMigrateCommand(ctx context.Context, w io.Writer, m *migrate.Migrator, su
 		return printMigrateStatus(ctx, w, m)
 	case "up":
 		results, err = m.Up(ctx, steps)
-	case "down":
+	case "down", "rollback":
 		results, err = m.Down(ctx, steps)
+	case "reset":
+		results, err = m.Down(ctx, math.MaxInt)
+	case "refresh", "fresh":
+		var downRes, upRes []migrate.Result
+		downRes, err = m.Down(ctx, math.MaxInt)
+		results = append(results, downRes...)
+		if err == nil {
+			upRes, err = m.Up(ctx, 0)
+			results = append(results, upRes...)
+		}
 	case "redo":
 		results, err = m.Redo(ctx)
 	}
