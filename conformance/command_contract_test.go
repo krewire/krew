@@ -96,9 +96,9 @@ func TestCommandContract_NewAndScaffold_Hermetic(t *testing.T) {
 		}
 
 		projectDir := filepath.Join(tempWorkspace, "testsite")
-		pagePath := filepath.Join(projectDir, "pages", "index.kiw")
+		pagePath := filepath.Join(projectDir, "views", "pages", "index.kiw")
 		if _, err := os.Stat(pagePath); os.IsNotExist(err) {
-			t.Fatalf("expected pages/index.kiw to exist in %s", projectDir)
+			t.Fatalf("expected views/pages/index.kiw to exist in %s", projectDir)
 		}
 
 		// Verify workspace inspection inside scaffolded project

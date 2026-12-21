@@ -69,8 +69,8 @@ func TestRunNew_SiteAndBook(t *testing.T) {
 		expect    string
 		checkFile string
 	}{
-		{"site default title", "site", "", "my-site", "pages/index.kiw"},
-		{"site custom title", "site", "My Beautiful Site", "My Beautiful Site", "pages/index.kiw"},
+		{"site default title", "site", "", "my-site", "views/pages/index.kiw"},
+		{"site custom title", "site", "My Beautiful Site", "My Beautiful Site", "views/pages/index.kiw"},
 		{"book default title", "book", "", "Introduction", "content/docs/01-introduction.md"},
 		{"book custom title", "book", "My Great Book", "Introduction", "content/docs/01-introduction.md"},
 	} {
@@ -149,7 +149,7 @@ func TestRunNew_ComposableCapabilities(t *testing.T) {
 	}{
 		{
 			flags: []string{"--site", "--book"},
-			want:  []string{"pages/index.kiw", "content/docs/01-introduction.md"},
+			want:  []string{"views/pages/index.kiw", "content/docs/01-introduction.md"},
 		},
 		{
 			flags: []string{"--cli", "--book"},
