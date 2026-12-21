@@ -6,7 +6,6 @@ use (
 	./core
 	./version
 	../krewire
-	../test
 	../go/ai
 	../go/mcp
 	../go/data
