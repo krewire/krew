@@ -83,6 +83,9 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 				existing, _ := os.ReadFile(cssPath)
 				merged := compiledCSS + "\n" + string(existing)
 				_ = os.WriteFile(cssPath, []byte(merged), 0o644)
+				if missing := styles.DetectMissingClasses(allClasses, merged); len(missing) > 0 {
+					slog.Warn("unresolved CSS classes detected", "count", len(missing), "classes", strings.Join(missing, ", "))
+				}
 			}
 			stampBundleAssets(outDir)
 			printBundleSuccess(outDir)
