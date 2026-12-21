@@ -135,7 +135,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 					return fmt.Errorf("missing krew/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("krew/go.mod must depend on github.com/krewire/go")
+					return fmt.Errorf("krew/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
 			},
@@ -158,7 +158,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 					return fmt.Errorf("missing services/cloud/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("services/cloud/go.mod must depend on github.com/krewire/go")
+					return fmt.Errorf("cloud/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
 			},
@@ -181,7 +181,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 					return fmt.Errorf("missing services/auth/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("services/auth/go.mod must depend on github.com/krewire/go")
+					return fmt.Errorf("auth/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
 			},
@@ -204,7 +204,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 					return fmt.Errorf("missing dash/go.mod: %w", err)
 				}
 				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("dash/go.mod must depend on github.com/krewire/go")
+					return fmt.Errorf("dash/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
 			},
