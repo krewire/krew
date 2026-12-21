@@ -125,6 +125,50 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		verbose = true
 	}
 
+	// collect positional package args (after --) and optional subcommand
+	var pkgs []string
+	var subcommand string
+	if fs != nil {
+		for _, a := range fs.Args() {
+			if strings.HasPrefix(a, "-") {
+				continue
+			}
+			if a == filter {
+				continue
+			}
+			if subcommand == "" && len(pkgs) == 0 {
+				switch strings.ToLower(a) {
+				case "run", "watch", "coverage", "cover", "list", "update", "gate":
+					subcommand = strings.ToLower(a)
+					continue
+				}
+			}
+			pkgs = append(pkgs, a)
+		}
+	}
+
+	switch subcommand {
+	case "watch":
+		watch = true
+	case "coverage", "cover":
+		covOpts.Enabled = true
+	case "list":
+		list = true
+	case "update":
+		update = true
+	case "gate":
+		gateArgs := append([]string{"run", "pkg.krewire.com/go/testing/cmd/testgate"}, pkgs...)
+		cmd := exec.Command("go", gateArgs...)
+		cmd.Dir = dir
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		cmd.Stdin = os.Stdin
+		if runErr := cmd.Run(); runErr != nil {
+			return errs.ExitCodeFailure
+		}
+		return errs.ExitCodeSuccess
+	}
+
 	args := []string{"test"}
 	if verbose {
 		args = append(args, "-v")
@@ -151,20 +195,6 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 	} else if filter != "" {
 		if !isPackageFilter(filter) {
 			args = append(args, "-run", filter)
-		}
-	}
-
-	// collect positional package args (after --)
-	var pkgs []string
-	if fs != nil {
-		for _, a := range fs.Args() {
-			if strings.HasPrefix(a, "-") {
-				continue
-			}
-			if a == filter {
-				continue
-			}
-			pkgs = append(pkgs, a)
 		}
 	}
 

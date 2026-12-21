@@ -16,6 +16,7 @@ use (
 	../go/messaging
 	../go/cloud
 	../go/devtools
+	../go/testing
 	../go/async
 	../go/observability
 	../go/runtime
