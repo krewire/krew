@@ -22,10 +22,6 @@ jobs:
           path: go
       - uses: actions/checkout@v4
         with:
-          repository: krewire/test
-          path: test
-      - uses: actions/checkout@v4
-        with:
           repository: krewire/krewire
           path: krewire
       - uses: actions/setup-go@v5
