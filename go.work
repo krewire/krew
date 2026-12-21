@@ -76,17 +76,17 @@ use (
 	../go/web/server
 	../go/async/workflow
 	../go/runtime/workgraph
-	../tui/core
-	../tui/term
-	../ui/components
-	../ui/core
-	../ui/dsl
-	../ui/editors
-	../ui/form
-	../ui/ts
-	../ui/kiw
-	../ui/node
-	../ui/panel
-	../ui/styles
-	../ui/widget
+	../go/tui/core
+	../go/tui/term
+	../go/ui/components
+	../go/ui/core
+	../go/ui/dsl
+	../go/ui/editors
+	../go/ui/form
+	../go/ui/ts
+	../go/ui/kiw
+	../go/ui/node
+	../go/ui/panel
+	../go/ui/styles
+	../go/ui/widget
 )
