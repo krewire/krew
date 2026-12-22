@@ -24,3 +24,7 @@ for mod in $(awk '/^\t\.\//{print $1"/..."}' go.work); do
   go vet "$mod" && go test "$mod" && CGO_ENABLED=0 go build -o /dev/null "$mod"
 done
 ```
+
+## Closing Replies
+
+- End every task reply with a concise, actionable **Next Steps** recommendation (1–3 concrete follow-ups relevant to the completed work).
