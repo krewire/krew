@@ -136,7 +136,8 @@ func findLocalMonorepo() string {
 				return cur
 			}
 		}
-		candidate := filepath.Join(cur, "krewire")
+		// The core monorepo is checked out as a sibling named "go" (krewire/go).
+		candidate := filepath.Join(cur, "go")
 		if data, err := os.ReadFile(filepath.Join(candidate, "go.work")); err == nil {
 			if strings.Contains(string(data), "use (") {
 				return candidate

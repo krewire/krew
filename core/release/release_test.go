@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	kiwver "github.com/krewire/krew/core/version"
 	"pkg.krewire.com/go/core/version"
 )
 
@@ -149,18 +150,37 @@ func TestReadEcosystemVersionsAndRequirements(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadEcosystemActualVersions failed: %v", err)
 	}
-	for _, m := range Modules {
-		if v, ok := actual[m.Name]; !ok || v.String() == "" {
-			t.Errorf("module %s version not read", m.Name)
-		}
-	}
-
 	reqs, err := ReadEcosystemRequirements(root)
 	if err != nil {
 		t.Fatalf("ReadEcosystemRequirements failed: %v", err)
 	}
-	if len(reqs["dash"]) < 2 {
-		t.Errorf("dash requirements = %v, want at least 2", reqs["dash"])
+
+	// Versions come only from version files that are checked out; a module that
+	// is not in the workspace must be absent, not filled with a default.
+	for _, m := range Modules {
+		_, perr := resolveModuleVersionPath(root, m.Name)
+		_, ok := actual[m.Name]
+		if (perr == nil) != ok {
+			t.Errorf("module %s: version file present = %v, version read = %v", m.Name, perr == nil, ok)
+		}
+		if _, ok := reqs[m.Name]; (perr == nil) != ok {
+			t.Errorf("module %s: version file present = %v, requirements read = %v", m.Name, perr == nil, ok)
+		}
+	}
+
+	// The two modules always present in a krew workspace must match their
+	// authoritative sources: the core checkout krew builds against, and krew's
+	// own compiled-in declaration.
+	if got := actual["krewire"]; !got.Equal(version.CurrentVersion) {
+		t.Errorf("krewire version read from workspace = %s, want core CurrentVersion %s", got, version.CurrentVersion)
+	}
+	if got := actual["krew"]; !got.Equal(kiwver.Version) {
+		t.Errorf("krew version read from workspace = %s, want compiled-in %s", got, kiwver.Version)
+	}
+	for mod, want := range kiwver.EcosystemRequires {
+		if got, ok := reqs["krew"][mod]; !ok || !got.Equal(want) {
+			t.Errorf("krew requires %s = %v in version/version.go, want %s as in core/version", mod, got, want)
+		}
 	}
 }
 
