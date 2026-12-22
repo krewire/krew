@@ -8,7 +8,7 @@ Guidelines for contributing to **Krew** (`github.com/krewire/krew`, [https://kre
 
 1. **Pure Multi-Module Monorepo**: Each module has its own `go.mod`. Never add a `go.mod` to the root of the repository.
 2. **Pure Go**: Always compile with `CGO_ENABLED=0`.
-3. **Hub Integration**: Third-party database drivers and frontend compilers are consumed via `github.com/krewire/hub/*`.
+3. **Dependencies**: Database drivers come from the `data` module of [`krewire/go`](https://github.com/krewire/go) (`pkg.krewire.com/go/data/{mysql,postgres,sqlite,redis}`), which keeps verified official drivers in narrowly scoped integration packages ([krewire/go#859](https://github.com/krewire/go/issues/859)). The former `github.com/krewire/hub` repository no longer exists; do not route work to it.
 
 ## Quality Gates
 
