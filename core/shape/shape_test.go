@@ -77,6 +77,18 @@ func TestDetectSiteByPagesDir(t *testing.T) {
 	}
 }
 
+func TestDetectSiteByViewsPagesDir(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "views/pages/index.kiw", "---\ntitle: Hi\n---\n<h1>Hi</h1>\n")
+	got, err := Detect(dir)
+	if err != nil {
+		t.Fatalf("Detect() error = %v", err)
+	}
+	if !got.Capabilities.HasPages || got.Marker != "views/pages/" {
+		t.Errorf("got %v (%s), want HasPages=true (views/pages/)", got.Capabilities.HasPages, got.Marker)
+	}
+}
+
 func TestDetectBook(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, "content/index.md", "# Hi\n")

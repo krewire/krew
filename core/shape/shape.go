@@ -65,7 +65,7 @@ func Detect(dir string, _ ...string) (Result, error) {
 	preInit := isPreInit(dir)
 	caps := Capabilities{
 		HasApp:   !preInit && isApp(dir),
-		HasPages: isDir(dir, "pages"),
+		HasPages: isDir(dir, "pages") || isDir(dir, "views/pages"),
 		HasBook:  isDir(dir, "content"),
 		HasInfra: isDir(dir, "infra"),
 	}
@@ -79,6 +79,8 @@ func Detect(dir string, _ ...string) (Result, error) {
 		marker = appMarker(dir)
 	} else if isDir(dir, "pages") {
 		marker = "pages/"
+	} else if isDir(dir, "views/pages") {
+		marker = "views/pages/"
 	} else if isDir(dir, "content") {
 		marker = "content/"
 	}
@@ -98,7 +100,7 @@ func isPreInit(dir string) bool {
 	if !strings.Contains(string(data), "hello, krewire") {
 		return false
 	}
-	for _, sub := range []string{"pages", "content", "cmd", "internal", "components", "infra"} {
+	for _, sub := range []string{"pages", "views/pages", "content", "cmd", "internal", "components", "infra"} {
 		if isDir(dir, sub) {
 			return false
 		}
