@@ -14,11 +14,69 @@ import (
 // zero-config defaults from dir.
 func Load(dir string) (*Config, error) {
 	var c Config
+	loadNavFromYAML(filepath.Join(dir, "krewire.yaml"), &c)
 	applyZeroConfigDefaults(dir, &c)
 	if err := c.Validate(); err != nil {
 		return nil, err
 	}
 	return &c, nil
+}
+
+// loadNavFromYAML reads the top-level nav list (text/url pairs) from krewire.yaml
+// using stdlib parsing so pure book sites can configure navbar links without extra deps.
+func loadNavFromYAML(path string, c *Config) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	inNav := false
+	var cur *Link
+	flush := func() {
+		if cur != nil && cur.Text != "" && cur.URL != "" {
+			c.Nav = append(c.Nav, *cur)
+		}
+		cur = nil
+	}
+	for _, raw := range strings.Split(string(data), "\n") {
+		if strings.TrimSpace(raw) == "" || strings.HasPrefix(strings.TrimSpace(raw), "#") {
+			continue
+		}
+		indented := strings.HasPrefix(raw, " ") || strings.HasPrefix(raw, "\t")
+		line := strings.TrimSpace(raw)
+		if !indented {
+			if inNav {
+				flush()
+				inNav = false
+			}
+			if line == "nav:" {
+				inNav = true
+			}
+			continue
+		}
+		if !inNav {
+			continue
+		}
+		if strings.HasPrefix(line, "- ") {
+			flush()
+			cur = &Link{}
+			line = strings.TrimSpace(strings.TrimPrefix(line, "- "))
+		}
+		if cur == nil {
+			continue
+		}
+		if k, v, ok := strings.Cut(line, ":"); ok {
+			val := strings.Trim(strings.TrimSpace(v), `"'`)
+			switch strings.TrimSpace(k) {
+			case "text", "label":
+				cur.Text = val
+			case "url", "href":
+				cur.URL = val
+			}
+		}
+	}
+	if inNav {
+		flush()
+	}
 }
 
 // applyZeroConfigDefaults infers project metadata, output/base paths, scoped
