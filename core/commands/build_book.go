@@ -34,6 +34,20 @@ func localeBasePath(base, locale, mount string) string {
 // buildManuscript renders the book workload. lang is the BCP-47 tag of the
 // content being built ("" for a single-locale book) and becomes <html lang> on
 // every generated page, so a per-locale i18n build never mislabels its output.
+// discoverTemplatesDir returns views/layouts or layouts when present in root
+// so book sites can override navbar, sidebar, footer, or page partials locally.
+func discoverTemplatesDir(root string) string {
+	for _, rel := range []string{"views/layouts", "layouts"} {
+		dir := filepath.Join(root, rel)
+		if info, err := os.Stat(dir); err == nil && info.IsDir() {
+			if matches, err := filepath.Glob(filepath.Join(dir, "*.tmpl")); err == nil && len(matches) > 0 {
+				return dir
+			}
+		}
+	}
+	return ""
+}
+
 func buildManuscript(root string, cfg *config.Config, fs *flag.FlagSet, hybrid bool, planCSS, planJS []string, lang string) errs.ExitCode {
 	title := firstNonEmpty(flagValue(fs, "title"), cfg.Title, moduleName(root))
 	input := firstNonEmpty(flagValue(fs, "input"), cfg.Input)
@@ -43,21 +57,22 @@ func buildManuscript(root string, cfg *config.Config, fs *flag.FlagSet, hybrid b
 	include := globList(fs, "include", cfg.Build.Include)
 	exclude := globList(fs, "exclude", cfg.Build.Exclude)
 	bcfg := book.Config{
-		Input:      joinRoot(root, input, config.DefaultInput),
-		Output:     joinRoot(root, firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output), config.DefaultOutput),
-		Title:      title,
-		Author:     firstNonEmpty(flagValue(fs, "author"), cfg.Author),
-		BasePath:   firstNonEmpty(flagValue(fs, "base"), cfg.Base, "/"),
-		Version:    cfg.Version,
-		NavLinks:   navFromConfig(cfg.Nav),
-		FooterText: cfg.Footer,
-		Theme:      bookThemeFrom(fs, cfg.Theme),
-		MountPath:  cfg.Book.Mount,
-		NoRootTOC:  hybrid && cfg.Book.TOC == nil,
-		Include:    include,
-		Exclude:    exclude,
-		Lang:       lang,
-		BrandLogo:  discoverBrandLogo(root),
+		Input:        joinRoot(root, input, config.DefaultInput),
+		Output:       joinRoot(root, firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output), config.DefaultOutput),
+		Title:        title,
+		Author:       firstNonEmpty(flagValue(fs, "author"), cfg.Author),
+		BasePath:     firstNonEmpty(flagValue(fs, "base"), cfg.Base, "/"),
+		Version:      cfg.Version,
+		NavLinks:     navFromConfig(cfg.Nav),
+		FooterText:   cfg.Footer,
+		Theme:        bookThemeFrom(fs, cfg.Theme),
+		MountPath:    cfg.Book.Mount,
+		NoRootTOC:    hybrid && cfg.Book.TOC == nil,
+		Include:      include,
+		Exclude:      exclude,
+		Lang:         lang,
+		BrandLogo:    discoverBrandLogo(root),
+		TemplatesDir: discoverTemplatesDir(root),
 	}
 	slog.Info("building book workload", "input", bcfg.Input, "output", bcfg.Output)
 	if hybrid {
