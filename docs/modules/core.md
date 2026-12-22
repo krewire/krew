@@ -9,7 +9,7 @@
 - **Layer**: Layer 3 (Universal Developer Driver & CLI).
 - **Module**: `github.com/krewire/krew/core` (`core/go.mod`).
 - **Dependencies**:
-  - Layer 0–2 ecosystem packages: `github.com/krewire/krewire/*` (`model`, `sec`, `version`, etc.), `github.com/krewire/tui/core`, `github.com/krewire/ui/*`, and `github.com/krewire/hub/{mysql,postgres,sqlite}` (blank-imported in `core/cli/app.go` for migration/database commands).
+  - Layer 5 Krewire Libraries: `pkg.krewire.com/go/*` (`core/model`, `security/http`, `core/version`, etc.), `pkg.krewire.com/go/tui/core`, `pkg.krewire.com/go/ui/*`, and `pkg.krewire.com/go/data/{mysql,postgres,sqlite}` (blank-imported in `core/cli/app.go` for migration/database commands).
   - Never imports Layer 4–5 peer platforms (`cloud`, `auth`, `dash`).
 
 ## Core Subpackages & APIs

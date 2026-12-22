@@ -23,7 +23,7 @@ internal/commands      internal/dashboard         internal/scaffold       intern
                                              ▼
                               Foundational Ecosystem Libraries
                               - github.com/krewire/tui (TUI primitives)
-                              - github.com/krewire/krewire/* (Core domain & AI)
+                              - pkg.krewire.com/go/* (Core domain & AI)
 ```
 
 ## Subsystem Domains

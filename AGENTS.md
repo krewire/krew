@@ -12,7 +12,7 @@ Global rules, 7-layer pyramid, and Git invariants live in root `../AGENTS.md` an
 
 ## Local Invariants
 
-- **Layer 4 Devtool**: Depends strictly downward on L2/L3 libraries via `go.work`; never import sibling products (`cloud`, `auth`, `dash`).
+- **Layer 3 Devtool**: Depends strictly downward on L4/L5 libraries via `go.work`; never import sibling products (`cloud`, `auth`, `dash`).
 - **Pure Go (`CGO_ENABLED=0`)**: Including `.ts` → `.js` compilation in `krew build`.
 - **No Hardcoding**: Derive asset ordering, versions, and UI/TS outputs from `pkg.krewire.com/go/ui/styles`, `pkg.krewire.com/go/ui/ts`, and `pkg.krewire.com/go/web/assets`.
 

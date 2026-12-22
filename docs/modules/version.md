@@ -8,7 +8,7 @@
 
 - **Layer**: Layer 3 (Metadata Leaf Module within `github.com/krewire/krew`).
 - **Module**: `github.com/krewire/krew/version` (`version/go.mod`).
-- **Dependencies**: Imports `github.com/krewire/krewire/version` (Layer 1 kernel primitive).
+- **Dependencies**: Imports `pkg.krewire.com/go/core/version`.
 
 ## Core Concepts & APIs
 
