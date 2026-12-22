@@ -6,63 +6,63 @@
   <title>{{.Title}} — Krewire Dev Dashboard</title>
   <link rel="stylesheet" href="/assets/krewire.css">
 </head>
-<body class="kui-min-h-screen kui-flex kui-flex-col">
-  <header class="kui-sticky kui-top-0 kui-border-b kui-px-6 kui-py-4">
-    <div class="kui-max-w-6xl kui-mx-auto kui-flex kui-items-center kui-justify-between kui-gap-4 kui-flex-wrap">
-      <div class="kui-flex kui-items-center kui-gap-3">
-        <span class="kui-badge kui-badge-primary">Krew</span>
-        <span class="kui-font-bold kui-text-lg" id="brand-project">{{.Title}}</span>
-        <span class="kui-text-sm kui-text-muted">Dashboard</span>
+<body class="min-h-screen flex flex-col">
+  <header class="sticky top-0 border-b px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+      <div class="flex items-center gap-3">
+        <span class="badge badge-primary">Krew</span>
+        <span class="font-bold text-lg" id="brand-project">{{.Title}}</span>
+        <span class="text-sm text-muted">Dashboard</span>
       </div>
-      <div class="kui-flex kui-items-center kui-gap-3">
-        <span class="kui-badge kui-badge-neutral" id="pill-env">env: <strong id="val-env">-</strong></span>
-        <span class="kui-badge kui-badge-neutral kui-flex kui-items-center kui-gap-2">
-          <span class="kui-status-dot kui-status-dot-ok" id="pulse-dot"></span>
+      <div class="flex items-center gap-3">
+        <span class="badge badge-neutral" id="pill-env">env: <strong id="val-env">-</strong></span>
+        <span class="badge badge-neutral flex items-center gap-2">
+          <span class="status-dot status-dot-ok" id="pulse-dot"></span>
           <span id="stream-status">LIVE STREAM</span>
         </span>
       </div>
     </div>
   </header>
 
-  <main class="kui-flex-1 kui-max-w-6xl kui-w-full kui-mx-auto kui-px-6 kui-py-8 kui-grid kui-gap-6">
-    <section class="kui-metric-grid">
-      <div class="kui-card kui-p-5">
-        <div class="kui-text-xs kui-uppercase kui-font-semibold kui-text-muted">Active Goroutines</div>
-        <div class="kui-text-3xl kui-font-bold kui-tabular-nums kui-mt-2" id="stat-goroutines">-</div>
-        <div class="kui-text-xs kui-text-muted kui-mt-1">Concurrent workers &amp; handlers</div>
+  <main class="flex-1 max-w-6xl w-full mx-auto px-6 py-8 grid gap-6">
+    <section class="metric-grid">
+      <div class="card p-5">
+        <div class="text-xs uppercase font-semibold text-muted">Active Goroutines</div>
+        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-goroutines">-</div>
+        <div class="text-xs text-muted mt-1">Concurrent workers &amp; handlers</div>
       </div>
-      <div class="kui-card kui-p-5">
-        <div class="kui-text-xs kui-uppercase kui-font-semibold kui-text-muted">Memory Alloc</div>
-        <div class="kui-text-3xl kui-font-bold kui-tabular-nums kui-mt-2" id="stat-alloc">-</div>
-        <div class="kui-text-xs kui-text-muted kui-mt-1" id="stat-sys">Heap in active use</div>
+      <div class="card p-5">
+        <div class="text-xs uppercase font-semibold text-muted">Memory Alloc</div>
+        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-alloc">-</div>
+        <div class="text-xs text-muted mt-1" id="stat-sys">Heap in active use</div>
       </div>
-      <div class="kui-card kui-p-5">
-        <div class="kui-text-xs kui-uppercase kui-font-semibold kui-text-muted">GC Cycles</div>
-        <div class="kui-text-3xl kui-font-bold kui-tabular-nums kui-mt-2" id="stat-gc">-</div>
-        <div class="kui-text-xs kui-text-muted kui-mt-1">Completed garbage collections</div>
+      <div class="card p-5">
+        <div class="text-xs uppercase font-semibold text-muted">GC Cycles</div>
+        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-gc">-</div>
+        <div class="text-xs text-muted mt-1">Completed garbage collections</div>
       </div>
-      <div class="kui-card kui-p-5">
-        <div class="kui-text-xs kui-uppercase kui-font-semibold kui-text-muted">Dashboard Uptime</div>
-        <div class="kui-text-3xl kui-font-bold kui-tabular-nums kui-mt-2" id="stat-uptime">0s</div>
-        <div class="kui-text-xs kui-text-muted kui-mt-1" id="stat-platform">-</div>
+      <div class="card p-5">
+        <div class="text-xs uppercase font-semibold text-muted">Dashboard Uptime</div>
+        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-uptime">0s</div>
+        <div class="text-xs text-muted mt-1" id="stat-platform">-</div>
       </div>
     </section>
 
-    <nav class="kui-flex kui-flex-wrap kui-gap-2" role="tablist" aria-label="Dashboard sections">
-      <button type="button" class="kui-btn kui-btn-outline kui-btn-sm kui-tab-active active" role="tab" aria-selected="true" data-krew-tab="routes">Routes &amp; Endpoints</button>
-      <button type="button" class="kui-btn kui-btn-outline kui-btn-sm" role="tab" aria-selected="false" data-krew-tab="services">Services &amp; Workers</button>
-      <button type="button" class="kui-btn kui-btn-outline kui-btn-sm" role="tab" aria-selected="false" data-krew-tab="overview">Project &amp; Environment</button>
-      <button type="button" class="kui-btn kui-btn-outline kui-btn-sm" role="tab" aria-selected="false" data-krew-tab="logs">Live Telemetry Feed</button>
+    <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Dashboard sections">
+      <button type="button" class="btn btn-outline btn-sm tab-active active" role="tab" aria-selected="true" data-krew-tab="routes">Routes &amp; Endpoints</button>
+      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="services">Services &amp; Workers</button>
+      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="overview">Project &amp; Environment</button>
+      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="logs">Live Telemetry Feed</button>
     </nav>
 
-    <section class="kui-grid kui-gap-4" id="panel-routes" data-krew-panel>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-4">
-        <div class="kui-flex kui-items-center kui-justify-between kui-gap-4 kui-flex-wrap">
-          <h2 class="kui-text-lg kui-font-bold kui-m-0">Discovered Routes (<span id="route-count">0</span>)</h2>
-          <input type="text" class="kui-input kui-max-w-xs" id="route-filter" placeholder="Filter routes...">
+    <section class="grid gap-4" id="panel-routes" data-krew-panel>
+      <div class="card p-5 grid gap-4">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <h2 class="text-lg font-bold m-0">Discovered Routes (<span id="route-count">0</span>)</h2>
+          <input type="text" class="input max-w-xs" id="route-filter" placeholder="Filter routes...">
         </div>
-        <div class="kui-overflow-x-auto">
-          <table class="kui-data-table" id="table-routes">
+        <div class="overflow-x-auto">
+          <table class="data-table" id="table-routes">
             <thead>
               <tr>
                 <th>Path</th>
@@ -71,18 +71,18 @@
               </tr>
             </thead>
             <tbody id="routes-body">
-              <tr><td colspan="3" class="kui-text-center kui-text-muted">No routes detected.</td></tr>
+              <tr><td colspan="3" class="text-center text-muted">No routes detected.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section class="kui-grid kui-gap-4 kui-hidden" id="panel-services" data-krew-panel>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-4">
-        <h2 class="kui-text-lg kui-font-bold kui-m-0">Configured Services</h2>
-        <div class="kui-overflow-x-auto">
-          <table class="kui-data-table">
+    <section class="grid gap-4 hidden" id="panel-services" data-krew-panel>
+      <div class="card p-5 grid gap-4">
+        <h2 class="text-lg font-bold m-0">Configured Services</h2>
+        <div class="overflow-x-auto">
+          <table class="data-table">
             <thead>
               <tr>
                 <th>Service Name</th>
@@ -91,42 +91,42 @@
               </tr>
             </thead>
             <tbody id="services-body">
-              <tr><td colspan="3" class="kui-text-center kui-text-muted">No extra services declared.</td></tr>
+              <tr><td colspan="3" class="text-center text-muted">No extra services declared.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-3">
-        <h2 class="kui-text-lg kui-font-bold kui-m-0">Background Workers</h2>
-        <div id="workers-body" class="kui-font-mono kui-text-sm kui-text-muted">
+      <div class="card p-5 grid gap-3">
+        <h2 class="text-lg font-bold m-0">Background Workers</h2>
+        <div id="workers-body" class="font-mono text-sm text-muted">
           No active background worker queues detected.
         </div>
       </div>
     </section>
 
-    <section class="kui-grid kui-gap-4 kui-hidden" id="panel-overview" data-krew-panel>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-4">
-        <h2 class="kui-text-lg kui-font-bold kui-m-0">Environment &amp; Runtime</h2>
-        <div class="kui-grid kui-gap-3" id="env-grid"></div>
+    <section class="grid gap-4 hidden" id="panel-overview" data-krew-panel>
+      <div class="card p-5 grid gap-4">
+        <h2 class="text-lg font-bold m-0">Environment &amp; Runtime</h2>
+        <div class="grid gap-3" id="env-grid"></div>
       </div>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-4">
-        <h2 class="kui-text-lg kui-font-bold kui-m-0">Configuration Metadata</h2>
-        <div class="kui-grid kui-gap-3" id="cfg-grid"></div>
+      <div class="card p-5 grid gap-4">
+        <h2 class="text-lg font-bold m-0">Configuration Metadata</h2>
+        <div class="grid gap-3" id="cfg-grid"></div>
       </div>
     </section>
 
-    <section class="kui-grid kui-gap-4 kui-hidden" id="panel-logs" data-krew-panel>
-      <div class="kui-card kui-p-5 kui-grid kui-gap-4">
-        <div class="kui-flex kui-items-center kui-justify-between kui-gap-4 kui-flex-wrap">
-          <h2 class="kui-text-lg kui-font-bold kui-m-0">Real-time SSE Pulse Stream</h2>
-          <span class="kui-text-xs kui-text-muted kui-font-mono">Endpoint: /api/events</span>
+    <section class="grid gap-4 hidden" id="panel-logs" data-krew-panel>
+      <div class="card p-5 grid gap-4">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <h2 class="text-lg font-bold m-0">Real-time SSE Pulse Stream</h2>
+          <span class="text-xs text-muted font-mono">Endpoint: /api/events</span>
         </div>
-        <div class="kui-log-viewer" id="log-feed"></div>
+        <div class="log-viewer" id="log-feed"></div>
       </div>
     </section>
   </main>
 
-  <footer class="kui-footer kui-text-center kui-text-xs kui-text-muted kui-py-5 kui-border-t">
+  <footer class="footer text-center text-xs text-muted py-5 border-t">
     Krewire Dev Dashboard &bull; <a href="/api/health" target="_blank" rel="noopener">/api/health</a> &bull; <a href="/api/metrics" target="_blank" rel="noopener">/api/metrics</a> &bull; <a href="/api/info" target="_blank" rel="noopener">/api/info</a>
   </footer>
 
