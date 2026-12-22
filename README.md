@@ -51,4 +51,6 @@ done
 
 ## License
 
-Private enterprise property of Krewire ID.
+This repository is licensed under the [MIT License](LICENSE) (© 2026 Krewire Contributors). The root `LICENSE` file is the authoritative statement of the rights granted for the code in this repository; it changed from a proprietary notice to MIT in commit [`4486acf`](https://github.com/krewire/krew/commit/4486acf2f4083d6c1b03d9e0fa0551a797fdd515) (2026-12-01).
+
+The MIT License applies to this repository only. It is not a license grant for the Krewire ecosystem as a whole: other Krewire repositories carry their own `LICENSE` files, and several are private and proprietary. The Krewire product line, hosted services, and commercial offerings are governed by their own terms, not by this repository's license. See the canonical repository inventory in the [Open-Source Core and Commercial Boundaries policy (GOV-001)](https://github.com/krewire/go/blob/main/docs/foundation/open-source-and-commercial-boundaries.md).
