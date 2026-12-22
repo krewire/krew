@@ -15,6 +15,9 @@ func VersionString() string {
 	return Version.String()
 }
 
+// EcosystemRequires mirrors EcosystemRequires in github.com/krewire/krew/version
+// (version/version.go), which is the file release tooling reads and edits; a
+// test keeps the two declarations identical.
 var EcosystemRequires = map[string]ver.Version{
-	"krewire": ver.MustParseVersion("0.2.0"),
+	"krewire": ver.MustParseVersion("0.4.3"),
 }
