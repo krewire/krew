@@ -134,7 +134,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 				if err != nil {
 					return fmt.Errorf("missing krew/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "krewire") {
+				if !dependsOnCore(modData) {
 					return fmt.Errorf("krew/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
@@ -149,15 +149,15 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-cloud",
 			Description:       "Verify cloud PaaS control plane consumes krewire core, runner, and gateway contracts",
 			ContractCheck: func(ctx *QualificationContext) error {
-				cloudDir := filepath.Join(ctx.WorkspaceRoot, "services", "cloud")
+				cloudDir := filepath.Join(ctx.WorkspaceRoot, ManifestFor("cloud").Dir)
 				if _, err := os.Stat(cloudDir); os.IsNotExist(err) {
 					return nil
 				}
 				modData, err := readRepoManifest(cloudDir)
 				if err != nil {
-					return fmt.Errorf("missing services/cloud/go.mod: %w", err)
+					return fmt.Errorf("missing cloud/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "krewire") {
+				if !dependsOnCore(modData) {
 					return fmt.Errorf("cloud/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
@@ -172,15 +172,15 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			Owner:             "@krewire/team-iam",
 			Description:       "Verify auth IAM platform consumes krewire security primitives and errors",
 			ContractCheck: func(ctx *QualificationContext) error {
-				authDir := filepath.Join(ctx.WorkspaceRoot, "services", "auth")
+				authDir := filepath.Join(ctx.WorkspaceRoot, ManifestFor("auth").Dir)
 				if _, err := os.Stat(authDir); os.IsNotExist(err) {
 					return nil
 				}
 				modData, err := readRepoManifest(authDir)
 				if err != nil {
-					return fmt.Errorf("missing services/auth/go.mod: %w", err)
+					return fmt.Errorf("missing auth/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "krewire") {
+				if !dependsOnCore(modData) {
 					return fmt.Errorf("auth/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
@@ -203,7 +203,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 				if err != nil {
 					return fmt.Errorf("missing dash/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "krewire") {
+				if !dependsOnCore(modData) {
 					return fmt.Errorf("dash/go.mod must depend on pkg.krewire.com/go")
 				}
 				return nil
@@ -321,8 +321,8 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 				if err != nil {
 					return fmt.Errorf("missing dash/go.mod: %w", err)
 				}
-				if !strings.Contains(string(modData), "krewire") {
-					return fmt.Errorf("dash/go.mod must require github.com/krewire/go")
+				if !dependsOnCore(modData) {
+					return fmt.Errorf("dash/go.mod must depend on pkg.krewire.com/go")
 				}
 				if reqs, ok := ctx.ModuleRequirements["dash"]; ok {
 					if _, hasKrewire := reqs["krewire"]; !hasKrewire {
@@ -377,6 +377,120 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 	}
 }
 
+// checkVersionGate applies the ecosystem compatibility rule to boundary b.
+//
+// The authoritative contract between two modules is the consumer's declaration
+// in its version file: EcosystemRequires[producer] is the minimum producer
+// version the consumer was built against. This is the same contract that
+// `krew compat` checks and that `krew release` propagates when a producer is
+// bumped, so qualification enforces exactly what release planning writes.
+//
+// Rule for a boundary producer -> consumer (b.SourceModule -> b.TargetModule):
+//
+//  1. A first-party module whose directory is checked out in the workspace
+//     must declare its own version; otherwise the boundary fails.
+//  2. If the consumer declares EcosystemRequires[producer], the producer's
+//     actual version must satisfy it under version.Version.IsCompatible:
+//     while the required version is pre-1.0.0 (0.y.z) the minor must match
+//     exactly and the patch must be >= the required patch (0.4.3 satisfies
+//     0.4.0, but neither 0.3.9 nor 0.5.0 satisfies it); from 1.0.0 on the
+//     major must match and the actual version must be >= the required one.
+//  3. If the release topology (dependents) says the consumer depends on the
+//     producer and both are checked out, the consumer must declare that
+//     requirement; a missing declaration fails instead of passing silently.
+//  4. Boundaries without a dependency edge (for example a package or a peer
+//     protocol, such as krewire -> ui or krew -> dash) compare the two
+//     versions directly: they must be on the same release line, which before
+//     1.0.0 means the same 0.minor and from 1.0.0 on the same major.
+//
+// A consumer's own version is not compared with its producer's version: the
+// ecosystem repositories are versioned independently (krew 0.2.0 may require
+// krewire 0.4.3). Modules that are not checked out are not version-gated,
+// because their versions are not known; they are never replaced by defaults.
+func checkVersionGate(ctx *QualificationContext, b IntegrationBoundary) error {
+	for _, mod := range []string{b.SourceModule, b.TargetModule} {
+		if _, ok := ctx.ModuleVersions[mod]; ok {
+			continue
+		}
+		if dir, ok := checkedOutModuleDir(ctx.WorkspaceRoot, mod); ok {
+			return fmt.Errorf("%s is checked out at %s but declares no version (%s)",
+				mod, dir, manifest(mod).VersionFile)
+		}
+	}
+
+	srcVer, hasSrc := ctx.ModuleVersions[b.SourceModule]
+	tgtVer, hasTgt := ctx.ModuleVersions[b.TargetModule]
+	if !hasTgt {
+		return nil
+	}
+
+	if required, ok := ctx.ModuleRequirements[b.TargetModule][b.SourceModule]; ok {
+		if !hasSrc {
+			return fmt.Errorf("%s requires %s %s, but %s is not checked out in the workspace",
+				b.TargetModule, b.SourceModule, required, b.SourceModule)
+		}
+		if !srcVer.IsCompatible(required) {
+			return fmt.Errorf("incompatible version pair: %s requires %s %s, but the workspace has %s %s (%s)",
+				b.TargetModule, b.SourceModule, required, b.SourceModule, srcVer, compatRuleText(required))
+		}
+		return nil
+	}
+
+	if !hasSrc {
+		return nil
+	}
+	if dependsOn(b.TargetModule, b.SourceModule) {
+		return fmt.Errorf("%s depends on %s but declares no EcosystemRequires entry for it (%s)",
+			b.TargetModule, b.SourceModule, manifest(b.TargetModule).VersionFile)
+	}
+	if !sameReleaseLine(srcVer, tgtVer) {
+		return fmt.Errorf("incompatible version pair: %s %s vs %s %s (must be on the same release line: same minor in pre-1.0.0, same major from 1.0.0)",
+			b.SourceModule, srcVer, b.TargetModule, tgtVer)
+	}
+	return nil
+}
+
+// compatRuleText describes the rule that required is checked against.
+func compatRuleText(required version.Version) string {
+	if required.Major == 0 {
+		return fmt.Sprintf("pre-1.0.0: minor must be %d.%d and patch >= %d", required.Major, required.Minor, required.Patch)
+	}
+	return fmt.Sprintf("major must be %d and version >= %s", required.Major, required)
+}
+
+// sameReleaseLine reports whether a and b share a release line: the same
+// 0.minor while pre-1.0.0, the same major from 1.0.0 on.
+func sameReleaseLine(a, b version.Version) bool {
+	if a.Major != b.Major {
+		return false
+	}
+	return a.Major != 0 || a.Minor == b.Minor
+}
+
+// dependsOn reports whether the release topology lists consumer as a dependent of producer.
+func dependsOn(consumer, producer string) bool {
+	for _, d := range dependents[producer] {
+		if d == consumer {
+			return true
+		}
+	}
+	return false
+}
+
+// checkedOutModuleDir returns the workspace directory of first-party module mod
+// when that directory exists.
+func checkedOutModuleDir(root, mod string) (string, bool) {
+	m := manifest(mod)
+	if m.Name == "" || root == "" {
+		return "", false
+	}
+	dir := filepath.Join(root, m.Dir)
+	if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+		return dir, true
+	}
+	return "", false
+}
+
 // DiscoverGitCommit returns the active git commit SHA from workspace root or environment.
 func DiscoverGitCommit(root string) string {
 	if sha := os.Getenv("GITHUB_SHA"); sha != "" {
@@ -429,11 +543,10 @@ func RunQualification(ctx *QualificationContext) (*QualificationReport, error) {
 	}
 	if ctx.ModuleRequirements == nil {
 		reqs, err := ReadEcosystemRequirements(ctx.WorkspaceRoot)
-		if err == nil {
-			ctx.ModuleRequirements = reqs
-		} else {
-			ctx.ModuleRequirements = DefaultRequirements
+		if err != nil {
+			return nil, fmt.Errorf("failed to read ecosystem requirements: %w", err)
 		}
+		ctx.ModuleRequirements = reqs
 	}
 
 	boundaries := DefaultCompatibilityMatrix()
@@ -478,21 +591,15 @@ func RunQualification(ctx *QualificationContext) (*QualificationReport, error) {
 			continue
 		}
 
-		// Check SemVer compatibility constraints against declared module versions
-		srcVer, hasSrc := ctx.ModuleVersions[b.SourceModule]
-		tgtVer, hasTgt := ctx.ModuleVersions[b.TargetModule]
-
-		if hasSrc && hasTgt {
-			if !srcVer.IsCompatible(tgtVer) {
-				res.Passed = false
-				res.Error = fmt.Sprintf("incompatible version pair: %s %s vs %s %s (must match minor in pre-1.0.0)",
-					b.SourceModule, srcVer, b.TargetModule, tgtVer)
-				report.FailedCount++
-				report.OverallPassed = false
-				res.DurationMs = time.Since(start).Milliseconds()
-				report.Results = append(report.Results, res)
-				continue
-			}
+		// Check the SemVer compatibility rule before the contract hook.
+		if err := checkVersionGate(ctx, b); err != nil {
+			res.Passed = false
+			res.Error = err.Error()
+			report.FailedCount++
+			report.OverallPassed = false
+			res.DurationMs = time.Since(start).Milliseconds()
+			report.Results = append(report.Results, res)
+			continue
 		}
 
 		// Execute contract check
@@ -564,6 +671,13 @@ func FormatHumanReadable(r *QualificationReport) string {
 	}
 	b.WriteString("================================================================================\n")
 	return b.String()
+}
+
+// dependsOnCore reports whether a repository manifest (its go.work, or its
+// go.mod files) pulls in the core monorepo, either by module path or through a
+// workspace reference to the sibling ../go checkout.
+func dependsOnCore(manifest string) bool {
+	return strings.Contains(manifest, "pkg.krewire.com/go/") || strings.Contains(manifest, "../go/")
 }
 
 func readRepoManifest(repoDir string) (string, error) {

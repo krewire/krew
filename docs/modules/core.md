@@ -36,7 +36,7 @@
 
 ### Build Provenance, Versioning & Release (`buildinfo`, `release`, `version`)
 - `core/buildinfo`: `ModuleVersion`, `KnownVersion`, `ResolveVersion`, `ReadProvenance`, and `LDFlags(strip bool)`.
-- `core/release`: `ParseTrack`, `ParseBump`, `Bump`, `BumpTrack`, `Modules`, `DefaultRequirements`, and `FindWorkspaceRoot`.
+- `core/release`: `ParseTrack`, `ParseBump`, `Bump`, `BumpTrack`, `Modules`, `DefaultRequirements`, and `FindWorkspaceRoot`, plus the release qualification matrix (`DefaultCompatibilityMatrix`, `RunQualification`). Qualification enforces the [ecosystem compatibility rule](version.md#ecosystem-compatibility-rule) against the versions checked out in the workspace.
 - `core/version`: Exposes `Version` (`0.2.0`), `VersionString()`, and `EcosystemRequires`.
 
 ## Realistic Usage Examples

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	kiwver "github.com/krewire/krew/core/version"
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/core/version"
 	ver "pkg.krewire.com/go/core/version"
@@ -39,12 +40,14 @@ var dependents = map[string][]string{
 	"dash":    {},
 }
 
-// DefaultRequirements maps each module to the static default versions of ecosystem modules it requires.
+// DefaultRequirements maps each module to the static default versions of ecosystem
+// modules it requires. It is used only by release planning when a dependent's
+// version file is not checked out; the compatibility gates (`krew compat`,
+// `krew release --qualify`) never substitute these values for a missing module.
+// The krew entry is krew's own compiled-in declaration, so it cannot drift.
 var DefaultRequirements = map[string]map[string]version.Version{
 	"krewire": {},
-	"krew": {
-		"krewire": ver.MustParseVersion("0.2.0"),
-	},
+	"krew":    kiwver.EcosystemRequires,
 	"auth": {
 		"krewire": ver.MustParseVersion("0.2.0"),
 	},
@@ -151,34 +154,37 @@ func ReadModuleRequirements(root, module string) (map[string]version.Version, er
 	return reqs, nil
 }
 
-// ReadEcosystemActualVersions parses and returns the current versions of all workspace modules.
+// ReadEcosystemActualVersions returns the versions declared by the version files
+// of the modules that are checked out in the workspace at root.
+//
+// A module that is not checked out (for example a private repository that CI
+// does not clone) is left out of the result. Its version is not known, and
+// inventing one would make the compatibility gates report pairs that do not
+// exist in the workspace.
 func ReadEcosystemActualVersions(root string) (map[string]version.Version, error) {
 	actual := make(map[string]version.Version)
 	for _, m := range Modules {
-		v, err := ReadModuleVersion(root, m.Name)
-		if err == nil {
+		if v, err := ReadModuleVersion(root, m.Name); err == nil {
 			actual[m.Name] = v
-		} else {
-			if cv, cerr := CurrentVersion(m.Name); cerr == nil {
-				actual[m.Name] = cv
-			}
 		}
 	}
 	return actual, nil
 }
 
-// ReadEcosystemRequirements parses and returns the declared EcosystemRequires for all workspace modules.
+// ReadEcosystemRequirements returns the EcosystemRequires declared by the version
+// files of the modules that are checked out in the workspace at root. As with
+// ReadEcosystemActualVersions, modules that are not checked out are left out.
 func ReadEcosystemRequirements(root string) (map[string]map[string]version.Version, error) {
 	allReqs := make(map[string]map[string]version.Version)
 	for _, m := range Modules {
-		reqs, err := ReadModuleRequirements(root, m.Name)
-		if err == nil {
-			allReqs[m.Name] = reqs
-		} else if def, ok := DefaultRequirements[m.Name]; ok {
-			allReqs[m.Name] = def
-		} else {
-			allReqs[m.Name] = make(map[string]version.Version)
+		if _, err := resolveModuleVersionPath(root, m.Name); err != nil {
+			continue
 		}
+		reqs, err := ReadModuleRequirements(root, m.Name)
+		if err != nil {
+			return nil, err
+		}
+		allReqs[m.Name] = reqs
 	}
 	return allReqs, nil
 }
@@ -257,8 +263,11 @@ func CurrentVersion(name string) (version.Version, error) {
 	}
 	switch ModuleName(name) {
 	case ModuleKrewire:
-		return ver.MustParseVersion("0.2.0"), nil
-	case ModuleKrew, ModuleCloud, ModuleAuth, ModuleDash:
+		// The core version compiled into this binary (pkg.krewire.com/go/core/version).
+		return version.CurrentVersion, nil
+	case ModuleKrew:
+		return kiwver.Version, nil
+	case ModuleCloud, ModuleAuth, ModuleDash:
 		return ver.MustParseVersion("0.2.0"), nil
 	default:
 		return version.Version{}, fmt.Errorf("unknown module %q", name)
