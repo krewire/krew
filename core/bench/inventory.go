@@ -81,7 +81,7 @@ var CanonicalInventory = []BenchmarkItem{
 		Rationale:    "Validates project graph topology and downward dependency rules.",
 	},
 	{
-		ID:           "CORE-KIW-001",
+		ID:           "CORE-KRW-001",
 		Category:     CategoryCorePrimitive,
 		Name:         "Single-File Component Parsing (.kiw)",
 		Fixture:      "Landing page component with frontmatter, scoped styles, script blocks, and components",

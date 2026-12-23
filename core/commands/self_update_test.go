@@ -104,18 +104,18 @@ func TestRunSelfUpdateDryRun(t *testing.T) {
 
 func TestFindMatchingAsset(t *testing.T) {
 	assets := []githubAsset{
-		{Name: "kiw_0.3.0_linux_amd64.tar.gz", BrowserDownloadURL: "https://example.com/linux_amd64.tar.gz", Size: 1024},
-		{Name: "kiw_0.3.0_darwin_arm64.tar.gz", BrowserDownloadURL: "https://example.com/darwin_arm64.tar.gz", Size: 2048},
-		{Name: "kiw_0.3.0_windows_amd64.zip", BrowserDownloadURL: "https://example.com/windows_amd64.zip", Size: 4096},
+		{Name: "krew_0.3.0_linux_amd64.tar.gz", BrowserDownloadURL: "https://example.com/linux_amd64.tar.gz", Size: 1024},
+		{Name: "krew_0.3.0_darwin_arm64.tar.gz", BrowserDownloadURL: "https://example.com/darwin_arm64.tar.gz", Size: 2048},
+		{Name: "krew_0.3.0_windows_amd64.zip", BrowserDownloadURL: "https://example.com/windows_amd64.zip", Size: 4096},
 	}
 
 	match := findMatchingAsset(assets, "0.3.0", "linux", "amd64")
-	if match == nil || match.Name != "kiw_0.3.0_linux_amd64.tar.gz" {
+	if match == nil || match.Name != "krew_0.3.0_linux_amd64.tar.gz" {
 		t.Errorf("expected linux_amd64 match, got %v", match)
 	}
 
 	matchDarwin := findMatchingAsset(assets, "0.3.0", "darwin", "arm64")
-	if matchDarwin == nil || matchDarwin.Name != "kiw_0.3.0_darwin_arm64.tar.gz" {
+	if matchDarwin == nil || matchDarwin.Name != "krew_0.3.0_darwin_arm64.tar.gz" {
 		t.Errorf("expected darwin_arm64 match, got %v", matchDarwin)
 	}
 

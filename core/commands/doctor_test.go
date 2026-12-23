@@ -20,7 +20,7 @@ func TestDiagnoseEnvironment(t *testing.T) {
 		t.Errorf("expected OS in report environment, got empty")
 	}
 	if report.Environment["krew_version"] == "" {
-		t.Errorf("expected kiw_version in report environment, got empty")
+		t.Errorf("expected krew_version in report environment, got empty")
 	}
 
 	if len(report.Checks) == 0 {

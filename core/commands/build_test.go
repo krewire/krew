@@ -170,8 +170,8 @@ func TestRunBuild_AppBinary(t *testing.T) {
 	if _, err := os.Stat(binPath); err != nil {
 		t.Errorf("expected binary %s to be created: %v", binPath, err)
 	}
-	if _, err := os.Stat(filepath.Join(outDir, "local", ".kiw-build-manifest")); err != nil {
-		t.Errorf("expected .kiw-build-manifest: %v", err)
+	if _, err := os.Stat(filepath.Join(outDir, "local", ".krw-build-manifest")); err != nil {
+		t.Errorf("expected .krw-build-manifest: %v", err)
 	}
 }
 

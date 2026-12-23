@@ -29,15 +29,15 @@ func TestResolveEnv_Precedence(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	t.Setenv("KIW_ENV", "production")
+	t.Setenv("KRW_ENV", "production")
 	if envVal, _ := c.ResolveEnv(""); envVal != env.EnvProduction {
-		t.Errorf("KIW_ENV should resolve production, got %q", envVal)
+		t.Errorf("KRW_ENV should resolve production, got %q", envVal)
 	}
 	if envVal, _ := c.ResolveEnv("local"); envVal != env.EnvLocal {
-		t.Errorf("flag should beat KIW_ENV, got %q", envVal)
+		t.Errorf("flag should beat KRW_ENV, got %q", envVal)
 	}
 
-	t.Setenv("KIW_ENV", "")
+	t.Setenv("KRW_ENV", "")
 	if envVal, _ := c.ResolveEnv(""); envVal != env.DefaultEnv {
 		t.Errorf("default env should win when no overrides, got %q", envVal)
 	}
@@ -53,12 +53,12 @@ func TestResolveDebug_Precedence(t *testing.T) {
 		t.Error("default should resolve false")
 	}
 
-	t.Setenv("KIW_DEBUG", "1")
+	t.Setenv("KRW_DEBUG", "1")
 	if !c.ResolveDebug("", false) {
-		t.Error("KIW_DEBUG=1 should resolve true")
+		t.Error("KRW_DEBUG=1 should resolve true")
 	}
 	if c.ResolveDebug("false", true) {
-		t.Error("explicit --debug=false should beat KIW_DEBUG")
+		t.Error("explicit --debug=false should beat KRW_DEBUG")
 	}
 }
 

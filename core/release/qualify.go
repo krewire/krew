@@ -210,7 +210,7 @@ func DefaultCompatibilityMatrix() []IntegrationBoundary {
 			},
 		},
 		{
-			ID:                "kiw-runtime-conformance",
+			ID:                "krw-runtime-conformance",
 			SourceModule:      "krewire",
 			TargetModule:      "runtime",
 			VersionConstraint: ">=0.2.0",

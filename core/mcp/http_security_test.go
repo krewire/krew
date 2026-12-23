@@ -75,7 +75,7 @@ func TestHTTPTransport_UntrustedOrigin_Rejected(t *testing.T) {
 	defer server.Close()
 
 	// 1. Inspect project via untrusted origin -> 403 Forbidden, no project data leaked
-	inspectPayload := `{"jsonrpc":"2.0","id":"inspect-1","method":"tools/call","params":{"name":"kiw_inspect_project","arguments":{}}}`
+	inspectPayload := `{"jsonrpc":"2.0","id":"inspect-1","method":"tools/call","params":{"name":"krew_inspect_project","arguments":{}}}`
 	req, _ := http.NewRequest("POST", server.URL+"/mcp/message", strings.NewReader(inspectPayload))
 	req.Header.Set("Origin", "http://evil.com")
 	req.Header.Set("Content-Type", "application/json")
@@ -99,7 +99,7 @@ func TestHTTPTransport_UntrustedOrigin_Rejected(t *testing.T) {
 
 	// 2. Scaffold file via untrusted origin -> 403 Forbidden, no file created
 	scaffoldTarget := filepath.Join(root, "components", "EvilComponent.kiw")
-	scaffoldPayload := `{"jsonrpc":"2.0","id":"scaffold-1","method":"tools/call","params":{"name":"kiw_make_scaffold","arguments":{"kind":"component","name":"EvilComponent"}}}`
+	scaffoldPayload := `{"jsonrpc":"2.0","id":"scaffold-1","method":"tools/call","params":{"name":"krew_make_scaffold","arguments":{"kind":"component","name":"EvilComponent"}}}`
 	req2, _ := http.NewRequest("POST", server.URL+"/mcp/message", strings.NewReader(scaffoldPayload))
 	req2.Header.Set("Origin", "https://malicious-site.net")
 	req2.Header.Set("Content-Type", "application/json")
@@ -118,7 +118,7 @@ func TestHTTPTransport_UntrustedOrigin_Rejected(t *testing.T) {
 	}
 
 	// 3. Verification / Test execution via untrusted origin -> 403 Forbidden
-	verifyPayload := `{"jsonrpc":"2.0","id":"verify-1","method":"tools/call","params":{"name":"kiw_verify","arguments":{"task_id":"csrf-test"}}}`
+	verifyPayload := `{"jsonrpc":"2.0","id":"verify-1","method":"tools/call","params":{"name":"krew_verify","arguments":{"task_id":"csrf-test"}}}`
 	req3, _ := http.NewRequest("POST", server.URL+"/mcp/message", strings.NewReader(verifyPayload))
 	req3.Header.Set("Origin", "http://attacker.internal:8080")
 	req3.Header.Set("Content-Type", "application/json")

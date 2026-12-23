@@ -404,7 +404,7 @@ func (s *Server) readResource(uri string) (string, error) {
 
 func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMessage) (string, any, bool) {
 	switch name {
-	case "krew_inspect_project", "kiw_inspect_project":
+	case "krew_inspect_project":
 		info := s.collectInfo()
 		b, err := json.MarshalIndent(info, "", "  ")
 		if err != nil {
@@ -412,7 +412,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), info, false
 
-	case "krew_list_routes", "kiw_list_routes":
+	case "krew_list_routes":
 		routes := s.collectRoutes()
 		b, err := json.MarshalIndent(routes, "", "  ")
 		if err != nil {
@@ -420,7 +420,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), routes, false
 
-	case "krew_get_metrics", "kiw_get_metrics":
+	case "krew_get_metrics":
 		metrics := s.collectMetrics()
 		b, err := json.MarshalIndent(metrics, "", "  ")
 		if err != nil {
@@ -428,7 +428,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), metrics, false
 
-	case "krew_make_scaffold", "kiw_make_scaffold":
+	case "krew_make_scaffold":
 		var p struct {
 			Kind string `json:"kind"`
 			Name string `json:"name"`
@@ -445,7 +445,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		msg := fmt.Sprintf("Successfully scaffolded %s %q in project", p.Kind, p.Name)
 		return msg, map[string]any{"success": true, "kind": p.Kind, "name": p.Name}, false
 
-	case "krew_run_tests", "kiw_run_tests":
+	case "krew_run_tests":
 		pkg := "./..."
 		var p struct {
 			Pkg string `json:"pkg"`
@@ -467,7 +467,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		msg := fmt.Sprintf("Tests passed:\n%s", outputStr)
 		return msg, map[string]any{"passed": true, "pkg": pkg, "output": outputStr}, false
 
-	case "krew_context", "kiw_context":
+	case "krew_context":
 		projectCtx, err := kiwcontext.Load(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to load project context: %v", err), nil, true
@@ -478,7 +478,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), projectCtx, false
 
-	case "krew_verify", "kiw_verify":
+	case "krew_verify":
 		var vp struct {
 			TaskID     string `json:"task_id"`
 			AgentID    string `json:"agent_id"`
@@ -621,7 +621,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), record, !record.OverallVerified
 
-	case "krew_ecosystem_topology", "kiw_ecosystem_topology":
+	case "krew_ecosystem_topology":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover ecosystem topology: %v", err), nil, true
@@ -629,7 +629,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(topo, "", "  ")
 		return string(b), topo, false
 
-	case "krew_check_import", "kiw_check_import":
+	case "krew_check_import":
 		var p struct {
 			SourceRepo   string `json:"source_repo"`
 			SourceModule string `json:"source_module"`
@@ -646,7 +646,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(res, "", "  ")
 		return string(b), res, !res.Allowed
 
-	case "krew_check_docs", "kiw_check_docs":
+	case "krew_check_docs":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover topology: %v", err), nil, true
@@ -655,7 +655,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(report, "", "  ")
 		return string(b), report, !report.Clean
 
-	case "krew_ws_sync_check", "kiw_ws_sync_check":
+	case "krew_ws_sync_check":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover topology: %v", err), nil, true

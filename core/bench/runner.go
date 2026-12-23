@@ -131,7 +131,7 @@ func runSingleBenchmark(item BenchmarkItem, cfg RunnerConfig) (BenchmarkResult, 
 		res.BytesPerOp = int64(m2.TotalAlloc-m1.TotalAlloc) / int64(iters)
 		res.AllocsPerOp = int64(m2.Mallocs-m1.Mallocs) / int64(iters)
 
-	case "CORE-KIW-001":
+	case "CORE-KRW-001":
 		// Benchmark krew parsing
 		fixture := `---
 title: Landing

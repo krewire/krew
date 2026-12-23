@@ -40,7 +40,7 @@ func TestRegressionPolicy_Detection(t *testing.T) {
 	base := &BenchmarkReport{
 		Results: []BenchmarkResult{
 			{ID: "CORE-CFG-001", Name: "Config Load", NsPerOp: 100_000, BytesPerOp: 10_000},
-			{ID: "CORE-KIW-001", Name: "Kiw Parse", NsPerOp: 200_000, BytesPerOp: 20_000},
+			{ID: "CORE-KRW-001", Name: "Kiw Parse", NsPerOp: 200_000, BytesPerOp: 20_000},
 		},
 	}
 
@@ -48,7 +48,7 @@ func TestRegressionPolicy_Detection(t *testing.T) {
 	currUnchanged := &BenchmarkReport{
 		Results: []BenchmarkResult{
 			{ID: "CORE-CFG-001", Name: "Config Load", NsPerOp: 105_000, BytesPerOp: 10_500},
-			{ID: "CORE-KIW-001", Name: "Kiw Parse", NsPerOp: 202_000, BytesPerOp: 20_100},
+			{ID: "CORE-KRW-001", Name: "Kiw Parse", NsPerOp: 202_000, BytesPerOp: 20_100},
 		},
 	}
 	alerts := CompareReports(base, currUnchanged, policy)
@@ -60,7 +60,7 @@ func TestRegressionPolicy_Detection(t *testing.T) {
 	currWarn := &BenchmarkReport{
 		Results: []BenchmarkResult{
 			{ID: "CORE-CFG-001", Name: "Config Load", NsPerOp: 120_000, BytesPerOp: 10_000}, // +20%
-			{ID: "CORE-KIW-001", Name: "Kiw Parse", NsPerOp: 200_000, BytesPerOp: 20_000},
+			{ID: "CORE-KRW-001", Name: "Kiw Parse", NsPerOp: 200_000, BytesPerOp: 20_000},
 		},
 	}
 	alertsWarn := CompareReports(base, currWarn, policy)

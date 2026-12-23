@@ -298,7 +298,7 @@ Options:
   --browser                     open browser for web-based interactive authentication
 
 Examples:
-  krew auth login --token kiw_tok_abc123
+  krew auth login --token krw_tok_abc123
   krew auth login --user dev@example.com --password secret
   krew auth logout
   krew auth status

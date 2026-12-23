@@ -57,7 +57,7 @@ func resolveCoverageOptions(fs *flag.FlagSet) (CoverageOptions, error) {
 	}
 
 	if opts.ProfilePath == "" {
-		tmp, err := os.CreateTemp("", "kiw-coverage-*.out")
+		tmp, err := os.CreateTemp("", "krew-coverage-*.out")
 		if err != nil {
 			return opts, fmt.Errorf("create temp coverage profile: %w", err)
 		}

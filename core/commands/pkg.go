@@ -210,7 +210,7 @@ func pkgAdd(root, source string) errs.ExitCode {
 
 	if !st.IsDir() && strings.HasSuffix(sourcePath, kiwdsl.PackageExtension) {
 		// Temporary unpack to inspect manifest
-		tempDir, err := os.MkdirTemp("", "kiw-pkg-add-*")
+		tempDir, err := os.MkdirTemp("", "krew-pkg-add-*")
 		if err != nil {
 			return fail(err)
 		}
@@ -296,9 +296,9 @@ func pkgList(root string, printJSON bool) errs.ExitCode {
 	}
 
 	scanDir(modulesDir)
-	// Fallback check for legacy kiw_modules directory if distinct
-	if modulesDir != filepath.Join(root, "kiw_modules") {
-		scanDir(filepath.Join(root, "kiw_modules"))
+	// Fallback check for legacy krw_modules directory if distinct
+	if modulesDir != filepath.Join(root, "krw_modules") {
+		scanDir(filepath.Join(root, "krw_modules"))
 	}
 
 	if printJSON {

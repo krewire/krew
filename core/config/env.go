@@ -12,10 +12,10 @@ import (
 )
 
 // ResolveEnv resolves the effective environment with strict precedence:
-// override (--env flag) > KIW_ENV > krewire.yaml > local
+// override (--env flag) > KRW_ENV > krewire.yaml > local
 // (KWL-K4T7W KWL-ENVV-004). An invalid resolved value is a usage error.
 func (c *Config) ResolveEnv(override string) (env.Env, error) {
-	v := firstNonEmpty(override, os.Getenv("KIW_ENV"))
+	v := firstNonEmpty(override, os.Getenv("KRW_ENV"))
 	if v == "" && c != nil {
 		v = c.Env
 	}
@@ -23,13 +23,13 @@ func (c *Config) ResolveEnv(override string) (env.Env, error) {
 }
 
 // ResolveDebug resolves the effective debug switch with the same precedence:
-// an explicitly set override wins, then KIW_DEBUG ("1"/"true"/"yes"), then
+// an explicitly set override wins, then KRW_DEBUG ("1"/"true"/"yes"), then
 // krewire.yaml, then false.
 func (c *Config) ResolveDebug(override string, overrideSet bool) bool {
 	if overrideSet {
 		return isTruthy(override)
 	}
-	switch strings.ToLower(os.Getenv("KIW_DEBUG")) {
+	switch strings.ToLower(os.Getenv("KRW_DEBUG")) {
 	case "1", "true", "yes":
 		return true
 	}

@@ -47,7 +47,7 @@ func fetchLatestRelease(ctx context.Context, url string) (*githubRelease, error)
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
-	req.Header.Set("User-Agent", "kiw-self-update/"+kiwver.VersionString())
+	req.Header.Set("User-Agent", "krew-self-update/"+kiwver.VersionString())
 
 	client := &http.Client{Timeout: defaultHTTPTimeout}
 	resp, err := client.Do(req)

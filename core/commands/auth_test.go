@@ -27,7 +27,7 @@ func TestAuthLoginWithTokenAndLogout(t *testing.T) {
 	// 2. Login with token
 	fsLogin := flag.NewFlagSet("auth", flag.ContinueOnError)
 	commands.RegisterAuth(fsLogin)
-	_ = fsLogin.Parse([]string{"login", "--token", "kiw_tok_test999", "--user", "alice@example.com", "--endpoint", "https://auth.example.com"})
+	_ = fsLogin.Parse([]string{"login", "--token", "krw_tok_test999", "--user", "alice@example.com", "--endpoint", "https://auth.example.com"})
 	code = commands.RunAuth(fsLogin)
 	if code != errs.ExitCodeSuccess {
 		t.Fatalf("expected login to exit 0, got %v", code)
@@ -51,8 +51,8 @@ func TestAuthLoginWithTokenAndLogout(t *testing.T) {
 	if creds == nil {
 		t.Fatal("expected creds not nil")
 	}
-	if creds.Token != "kiw_tok_test999" {
-		t.Errorf("expected token kiw_tok_test999, got %s", creds.Token)
+	if creds.Token != "krw_tok_test999" {
+		t.Errorf("expected token krw_tok_test999, got %s", creds.Token)
 	}
 	if creds.User != "alice@example.com" {
 		t.Errorf("expected user alice@example.com, got %s", creds.User)

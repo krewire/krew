@@ -223,7 +223,7 @@ func publishPages(root, src string, fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeFailure
 	}
 
-	tmp, err := os.MkdirTemp("", "kiw-ghpages-")
+	tmp, err := os.MkdirTemp("", "krew-ghpages-")
 	if err != nil {
 		return fail(err)
 	}

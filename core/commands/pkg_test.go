@@ -11,7 +11,7 @@ import (
 )
 
 func TestPkgCommandLifecycle(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "kiw-cmd-pkg-test-*")
+	tempDir, err := os.MkdirTemp("", "krew-cmd-pkg-test-*")
 	if err != nil {
 		t.Fatal(err)
 	}

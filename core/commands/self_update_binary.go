@@ -22,7 +22,7 @@ func downloadAndInstallAsset(ctx context.Context, url, assetName, destPath strin
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "kiw-self-update/"+kiwver.VersionString())
+	req.Header.Set("User-Agent", "krew-self-update/"+kiwver.VersionString())
 
 	client := &http.Client{Timeout: 60 * time.Second}
 	resp, err := client.Do(req)
@@ -35,7 +35,7 @@ func downloadAndInstallAsset(ctx context.Context, url, assetName, destPath strin
 		return fmt.Errorf("download returned HTTP %d", resp.StatusCode)
 	}
 
-	tempDir, err := os.MkdirTemp("", "kiw-self-update-*")
+	tempDir, err := os.MkdirTemp("", "krew-self-update-*")
 	if err != nil {
 		return err
 	}
@@ -52,7 +52,7 @@ func downloadAndInstallAsset(ctx context.Context, url, assetName, destPath strin
 	}
 	f.Close()
 
-	extractedBinary := filepath.Join(tempDir, "kiw-extracted")
+	extractedBinary := filepath.Join(tempDir, "krew-extracted")
 	if strings.HasSuffix(assetName, ".tar.gz") || strings.HasSuffix(assetName, ".tgz") {
 		if err := extractTarGzBinary(archivePath, extractedBinary); err != nil {
 			return err
@@ -145,7 +145,7 @@ func replaceBinary(newBinary, targetPath string) error {
 
 	// Try atomic rename in same directory
 	targetDir := filepath.Dir(targetPath)
-	tempTarget := filepath.Join(targetDir, fmt.Sprintf(".kiw-new-%d", time.Now().UnixNano()))
+	tempTarget := filepath.Join(targetDir, fmt.Sprintf(".krew-new-%d", time.Now().UnixNano()))
 
 	in, err := os.Open(newBinary)
 	if err != nil {

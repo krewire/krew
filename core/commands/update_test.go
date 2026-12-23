@@ -47,7 +47,7 @@ func TestExpandKrewireShortcut(t *testing.T) {
 }
 
 func TestRunUpdateNoProject(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "kiw-test-update-empty-*")
+	tempDir, err := os.MkdirTemp("", "krew-test-update-empty-*")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestRunUpdateNoProject(t *testing.T) {
 }
 
 func TestRunUpdateDryRun(t *testing.T) {
-	tempDir, err := os.MkdirTemp("", "kiw-test-update-dryrun-*")
+	tempDir, err := os.MkdirTemp("", "krew-test-update-dryrun-*")
 	if err != nil {
 		t.Fatal(err)
 	}

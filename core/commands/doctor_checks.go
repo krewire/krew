@@ -22,7 +22,6 @@ func DiagnoseEnvironment(cwd string) DoctorReport {
 			"cpus":         fmt.Sprintf("%d", runtime.NumCPU()),
 			"go_runtime":   runtime.Version(),
 			"krew_version": kiwver.VersionString(),
-			"kiw_version":  kiwver.VersionString(),
 			"working_dir":  cwd,
 		},
 		Passed: true,

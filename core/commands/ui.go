@@ -221,7 +221,7 @@ func uiDiff(root, name string) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
-	tmp, err := os.MkdirTemp("", "kiw-ui-diff-")
+	tmp, err := os.MkdirTemp("", "krew-ui-diff-")
 	if err != nil {
 		return fail(err)
 	}

@@ -12,7 +12,7 @@ import (
 // manifestName is the build manifest written into the output directory; it
 // lists every file the last successful build produced so the next run can
 // prune stale artifacts (e.g. pages dropped by new exclude rules).
-const manifestName = ".kiw-build-manifest"
+const manifestName = ".krw-build-manifest"
 
 // readManifest returns the relative paths recorded in outDir's manifest.
 func readManifest(outDir string) []string {

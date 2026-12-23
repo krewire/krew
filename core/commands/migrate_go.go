@@ -39,7 +39,7 @@ func runGoMigrations(root, dir string, db config.DatabaseConfig, sub string, ste
 		importPath = mod.Path + "/" + relDir
 	}
 
-	runnerName := fmt.Sprintf("kiw_migrate_runner_%d.go", time.Now().UnixNano())
+	runnerName := fmt.Sprintf("krw_migrate_runner_%d.go", time.Now().UnixNano())
 	runnerPath := filepath.Join(root, runnerName)
 	runnerSrc := generateGoMigrateRunnerSource(importPath)
 
@@ -57,11 +57,11 @@ func runGoMigrations(root, dir string, db config.DatabaseConfig, sub string, ste
 	cmd := exec.Command("go", "run", runnerName)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(),
-		"KIW_MIGRATE_DRIVER="+db.Driver,
-		"KIW_MIGRATE_DSN="+effectiveDSN,
-		"KIW_MIGRATE_SUB="+sub,
-		"KIW_MIGRATE_STEPS="+strconv.Itoa(steps),
-		"KIW_MIGRATE_TIMEOUT_MS="+strconv.Itoa(int(timeout.Milliseconds())),
+		"KRW_MIGRATE_DRIVER="+db.Driver,
+		"KRW_MIGRATE_DSN="+effectiveDSN,
+		"KRW_MIGRATE_SUB="+sub,
+		"KRW_MIGRATE_STEPS="+strconv.Itoa(steps),
+		"KRW_MIGRATE_TIMEOUT_MS="+strconv.Itoa(int(timeout.Milliseconds())),
 	)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -96,11 +96,11 @@ import (
 )
 
 func main() {
-	driver := os.Getenv("KIW_MIGRATE_DRIVER")
-	dsn := os.Getenv("KIW_MIGRATE_DSN")
-	sub := os.Getenv("KIW_MIGRATE_SUB")
-	steps, _ := strconv.Atoi(os.Getenv("KIW_MIGRATE_STEPS"))
-	timeoutMs, _ := strconv.Atoi(os.Getenv("KIW_MIGRATE_TIMEOUT_MS"))
+	driver := os.Getenv("KRW_MIGRATE_DRIVER")
+	dsn := os.Getenv("KRW_MIGRATE_DSN")
+	sub := os.Getenv("KRW_MIGRATE_SUB")
+	steps, _ := strconv.Atoi(os.Getenv("KRW_MIGRATE_STEPS"))
+	timeoutMs, _ := strconv.Atoi(os.Getenv("KRW_MIGRATE_TIMEOUT_MS"))
 	if timeoutMs <= 0 {
 		timeoutMs = 30000
 	}
