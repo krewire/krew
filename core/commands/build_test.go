@@ -210,6 +210,36 @@ func TestRunBuild_InfraPlan(t *testing.T) {
 	}
 }
 
+func TestRefreshBundleHashes(t *testing.T) {
+	dir := t.TempDir()
+	assetsDir := filepath.Join(dir, "assets")
+	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(assetsDir, "krewire.css"), []byte("body{color:red}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(assetsDir, "krewire.js"), []byte("console.log(1)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	htmlPath := filepath.Join(dir, "index.html")
+	if err := os.WriteFile(htmlPath, []byte(`<link rel="stylesheet" href="/assets/krewire.css?v=00000000"/><script src="/assets/krewire.js?v=11111111"></script>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	applyAssetContentHashes(dir)
+	gotBytes, err := os.ReadFile(htmlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(gotBytes)
+	if strings.Contains(got, "00000000") || strings.Contains(got, "11111111") {
+		t.Fatalf("expected ?v= hashes to be refreshed, got: %s", got)
+	}
+	if !strings.Contains(got, "/assets/krewire.css?v=") || !strings.Contains(got, "/assets/krewire.js?v=") {
+		t.Fatalf("expected versioned asset links, got: %s", got)
+	}
+}
+
 func TestRunBuild_PreInitRequiresInit(t *testing.T) {
 	dir := t.TempDir()
 	for name, content := range map[string]string{

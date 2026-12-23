@@ -77,6 +77,7 @@ func buildSSGFromFile(root string, cfg *config.Config, fs *flag.FlagSet) (errs.E
 		site.WriteBundleAssets(outDir)
 		_ = optimizeKrewireCSS(root, outDir)
 		_ = optimizeKrewireTS(root, outDir)
+		applyAssetContentHashes(outDir)
 	}
 	for _, p := range created {
 		fmt.Println("created " + p)

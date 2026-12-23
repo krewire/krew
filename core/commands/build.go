@@ -276,11 +276,7 @@ func buildProject(root string, cfg *config.Config, fs *flag.FlagSet, res shape.R
 	}
 
 	if built && firstErr == errs.ExitCodeSuccess {
-		outRel := flagValue(fs, "output")
-		if outRel == "" {
-			outRel = cfg.Build.Output
-		}
-		applyAssetContentHashes(joinRoot(root, outRel, config.DefaultOutput))
+		applyAssetContentHashes(resolveBuildOutput(fs, root, cfg))
 	}
 
 	return built, firstErr
