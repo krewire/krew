@@ -35,9 +35,9 @@ func RunGuard(fs *flag.FlagSet) errs.ExitCode {
 	if sub == "help" || flagBool(fs, "help") {
 		ui.out.Intro("krew guard — Configurable Built-in & Custom Project Rules")
 		ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
-			{"check", "Scan project using built-in + .krewire/guard.yaml rules (default)"},
+			{"check", "Scan project using built-in + guard/*.go rules (default)"},
 			{"list", "List all built-in and custom rules with enabled/disabled status"},
-			{"init", "Create starter .krewire/guard.yaml configuration"},
+			{"init", "Create starter guard/proj_001.go custom rule"},
 		})
 		return errs.ExitCodeSuccess
 	}

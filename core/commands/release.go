@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -35,6 +36,8 @@ var (
 	releaseJSON       bool
 	releaseOut        string
 	releaseIncludeExp bool
+	releaseDist       bool
+	releaseTag        string
 )
 
 // RegisterRelease declares the flags for the release command.
@@ -47,8 +50,10 @@ func RegisterRelease(fs *flag.FlagSet) {
 	fs.BoolVar(&releaseNotes, "notes", false, "print release notes from git log since the last tag")
 	fs.BoolVar(&releaseQualify, "qualify", false, "run cross-repository release qualification checks against compatibility matrix")
 	fs.BoolVar(&releaseJSON, "json", false, "output qualification report in machine-readable JSON format")
-	fs.StringVar(&releaseOut, "out", "", "output file path to write qualification report artifact")
+	fs.StringVar(&releaseOut, "out", "", "output file path to write qualification report artifact (or directory for --dist)")
 	fs.BoolVar(&releaseIncludeExp, "include-experimental", false, "include experimental and canary boundaries in release qualification")
+	fs.BoolVar(&releaseDist, "dist", false, "build cross-platform krew distribution binaries and checksums.txt for install.sh")
+	fs.StringVar(&releaseTag, "tag", "", "explicit version/tag for --dist (e.g. v0.4.3; defaults to krew module version)")
 }
 
 // RunRelease stages a release. There are two audiences:
@@ -64,6 +69,9 @@ func RegisterRelease(fs *flag.FlagSet) {
 func RunRelease(fs *flag.FlagSet) errs.ExitCode {
 	if releaseQualify || (fs != nil && len(fs.Args()) > 0 && fs.Args()[0] == "qualify") {
 		return runReleaseQualification(releaseJSON, releaseOut, releaseIncludeExp)
+	}
+	if releaseDist {
+		return runReleaseDist(releaseTag, releaseOut, releaseJSON)
 	}
 
 	bump, err := release.ParseBump(releaseBump)
@@ -313,5 +321,51 @@ func runReleaseQualification(asJSON bool, outFile string, includeExp bool) errs.
 	if !report.OverallPassed {
 		return errs.ExitCodeFailure
 	}
+	return errs.ExitCodeSuccess
+}
+
+func runReleaseDist(tag, outDir string, asJSON bool) errs.ExitCode {
+	root, err := findReleaseWorkspaceRoot()
+	if err != nil {
+		// Fall back to current working directory if already inside krew/.
+		if cwd, cerr := os.Getwd(); cerr == nil {
+			if _, serr := os.Stat(filepath.Join(cwd, "cli", "main.go")); serr == nil {
+				root = filepath.Dir(cwd)
+			}
+		}
+		if root == "" {
+			fmt.Fprintln(os.Stderr, err)
+			return errs.ExitCodeFailure
+		}
+	}
+	krewDir := filepath.Join(root, "krew")
+	if _, err := os.Stat(filepath.Join(krewDir, "cli", "main.go")); err != nil {
+		fmt.Fprintf(os.Stderr, "release --dist: krew/cli/main.go not found under %s\n", root)
+		return errs.ExitCodeFailure
+	}
+
+	rep, err := release.BuildDist(release.DistOptions{
+		KrewDir: krewDir,
+		OutDir:  outDir,
+		Version: tag,
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return errs.ExitCodeFailure
+	}
+
+	if asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(rep)
+		return errs.ExitCodeSuccess
+	}
+
+	tm := term.NewTerminal()
+	fmt.Printf("%s: built %s distribution package in %s\n", tm.Paint("DIST", term.ColorGreen, []term.Style{term.StyleBold}), rep.Tag, rep.OutDir)
+	for _, a := range rep.Assets {
+		fmt.Printf("  • %s (%d bytes)  sha256:%s\n", a.AssetName, a.Size, a.SHA256[:12])
+	}
+	fmt.Printf("  • %s\n\nPublish to GitHub Releases for install.sh:\n  %s\n", filepath.Base(rep.Checksums), rep.ReleaseNotes)
 	return errs.ExitCodeSuccess
 }

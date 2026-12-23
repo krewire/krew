@@ -1,14 +1,19 @@
 // Package guard provides configurable static analysis rules for `krew guard`
 // and MCP `krew_guard`. It ships built-in Krewire & industry-standard rules that
 // can be disabled per project alongside user-defined custom rules in
-// `.krewire/guard.yaml` (or `krew.guard.yaml`).
+// `guard/<rule-name>.go` (or `.krewire/guard.yaml`).
 package guard
 
 import (
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -132,8 +137,12 @@ func BuiltInRules() []Rule {
 	}
 }
 
-// FindConfig locates `.krewire/guard.yaml` or `krew.guard.yaml` under root.
+// FindConfig locates `guard/` directory, `.krewire/guard.yaml`, or `krew.guard.yaml` under root.
 func FindConfig(root string) string {
+	guardDir := filepath.Join(root, "guard")
+	if info, err := os.Stat(guardDir); err == nil && info.IsDir() {
+		return guardDir
+	}
 	for _, rel := range []string{filepath.Join(".krewire", "guard.yaml"), "krew.guard.yaml"} {
 		cand := filepath.Join(root, rel)
 		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
@@ -143,7 +152,8 @@ func FindConfig(root string) string {
 	return ""
 }
 
-// LoadRules resolves built-in and project-custom rules, applying disable lists.
+// LoadRules resolves built-in and project-custom rules from `guard/*.go` and/or
+// `.krewire/guard.yaml`, applying disable lists.
 func LoadRules(root string, extraDisable []string) ([]Rule, string, error) {
 	disabled := make(map[string]bool)
 	for _, id := range extraDisable {
@@ -152,20 +162,45 @@ func LoadRules(root string, extraDisable []string) ([]Rule, string, error) {
 		}
 	}
 
-	cfgPath := FindConfig(root)
-	var cfg Config
-	if cfgPath != "" {
-		raw, err := os.ReadFile(cfgPath)
+	var customRules []Rule
+	cfgPath := ""
+
+	guardDir := filepath.Join(root, "guard")
+	if info, err := os.Stat(guardDir); err == nil && info.IsDir() {
+		cfgPath = guardDir
+		goDisable, goRules, err := loadGoRulesDir(guardDir)
 		if err != nil {
-			return nil, cfgPath, fmt.Errorf("read guard config %s: %w", cfgPath, err)
+			return nil, guardDir, err
 		}
-		if err := yaml.Unmarshal(raw, &cfg); err != nil {
-			return nil, cfgPath, fmt.Errorf("parse guard config %s: %w", cfgPath, err)
-		}
-		for _, id := range cfg.Disable {
+		for _, id := range goDisable {
 			if t := strings.ToUpper(strings.TrimSpace(id)); t != "" {
 				disabled[t] = true
 			}
+		}
+		customRules = append(customRules, goRules...)
+	}
+
+	for _, rel := range []string{filepath.Join(".krewire", "guard.yaml"), "krew.guard.yaml"} {
+		cand := filepath.Join(root, rel)
+		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+			if cfgPath == "" {
+				cfgPath = cand
+			}
+			raw, err := os.ReadFile(cand)
+			if err != nil {
+				return nil, cand, fmt.Errorf("read guard config %s: %w", cand, err)
+			}
+			var cfg Config
+			if err := yaml.Unmarshal(raw, &cfg); err != nil {
+				return nil, cand, fmt.Errorf("parse guard config %s: %w", cand, err)
+			}
+			for _, id := range cfg.Disable {
+				if t := strings.ToUpper(strings.TrimSpace(id)); t != "" {
+					disabled[t] = true
+				}
+			}
+			customRules = append(customRules, cfg.Rules...)
+			break
 		}
 	}
 
@@ -182,7 +217,7 @@ func LoadRules(root string, extraDisable []string) ([]Rule, string, error) {
 		rules[i].re = re
 	}
 
-	for _, cr := range cfg.Rules {
+	for _, cr := range customRules {
 		cr.ID = strings.TrimSpace(cr.ID)
 		if cr.ID == "" {
 			return nil, cfgPath, fmt.Errorf("custom guard rule missing id")
@@ -302,34 +337,197 @@ func Run(root string, opts RunOptions) (*Report, error) {
 	return rep, nil
 }
 
-// InitConfig creates a starter `.krewire/guard.yaml` under root.
+// InitConfig creates a starter `guard/proj_001.go` rule under root.
 func InitConfig(root string) (string, error) {
-	target := filepath.Join(root, ".krewire", "guard.yaml")
+	target := filepath.Join(root, "guard", "proj_001.go")
 	if _, err := os.Stat(target); err == nil {
 		return target, fmt.Errorf("%s already exists", target)
 	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return "", err
 	}
-	starter := `# Krew Guard Configuration
-# Disable any built-in rule IDs (run 'krew guard list' to see all built-in rules):
-disable:
-  # - SLOP-002
+	starter := `package guard
 
-# Define project-specific rules:
-rules:
-  - id: PROJ-001
-    description: Example custom project rule
-    pattern: "TODO_BLOCKER"
-    include: ["*.go", "*.ts"]
-    exclude: ["*_test.go", "*.test.ts"]
-    severity: error
-    message: "Resolve TODO_BLOCKER before committing."
+// Disable lists built-in rule IDs to skip (run 'krew guard list' to see all built-in rules).
+var Disable = []string{
+	// "SLOP-002",
+}
+
+// Rule defines a custom project guard rule.
+var Rule = struct {
+	ID          string
+	Description string
+	Pattern     string
+	Include     []string
+	Exclude     []string
+	Severity    string
+	Message     string
+}{
+	ID:          "PROJ-001",
+	Description: "Example custom project rule",
+	Pattern:     ` + "`TODO_BLOCKER`" + `,
+	Include:     []string{"*.go", "*.ts"},
+	Exclude:     []string{"*_test.go", "*.test.ts", "guard/*"},
+	Severity:    "error",
+	Message:     "Resolve TODO_BLOCKER before committing.",
+}
 `
 	if err := os.WriteFile(target, []byte(starter), 0o600); err != nil {
 		return "", err
 	}
 	return target, nil
+}
+
+func loadGoRulesDir(dir string) ([]string, []Rule, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read guard dir %s: %w", dir, err)
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".go") && !strings.HasSuffix(e.Name(), "_test.go") {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+
+	fset := token.NewFileSet()
+	var disable []string
+	var rules []Rule
+
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return nil, nil, fmt.Errorf("parse guard rule %s: %w", path, err)
+		}
+		for _, decl := range file.Decls {
+			switch d := decl.(type) {
+			case *ast.GenDecl:
+				if d.Tok != token.VAR {
+					continue
+				}
+				for _, spec := range d.Specs {
+					vs, ok := spec.(*ast.ValueSpec)
+					if !ok {
+						continue
+					}
+					for i, val := range vs.Values {
+						if i < len(vs.Names) && vs.Names[i].Name == "Disable" {
+							if lit, ok := val.(*ast.CompositeLit); ok {
+								disable = append(disable, extractStringSlice(lit)...)
+							}
+							continue
+						}
+						rules = append(rules, extractRulesFromExpr(val)...)
+					}
+				}
+			case *ast.FuncDecl:
+				if d.Body == nil {
+					continue
+				}
+				for _, stmt := range d.Body.List {
+					ret, ok := stmt.(*ast.ReturnStmt)
+					if !ok {
+						continue
+					}
+					for _, res := range ret.Results {
+						rules = append(rules, extractRulesFromExpr(res)...)
+					}
+				}
+			}
+		}
+	}
+	return disable, rules, nil
+}
+
+func extractRulesFromExpr(expr ast.Expr) []Rule {
+	lit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return nil
+	}
+	if r, ok := extractRuleFromComposite(lit); ok {
+		return []Rule{r}
+	}
+	var out []Rule
+	for _, elt := range lit.Elts {
+		if sub, ok := elt.(*ast.CompositeLit); ok {
+			if r, ok := extractRuleFromComposite(sub); ok {
+				out = append(out, r)
+			}
+		}
+	}
+	return out
+}
+
+func extractRuleFromComposite(lit *ast.CompositeLit) (Rule, bool) {
+	var r Rule
+	hasRuleField := false
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		id, ok := kv.Key.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		switch id.Name {
+		case "ID":
+			if s, ok := extractStringLit(kv.Value); ok {
+				r.ID = s
+				hasRuleField = true
+			}
+		case "Description":
+			if s, ok := extractStringLit(kv.Value); ok {
+				r.Description = s
+			}
+		case "Pattern":
+			if s, ok := extractStringLit(kv.Value); ok {
+				r.Pattern = s
+				hasRuleField = true
+			}
+		case "Severity":
+			if s, ok := extractStringLit(kv.Value); ok {
+				r.Severity = Severity(s)
+			}
+		case "Message":
+			if s, ok := extractStringLit(kv.Value); ok {
+				r.Message = s
+			}
+		case "Include":
+			if sl, ok := kv.Value.(*ast.CompositeLit); ok {
+				r.Include = extractStringSlice(sl)
+			}
+		case "Exclude":
+			if sl, ok := kv.Value.(*ast.CompositeLit); ok {
+				r.Exclude = extractStringSlice(sl)
+			}
+		}
+	}
+	return r, hasRuleField
+}
+
+func extractStringSlice(lit *ast.CompositeLit) []string {
+	var out []string
+	for _, elt := range lit.Elts {
+		if s, ok := extractStringLit(elt); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func extractStringLit(expr ast.Expr) (string, bool) {
+	bl, ok := expr.(*ast.BasicLit)
+	if !ok || bl.Kind != token.STRING {
+		return "", false
+	}
+	s, err := strconv.Unquote(bl.Value)
+	if err != nil {
+		return "", false
+	}
+	return s, true
 }
 
 func matchesRulePath(relSlash string, include, exclude []string) bool {
