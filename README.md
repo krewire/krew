@@ -37,7 +37,7 @@ krew/
 
 ## Prerequisites
 
-- [Go](https://go.dev/) 1.27.3 or higher
+- [Go](https://go.dev/) 1.27.3 or higher (CI and release workflows pin Go 1.27.5)
 
 ## Quality Gates
 
