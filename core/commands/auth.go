@@ -14,7 +14,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/krewire/krew/core/config"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/tui/term"
 )
@@ -138,12 +137,7 @@ func runAuthLogin(fs *flag.FlagSet) errs.ExitCode {
 	password := authFlagValue(fs, subFs, "password")
 	endpoint := authFlagValue(fs, subFs, "endpoint")
 	if endpoint == "" {
-		cfg, _ := config.Load(".")
-		if cfg != nil {
-			endpoint = cfg.AuthURL()
-		} else {
-			endpoint = config.DefaultAuthAPIURL
-		}
+		endpoint = firstNonEmpty(os.Getenv("KREWIRE_AUTH_URL"), "https://auth.krewire.com")
 	}
 	endpoint = strings.TrimRight(endpoint, "/")
 
