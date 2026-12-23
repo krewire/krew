@@ -49,6 +49,9 @@ func RunBundle(fs *flag.FlagSet) errs.ExitCode {
 	if hasSiteLayout(root) {
 		site, err := ssg.LoadFromDir(root)
 		if err == nil {
+			if cfg, cerr := config.Load(root); cerr == nil && cfg != nil && cfg.Styles.Prefix != "" {
+				site.WithPrefix(cfg.Styles.Prefix)
+			}
 			// Run detected plugins (e.g. Tailwind) first
 			for _, p := range plugin.Registry {
 				if p.Detect(root) {

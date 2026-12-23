@@ -35,6 +35,9 @@ func buildSSGFromFile(root string, cfg *config.Config, fs *flag.FlagSet) (errs.E
 	if base := firstNonEmpty(flagValue(fs, "base"), cfg.Base, ""); base != "" {
 		site.WithBasePath(base)
 	}
+	if cfg != nil && cfg.Styles.Prefix != "" {
+		site.WithPrefix(cfg.Styles.Prefix)
+	}
 	// Run detected plugins (Tailwind is the first; others follow the same pattern).
 	for _, p := range plugin.Registry {
 		if !p.Detect(root) {
