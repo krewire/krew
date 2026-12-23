@@ -21,6 +21,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("version", "print CLI and framework versions", nil, commands.RunVersion).WithGroup("inspect").WithExample("krew version")).
 		Command(tui.NewCommand("info", "print environment and project information", nil, commands.RunInfo).WithGroup("inspect").WithExample("krew info")).
 		Command(tui.NewCommand("compat", "check version compatibility, deprecation, and EOL status across all modules", commands.RegisterCompat, commands.RunCompat).WithGroup("inspect").WithExample("krew compat --deprecations --strict")).
+		Command(tui.NewCommand("guard", "run configurable built-in and custom project guard rules", commands.RegisterGuard, commands.RunGuard).WithGroup("inspect").WithExample("krew guard check --json")).
 		Command(tui.NewCommand("context", "inspect, validate, and lint authoritative project context for humans and AI agents", commands.RegisterContext, commands.RunContext).WithGroup("inspect").WithExample("krew context --lint")).
 		Command(tui.NewCommand("bench", "run performance benchmarks and evaluate baselines", commands.RegisterBench, commands.RunBench).WithGroup("inspect").WithExample("krew bench --json")).
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).

@@ -53,6 +53,31 @@ func TestInitialize(t *testing.T) {
 	}
 }
 
+func TestMCPGuardTools(t *testing.T) {
+	srv, _ := setupTestServer(t)
+	ctx := context.Background()
+
+	resRules := srv.HandleRequest(ctx, Request{
+		JSONRPC: "2.0",
+		ID:      90,
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"krew_guard_rules","arguments":{}}`),
+	})
+	if resRules == nil || resRules.Error != nil {
+		t.Fatalf("krew_guard_rules failed: %+v", resRules)
+	}
+
+	resRun := srv.HandleRequest(ctx, Request{
+		JSONRPC: "2.0",
+		ID:      91,
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"krew_guard","arguments":{"disable":["SLOP-002"]}}`),
+	})
+	if resRun == nil || resRun.Error != nil {
+		t.Fatalf("krew_guard failed: %+v", resRun)
+	}
+}
+
 func TestPing(t *testing.T) {
 	srv, _ := setupTestServer(t)
 	req := Request{
@@ -122,29 +147,29 @@ func TestTools(t *testing.T) {
 		t.Fatalf("tools/list failed: %+v", res)
 	}
 
-	// 2. kiw_inspect_project
+	// 2. krew_inspect_project
 	callParams, _ := json.Marshal(map[string]any{
-		"name":      "kiw_inspect_project",
+		"name":      "krew_inspect_project",
 		"arguments": map[string]any{},
 	})
 	res = srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 2, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_inspect_project failed: %+v", res)
+		t.Fatalf("krew_inspect_project failed: %+v", res)
 	}
 
-	// 3. kiw_list_routes
+	// 3. krew_list_routes
 	callParams, _ = json.Marshal(map[string]any{
-		"name":      "kiw_list_routes",
+		"name":      "krew_list_routes",
 		"arguments": map[string]any{},
 	})
 	res = srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 3, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_list_routes failed: %+v", res)
+		t.Fatalf("krew_list_routes failed: %+v", res)
 	}
 
-	// 4. kiw_make_scaffold
+	// 4. krew_make_scaffold
 	callParams, _ = json.Marshal(map[string]any{
-		"name": "kiw_make_scaffold",
+		"name": "krew_make_scaffold",
 		"arguments": map[string]any{
 			"kind": "component",
 			"name": "Badge",
@@ -152,11 +177,11 @@ func TestTools(t *testing.T) {
 	})
 	res = srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 4, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_make_scaffold failed: %+v", res)
+		t.Fatalf("krew_make_scaffold failed: %+v", res)
 	}
 	m := res.Result.(map[string]any)
 	if m["isError"] == true {
-		t.Fatalf("kiw_make_scaffold returned error: %v", m["content"])
+		t.Fatalf("krew_make_scaffold returned error: %v", m["content"])
 	}
 
 	// Verify file was created in tmpDir
@@ -165,23 +190,23 @@ func TestTools(t *testing.T) {
 		t.Fatalf("expected component file %s does not exist", badgeFile)
 	}
 
-	// 5. kiw_context
+	// 5. krew_context
 	callParams, _ = json.Marshal(map[string]any{
-		"name":      "kiw_context",
+		"name":      "krew_context",
 		"arguments": map[string]any{},
 	})
 	res = srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 5, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_context failed: %+v", res)
+		t.Fatalf("krew_context failed: %+v", res)
 	}
 	m = res.Result.(map[string]any)
 	if m["isError"] == true {
-		t.Fatalf("kiw_context returned error: %v", m["content"])
+		t.Fatalf("krew_context returned error: %v", m["content"])
 	}
 
-	// 6. kiw_verify
+	// 6. krew_verify
 	callParams, _ = json.Marshal(map[string]any{
-		"name": "kiw_verify",
+		"name": "krew_verify",
 		"arguments": map[string]any{
 			"task_id":     "mcp-test-task",
 			"save_ledger": true,
@@ -189,7 +214,7 @@ func TestTools(t *testing.T) {
 	})
 	res = srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 6, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_verify failed: %+v", res)
+		t.Fatalf("krew_verify failed: %+v", res)
 	}
 }
 
@@ -282,7 +307,7 @@ func TestKiwVerify_WorkspaceScopedGitAndLedger(t *testing.T) {
 
 	ctx := context.Background()
 	callParams, _ := json.Marshal(map[string]any{
-		"name": "kiw_verify",
+		"name": "krew_verify",
 		"arguments": map[string]any{
 			"task_id":     "scoped-task-1",
 			"agent_id":    "test-agent",
@@ -291,7 +316,7 @@ func TestKiwVerify_WorkspaceScopedGitAndLedger(t *testing.T) {
 	})
 	res := srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 100, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_verify call failed: %+v", res)
+		t.Fatalf("krew_verify call failed: %+v", res)
 	}
 
 	resultMap, ok := res.Result.(map[string]any)
@@ -361,14 +386,14 @@ func TestKiwVerify_TwoSeparateGitReposWorkspaceIsolation(t *testing.T) {
 
 	ctx := context.Background()
 	callParams, _ := json.Marshal(map[string]any{
-		"name": "kiw_verify",
+		"name": "krew_verify",
 		"arguments": map[string]any{
 			"task_id": "isolation-task",
 		},
 	})
 	res := srv.HandleRequest(ctx, Request{JSONRPC: "2.0", ID: 101, Method: "tools/call", Params: callParams})
 	if res == nil || res.Error != nil {
-		t.Fatalf("kiw_verify failed: %+v", res)
+		t.Fatalf("krew_verify failed: %+v", res)
 	}
 
 	resultMap := res.Result.(map[string]any)
@@ -396,7 +421,7 @@ func TestKiwVerify_LedgerCorruptErrorVisibility(t *testing.T) {
 
 	ctx := context.Background()
 	callParams, _ := json.Marshal(map[string]any{
-		"name": "kiw_verify",
+		"name": "krew_verify",
 		"arguments": map[string]any{
 			"task_id":     "corrupt-task",
 			"save_ledger": true,

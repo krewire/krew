@@ -18,6 +18,7 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	kiwconfig "github.com/krewire/krew/core/config"
 	kiwcontext "github.com/krewire/krew/core/context"
+	"github.com/krewire/krew/core/guard"
 	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/shape"
 	"pkg.krewire.com/go/app/scaffold"
@@ -178,7 +179,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 		return map[string]any{
 			"tools": []map[string]any{
 				{
-					"name":        "kiw_inspect_project",
+					"name":        "krew_inspect_project",
 					"description": "Inspect Krewire project metadata, environment, Go toolchain, and services.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -186,7 +187,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_list_routes",
+					"name":        "krew_list_routes",
 					"description": "List all discovered pages (.kiw), markdown documents, and Go HTTP handlers in the project.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -194,7 +195,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_make_scaffold",
+					"name":        "krew_make_scaffold",
 					"description": "Scaffold a new component, page, handler, model, middleware, or service using Krewire generators.",
 					"inputSchema": map[string]any{
 						"type": "object",
@@ -213,7 +214,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_get_metrics",
+					"name":        "krew_get_metrics",
 					"description": "Retrieve live goroutine count, memory allocations, total sys memory, and GC statistics.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -221,7 +222,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_run_tests",
+					"name":        "krew_run_tests",
 					"description": "Run the project test suite (go test ./...) and return structured test outcome.",
 					"inputSchema": map[string]any{
 						"type": "object",
@@ -234,7 +235,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_context",
+					"name":        "krew_context",
 					"description": "Inspect authoritative project context (metadata, Go version, tier, Three Pillars invariants) as machine-readable JSON per ENG-AI-001.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -242,7 +243,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_verify",
+					"name":        "krew_verify",
 					"description": "Execute canonical quality gates (fmt, vet, test, build, layering) and generate a tamper-evident task verification record, optionally appending to the verification ledger.",
 					"inputSchema": map[string]any{
 						"type": "object",
@@ -263,7 +264,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_ecosystem_topology",
+					"name":        "krew_ecosystem_topology",
 					"description": "Inspect the 12-repository Krewire ecosystem topology, go.work sibling graph, dirty/affected repos, and bottom-up commit order.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -271,7 +272,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_check_import",
+					"name":        "krew_check_import",
 					"description": "Pre-flight check whether a Go import complies with Krewire's 6-layer pyramid, third-party isolation, and zero peer coupling rules.",
 					"inputSchema": map[string]any{
 						"type": "object",
@@ -293,7 +294,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_check_docs",
+					"name":        "krew_check_docs",
 					"description": "Verify README.md and AGENTS.md presence and relative Markdown link integrity across the ecosystem.",
 					"inputSchema": map[string]any{
 						"type":       "object",
@@ -301,8 +302,34 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "kiw_ws_sync_check",
+					"name":        "krew_ws_sync_check",
 					"description": "Audit go.work files and Go toolchain versions across all ecosystem repositories without mutating files.",
+					"inputSchema": map[string]any{
+						"type":       "object",
+						"properties": map[string]any{},
+					},
+				},
+				{
+					"name":        "krew_guard",
+					"description": "Run built-in and project-custom guard rules (.krewire/guard.yaml), supporting rule disabling and strict mode.",
+					"inputSchema": map[string]any{
+						"type": "object",
+						"properties": map[string]any{
+							"disable": map[string]any{
+								"type":        "array",
+								"items":       map[string]any{"type": "string"},
+								"description": "Optional rule IDs to disable for this run",
+							},
+							"strict": map[string]any{
+								"type":        "boolean",
+								"description": "Treat warnings as failures",
+							},
+						},
+					},
+				},
+				{
+					"name":        "krew_guard_rules",
+					"description": "List all built-in and project-custom guard rules with their enabled/disabled status.",
 					"inputSchema": map[string]any{
 						"type":       "object",
 						"properties": map[string]any{},
@@ -377,7 +404,7 @@ func (s *Server) readResource(uri string) (string, error) {
 
 func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMessage) (string, any, bool) {
 	switch name {
-	case "kiw_inspect_project":
+	case "krew_inspect_project", "kiw_inspect_project":
 		info := s.collectInfo()
 		b, err := json.MarshalIndent(info, "", "  ")
 		if err != nil {
@@ -385,7 +412,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), info, false
 
-	case "kiw_list_routes":
+	case "krew_list_routes", "kiw_list_routes":
 		routes := s.collectRoutes()
 		b, err := json.MarshalIndent(routes, "", "  ")
 		if err != nil {
@@ -393,7 +420,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), routes, false
 
-	case "kiw_get_metrics":
+	case "krew_get_metrics", "kiw_get_metrics":
 		metrics := s.collectMetrics()
 		b, err := json.MarshalIndent(metrics, "", "  ")
 		if err != nil {
@@ -401,7 +428,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), metrics, false
 
-	case "kiw_make_scaffold":
+	case "krew_make_scaffold", "kiw_make_scaffold":
 		var p struct {
 			Kind string `json:"kind"`
 			Name string `json:"name"`
@@ -418,7 +445,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		msg := fmt.Sprintf("Successfully scaffolded %s %q in project", p.Kind, p.Name)
 		return msg, map[string]any{"success": true, "kind": p.Kind, "name": p.Name}, false
 
-	case "kiw_run_tests":
+	case "krew_run_tests", "kiw_run_tests":
 		pkg := "./..."
 		var p struct {
 			Pkg string `json:"pkg"`
@@ -440,7 +467,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		msg := fmt.Sprintf("Tests passed:\n%s", outputStr)
 		return msg, map[string]any{"passed": true, "pkg": pkg, "output": outputStr}, false
 
-	case "kiw_context":
+	case "krew_context", "kiw_context":
 		projectCtx, err := kiwcontext.Load(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to load project context: %v", err), nil, true
@@ -451,7 +478,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), projectCtx, false
 
-	case "kiw_verify":
+	case "krew_verify", "kiw_verify":
 		var vp struct {
 			TaskID     string `json:"task_id"`
 			AgentID    string `json:"agent_id"`
@@ -594,7 +621,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		}
 		return string(b), record, !record.OverallVerified
 
-	case "kiw_ecosystem_topology":
+	case "krew_ecosystem_topology", "kiw_ecosystem_topology":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover ecosystem topology: %v", err), nil, true
@@ -602,7 +629,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(topo, "", "  ")
 		return string(b), topo, false
 
-	case "kiw_check_import":
+	case "krew_check_import", "kiw_check_import":
 		var p struct {
 			SourceRepo   string `json:"source_repo"`
 			SourceModule string `json:"source_module"`
@@ -619,7 +646,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(res, "", "  ")
 		return string(b), res, !res.Allowed
 
-	case "kiw_check_docs":
+	case "krew_check_docs", "kiw_check_docs":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover topology: %v", err), nil, true
@@ -628,7 +655,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(report, "", "  ")
 		return string(b), report, !report.Clean
 
-	case "kiw_ws_sync_check":
+	case "krew_ws_sync_check", "kiw_ws_sync_check":
 		topo, err := multirepo.DiscoverTopology(s.root)
 		if err != nil {
 			return fmt.Sprintf("failed to discover topology: %v", err), nil, true
@@ -636,6 +663,30 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		report := multirepo.CheckGoWorkSync(topo)
 		b, _ := json.MarshalIndent(report, "", "  ")
 		return string(b), report, !report.Clean
+
+	case "krew_guard":
+		var params struct {
+			Disable []string `json:"disable"`
+			Strict  bool     `json:"strict"`
+		}
+		if len(argsRaw) > 0 {
+			_ = json.Unmarshal(argsRaw, &params)
+		}
+		rep, err := guard.Run(s.root, guard.RunOptions{Disable: params.Disable, Strict: params.Strict})
+		if err != nil {
+			return fmt.Sprintf("guard failed: %v", err), nil, true
+		}
+		b, _ := json.MarshalIndent(rep, "", "  ")
+		return string(b), rep, !rep.Passed
+
+	case "krew_guard_rules":
+		rules, cfgPath, err := guard.LoadRules(s.root, nil)
+		if err != nil {
+			return fmt.Sprintf("load guard rules failed: %v", err), nil, true
+		}
+		out := map[string]any{"config_path": cfgPath, "rules": rules}
+		b, _ := json.MarshalIndent(out, "", "  ")
+		return string(b), out, false
 
 	default:
 		return fmt.Sprintf("unknown tool %q", name), nil, true
