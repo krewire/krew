@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"flag"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"pkg.krewire.com/go/core/errors"
@@ -50,5 +52,26 @@ func TestRunCompatFlagsAndTarget(t *testing.T) {
 	raw, err := json.Marshal(js)
 	if err != nil || len(raw) == 0 {
 		t.Fatalf("marshal CompatReportJSON failed: %v", err)
+	}
+}
+
+func TestScanDeprecatedGoUsages(t *testing.T) {
+	tmp := t.TempDir()
+	sample := `package main
+
+func main() {
+	a.Use(app.ProviderFunc{ProviderName: "old"})
+	a.Route(func(r *router.Router) {})
+}
+`
+	if err := os.WriteFile(filepath.Join(tmp, "main.go"), []byte(sample), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	findings := scanDeprecatedGoUsages(tmp)
+	if len(findings) != 2 {
+		t.Fatalf("expected 2 findings, got %d: %+v", len(findings), findings)
+	}
+	if findings[0].ID != "APP-001" || findings[1].ID != "APP-002" {
+		t.Fatalf("unexpected finding IDs: %+v", findings)
 	}
 }

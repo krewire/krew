@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -24,6 +25,7 @@ func RegisterCompat(fs *flag.FlagSet) {
 	fs.Bool("check-eol", true, "evaluate release lifecycle, deprecation, and End-of-Life status")
 	fs.Bool("go", true, "verify Go toolchain compatibility")
 	fs.Bool("deprecations", false, "list active API and template deprecation notices")
+	fs.Bool("scan", false, "scan Go sources for deprecated API usages requiring migration")
 	fs.String("target", "", "check compatibility and upgrade path against a target Krewire version")
 }
 
@@ -36,15 +38,25 @@ type CompatModuleStatus struct {
 	Requires  []string                `json:"requires,omitempty"`
 }
 
+// CompatMigrationFinding records a source location using a deprecated API.
+type CompatMigrationFinding struct {
+	ID          string `json:"id"`
+	File        string `json:"file"`
+	Line        int    `json:"line"`
+	Snippet     string `json:"snippet"`
+	Replacement string `json:"replacement"`
+}
+
 // CompatReportJSON is the structured JSON output of `krew compat --json`.
 type CompatReportJSON struct {
-	GoToolchain  string                      `json:"go_toolchain"`
-	GoCompatible bool                        `json:"go_compatible"`
-	Target       string                      `json:"target,omitempty"`
-	Modules      []CompatModuleStatus        `json:"modules"`
-	Absent       []string                    `json:"absent,omitempty"`
-	Issues       []version.CompatIssue       `json:"issues,omitempty"`
-	Deprecations []version.DeprecationNotice `json:"deprecations,omitempty"`
+	GoToolchain       string                      `json:"go_toolchain"`
+	GoCompatible      bool                        `json:"go_compatible"`
+	Target            string                      `json:"target,omitempty"`
+	Modules           []CompatModuleStatus        `json:"modules"`
+	Absent            []string                    `json:"absent,omitempty"`
+	Issues            []version.CompatIssue       `json:"issues,omitempty"`
+	Deprecations      []version.DeprecationNotice `json:"deprecations,omitempty"`
+	MigrationFindings []CompatMigrationFinding    `json:"migration_findings,omitempty"`
 }
 
 // RunCompat validates version compatibility, deprecation, and EOL posture across
@@ -55,6 +67,7 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 	checkEOL := flagValue(fs, "check-eol") != "false"
 	checkGo := flagValue(fs, "go") != "false"
 	showDeprecations := flagValue(fs, "deprecations") == "true"
+	scanMigrations := flagValue(fs, "scan") == "true"
 	targetStr := strings.TrimSpace(flagValue(fs, "target"))
 
 	ui := newCmdTUI()
@@ -190,6 +203,14 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	deprecations := version.AllDeprecations()
+	var findings []CompatMigrationFinding
+	if scanMigrations {
+		scanRoot, err := os.Getwd()
+		if err != nil {
+			scanRoot = "."
+		}
+		findings = scanDeprecatedGoUsages(scanRoot)
+	}
 
 	if asJSON {
 		out := CompatReportJSON{
@@ -203,11 +224,14 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 		if showDeprecations {
 			out.Deprecations = deprecations
 		}
+		if scanMigrations {
+			out.MigrationFindings = findings
+		}
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(out)
 	} else {
-		renderCompatTUI(ui, modStatuses, absent, issues, deprecations, showDeprecations, hasTarget, targetVer, krewireVer, goOK)
+		renderCompatTUI(ui, modStatuses, absent, issues, deprecations, showDeprecations, findings, scanMigrations, hasTarget, targetVer, krewireVer, goOK)
 	}
 
 	hasError := false
@@ -232,6 +256,8 @@ func renderCompatTUI(
 	issues []version.CompatIssue,
 	deprecations []version.DeprecationNotice,
 	showDeprecations bool,
+	findings []CompatMigrationFinding,
+	scanMigrations bool,
 	hasTarget bool,
 	targetVer version.Version,
 	krewireVer version.Version,
@@ -297,7 +323,80 @@ func renderCompatTUI(
 		ui.out.Table([]string{"ID", "Deprecated", "Since", "Removed In", "Replacement"}, depRows)
 	}
 
+	if scanMigrations {
+		if len(findings) == 0 {
+			ui.out.Success("Migration scan: 0 deprecated API usages found.")
+		} else {
+			fRows := make([][]string, 0, len(findings))
+			for _, f := range findings {
+				fRows = append(fRows, []string{f.ID, fmt.Sprintf("%s:%d", f.File, f.Line), f.Snippet, f.Replacement})
+			}
+			ui.out.Table([]string{"ID", "Location", "Usage", "Migrate To"}, fRows)
+			ui.out.Warn(fmt.Sprintf("Migration scan: %d deprecated usage(s) found.", len(findings)))
+		}
+	}
+
 	if len(issues) == 0 {
 		ui.out.Success(fmt.Sprintf("Checked %d ecosystem modules (and 6 core packages): all compatible and supported.", len(mods)))
 	}
+}
+
+func scanDeprecatedGoUsages(root string) []CompatMigrationFinding {
+	var findings []CompatMigrationFinding
+	_ = filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if name == ".git" || name == "node_modules" || name == "dist" || name == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			rel = path
+		}
+		relSlash := filepath.ToSlash(rel)
+		// Skip the canonical definitions themselves.
+		if strings.HasSuffix(relSlash, "go/app/app.go") || relSlash == "app.go" ||
+			strings.HasSuffix(relSlash, "go/app/core/provider.go") || relSlash == "core/provider.go" {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		lines := strings.Split(string(raw), "\n")
+		for idx, line := range lines {
+			trimmed := strings.TrimSpace(line)
+			if strings.HasPrefix(trimmed, "//") {
+				continue
+			}
+			if strings.Contains(trimmed, "ProviderFunc{") || strings.Contains(trimmed, "ProviderFunc(") {
+				findings = append(findings, CompatMigrationFinding{
+					ID:          "APP-001",
+					File:        relSlash,
+					Line:        idx + 1,
+					Snippet:     trimmed,
+					Replacement: "app.AppProvider (Register, Boot, Routes)",
+				})
+			}
+			if strings.Contains(trimmed, ".Route(func(") {
+				findings = append(findings, CompatMigrationFinding{
+					ID:          "APP-002",
+					File:        relSlash,
+					Line:        idx + 1,
+					Snippet:     trimmed,
+					Replacement: "routes/{web,api,mcp}.go + RegisterRoutes(...)",
+				})
+			}
+		}
+		return nil
+	})
+	return findings
 }
