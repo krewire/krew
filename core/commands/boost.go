@@ -52,33 +52,34 @@ func runBoostStatus(fs *flag.FlagSet, out io.Writer) errs.ExitCode {
 		return fail(err)
 	}
 
+	p := &prompt.IO{In: promptIn, Out: out}
 	allManaged := boost.Managed()
 	installedCount := len(conflicts)
 	totalCount := len(allManaged)
 
-	fmt.Fprintf(out, "Krewire Boost Status in %s:\n", target)
+	p.Intro(fmt.Sprintf("Krewire Boost Status in %s", target))
 	if installedCount == 0 {
-		fmt.Fprintln(out, "  Status: Not installed")
-		fmt.Fprintln(out, "\nTo install Boost AI agent template, run:")
-		fmt.Fprintf(out, "  krew boost install %s\n", target)
+		p.Warn("Status: Not installed")
+		p.Info(fmt.Sprintf("To install Boost AI agent template, run: krew boost install %s", target))
 		return errs.ExitCodeSuccess
 	}
 
+	rows := make([][]string, 0, len(allManaged))
 	for _, m := range allManaged {
 		path := filepath.Join(target, m)
+		state := "missing"
 		if _, err := os.Lstat(path); err == nil {
-			fmt.Fprintf(out, "  ✓ %-24s (installed)\n", m)
-		} else {
-			fmt.Fprintf(out, "  ✗ %-24s (missing)\n", m)
+			state = "installed"
 		}
+		rows = append(rows, []string{m, state})
 	}
+	p.Table([]string{"Asset", "Status"}, rows)
 
-	fmt.Fprintln(out)
 	if installedCount == totalCount {
-		fmt.Fprintf(out, "Boost AI is fully installed (%d/%d assets ready).\n", installedCount, totalCount)
+		p.Success(fmt.Sprintf("Boost AI is fully installed (%d/%d assets ready).", installedCount, totalCount))
 	} else {
-		fmt.Fprintf(out, "Boost AI is partially installed (%d/%d assets present).\n", installedCount, totalCount)
-		fmt.Fprintln(out, "Run 'krew boost install --force' to repair missing assets.")
+		p.Warn(fmt.Sprintf("Boost AI is partially installed (%d/%d assets present).", installedCount, totalCount))
+		p.Info("Run 'krew boost install --force' to repair missing assets.")
 	}
 	return errs.ExitCodeSuccess
 }
@@ -150,21 +151,19 @@ func runBoostInstall(fs *flag.FlagSet, in io.Reader, out io.Writer) errs.ExitCod
 		return boostInstallError(err)
 	}
 
+	p := &prompt.IO{In: promptIn, Out: out}
+	p.Intro("krew boost — Install Boost AI Template")
 	if dryRun {
-		fmt.Fprintln(out, "Dry run — would install Boost into "+target)
+		p.Info("Dry run — would install Boost into " + target)
 	} else {
 		slog.Info("installed boost template", "dir", target, "files", len(created))
-		fmt.Fprintln(out, "Installed Boost into "+target)
+		p.Success("Installed Boost into " + target)
 	}
 	for _, path := range created {
-		fmt.Fprintln(out, "created "+path)
+		p.Info("created " + path)
 	}
 
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "Next steps:")
-	fmt.Fprintln(out, "  1. cd "+target)
-	fmt.Fprintln(out, "  2. Open opencode there.")
-	fmt.Fprintln(out, "  3. Run /kickoff so the agent maps the project.")
+	p.Note("1. cd "+target+"\n2. Open opencode there.\n3. Run /kickoff so the agent maps the project.", "Next steps")
 	return errs.ExitCodeSuccess
 }
 

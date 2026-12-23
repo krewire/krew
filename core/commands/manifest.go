@@ -72,6 +72,10 @@ func writeManifest(outDir string, rel []string, outputs ...map[string]string) {
 		body += strings.Join(header, "\n") + "\n"
 	}
 	body += strings.Join(rel, "\n") + "\n"
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		slog.Warn("krew build: could not create build manifest dir", "err", err)
+		return
+	}
 	if err := os.WriteFile(filepath.Join(outDir, manifestName), []byte(body), 0o644); err != nil {
 		slog.Warn("krew build: could not write build manifest", "err", err)
 	}

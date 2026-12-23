@@ -136,7 +136,7 @@ name: test-progressive
 		t.Fatalf("RunBuild failed with exit code %v", code)
 	}
 
-	if _, err := os.Stat(filepath.Join(outDir, "index.html")); err != nil {
+	if _, err := os.Stat(filepath.Join(outDir, "local", "index.html")); err != nil {
 		t.Errorf("expected ssg index.html in output: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "docs", "intro.html")); err != nil {
@@ -170,7 +170,7 @@ func TestRunBuild_AppBinary(t *testing.T) {
 	if _, err := os.Stat(binPath); err != nil {
 		t.Errorf("expected binary %s to be created: %v", binPath, err)
 	}
-	if _, err := os.Stat(filepath.Join(outDir, ".kiw-build-manifest")); err != nil {
+	if _, err := os.Stat(filepath.Join(outDir, "local", ".kiw-build-manifest")); err != nil {
 		t.Errorf("expected .kiw-build-manifest: %v", err)
 	}
 }
@@ -329,7 +329,7 @@ title: Welcome
 		t.Fatalf("expected binary at %s: %v", binPath, err)
 	}
 
-	htmlPath := filepath.Join(dir, ".krewire", "build", "index.html")
+	htmlPath := filepath.Join(dir, ".krewire", "build", "local", "index.html")
 	if _, err := os.Stat(htmlPath); err != nil {
 		t.Fatalf("expected SSG page at %s: %v", htmlPath, err)
 	}

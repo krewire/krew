@@ -1,31 +1,65 @@
 package commands
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"os"
+	"runtime"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/krewire/krew/core/release"
 	kiwver "github.com/krewire/krew/core/version"
-	"pkg.krewire.com/go/core/errors"
+	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
 )
 
-// RunCompat validates version compatibility across the whole Krewire ecosystem.
-// It treats each module's `<module>/version.go` (`Version` + `EcosystemRequires`)
-// as the authoritative compatibility contract and checks that every declared
-// requirement is satisfied by the versions actually declared by the dependencies.
-// This is the single entry point that turns the per-module version.go files into
-// a repo-wide compatibility gate.
-//
-// Only modules that are checked out in the workspace are checked; a module that
-// is not present is not given a made-up version. Outside a workspace, krew checks
-// its own compiled-in requirements against the core version it was built with.
-// The rule itself is version.Version.IsCompatible: while the required version is
-// pre-1.0.0 the minor must match and the patch must be >= the required patch.
-func RunCompat(_ *flag.FlagSet) errs.ExitCode {
+// RegisterCompat registers flags for `krew compat`.
+func RegisterCompat(fs *flag.FlagSet) {
+	fs.Bool("json", false, "emit compatibility, deprecation, and EOL report as JSON")
+	fs.Bool("strict", false, "exit with non-zero status if deprecated or EOL versions are detected")
+	fs.Bool("check-eol", true, "evaluate release lifecycle, deprecation, and End-of-Life status")
+	fs.Bool("go", true, "verify Go toolchain compatibility")
+	fs.Bool("deprecations", false, "list active API and template deprecation notices")
+	fs.String("target", "", "check compatibility and upgrade path against a target Krewire version")
+}
+
+// CompatModuleStatus summarizes a checked module's version and lifecycle state.
+type CompatModuleStatus struct {
+	Module    string                  `json:"module"`
+	Version   string                  `json:"version"`
+	Range     string                  `json:"range"`
+	Lifecycle version.LifecycleReport `json:"lifecycle"`
+	Requires  []string                `json:"requires,omitempty"`
+}
+
+// CompatReportJSON is the structured JSON output of `krew compat --json`.
+type CompatReportJSON struct {
+	GoToolchain  string                      `json:"go_toolchain"`
+	GoCompatible bool                        `json:"go_compatible"`
+	Target       string                      `json:"target,omitempty"`
+	Modules      []CompatModuleStatus        `json:"modules"`
+	Absent       []string                    `json:"absent,omitempty"`
+	Issues       []version.CompatIssue       `json:"issues,omitempty"`
+	Deprecations []version.DeprecationNotice `json:"deprecations,omitempty"`
+}
+
+// RunCompat validates version compatibility, deprecation, and EOL posture across
+// the Krewire ecosystem.
+func RunCompat(fs *flag.FlagSet) errs.ExitCode {
+	asJSON := flagValue(fs, "json") == "true"
+	strict := flagValue(fs, "strict") == "true"
+	checkEOL := flagValue(fs, "check-eol") != "false"
+	checkGo := flagValue(fs, "go") != "false"
+	showDeprecations := flagValue(fs, "deprecations") == "true"
+	targetStr := strings.TrimSpace(flagValue(fs, "target"))
+
+	ui := newCmdTUI()
+	now := time.Now().UTC()
+
 	actual := make(map[string]version.Version)
 	reqs := make(map[string]map[string]version.Version)
 
@@ -33,7 +67,7 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 		wsActual, aerr := release.ReadEcosystemActualVersions(root)
 		wsReqs, rerr := release.ReadEcosystemRequirements(root)
 		if aerr != nil || rerr != nil {
-			fmt.Printf("  x cannot read ecosystem versions in %s: %v\n", root, errors.Join(aerr, rerr))
+			ui.err.Error(fmt.Sprintf("cannot read ecosystem versions in %s: %v", root, errors.Join(aerr, rerr)))
 			return errs.ExitCodeFailure
 		}
 		for k, v := range wsActual {
@@ -48,8 +82,6 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	// The core version compiled into krew and krew's own declaration are always
-	// known; they stand in only when the workspace does not provide them.
 	if _, ok := actual["krewire"]; !ok {
 		actual["krewire"] = version.CurrentVersion
 	}
@@ -57,7 +89,6 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 		actual["krew"] = kiwver.Version
 	}
 
-	// Internal core packages track the master krewire version
 	krewireVer := actual["krewire"]
 	if krewireVer.String() == "" {
 		krewireVer = version.CurrentVersion
@@ -68,7 +99,6 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	// Include CLI requires if any
 	if _, ok := reqs["krew"]; !ok {
 		reqs["krew"] = make(map[string]version.Version)
 	}
@@ -76,15 +106,47 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 		reqs["krew"][k] = v
 	}
 
-	issues := version.CheckCompatibility(actual, reqs)
-	if len(issues) > 0 {
-		for _, err := range issues {
-			fmt.Printf("  x %s\n", err.Error())
+	var targetVer version.Version
+	hasTarget := false
+	if targetStr != "" {
+		v, err := version.ParseVersion(targetStr)
+		if err != nil {
+			ui.err.Error(err.Error())
+			return errs.ExitCodeUsage
 		}
-		return errs.ExitCodeFailure
+		targetVer = v
+		hasTarget = true
 	}
 
-	// Print mutual compatibility verification summary
+	issues := version.CheckCompatibilityReport(actual, reqs, now)
+	if !checkEOL {
+		filtered := issues[:0]
+		for _, is := range issues {
+			if is.Kind != "deprecated" && is.Kind != "eol" {
+				filtered = append(filtered, is)
+			}
+		}
+		issues = filtered
+	}
+
+	goOK := true
+	goErr := error(nil)
+	if checkGo {
+		goErr = version.CheckGoToolchain(runtime.Version(), version.MinGoVersion)
+		if goErr != nil {
+			goOK = false
+			issues = append(issues, version.CompatIssue{
+				Consumer:    "go",
+				Required:    version.MinGoVersion,
+				Actual:      runtime.Version(),
+				Severity:    "error",
+				Kind:        "incompatible",
+				Message:     goErr.Error(),
+				UpgradeHint: fmt.Sprintf("Install Go >= %s", version.MinGoVersion),
+			})
+		}
+	}
+
 	var modNames, absent []string
 	for _, m := range release.Modules {
 		if _, ok := actual[m.Name]; ok {
@@ -95,30 +157,147 @@ func RunCompat(_ *flag.FlagSet) errs.ExitCode {
 	}
 	sort.Strings(modNames)
 	sort.Strings(absent)
-	fmt.Printf("Checked %d ecosystem modules (and %d core packages):\n", len(modNames), 6)
+
+	modStatuses := make([]CompatModuleStatus, 0, len(modNames))
 	for _, name := range modNames {
 		actVer := actual[name]
 		depReqs := reqs[name]
-		if len(depReqs) == 0 {
-			fmt.Printf("  • %s @ %s (no upstream dependencies)\n", name, actVer)
+		var parts []string
+		var depKeys []string
+		for k := range depReqs {
+			depKeys = append(depKeys, k)
+		}
+		sort.Strings(depKeys)
+		for _, k := range depKeys {
+			parts = append(parts, fmt.Sprintf("%s@%s", k, depReqs[k]))
+		}
+		rep := version.EvaluateLifecycle(actVer, now)
+		switch name {
+		case "krew", "auth", "cloud", "dash", "course":
+			rep.Status = version.StatusActive
+			rep.Deprecated = false
+			rep.EOL = false
+			rep.EOLDate = ""
+			rep.Reason = "Product/CLI release track"
+		}
+		modStatuses = append(modStatuses, CompatModuleStatus{
+			Module:    name,
+			Version:   actVer.String(),
+			Range:     actVer.CompatibleRange(),
+			Lifecycle: rep,
+			Requires:  parts,
+		})
+	}
+
+	deprecations := version.AllDeprecations()
+
+	if asJSON {
+		out := CompatReportJSON{
+			GoToolchain:  runtime.Version(),
+			GoCompatible: goOK,
+			Target:       targetStr,
+			Modules:      modStatuses,
+			Absent:       absent,
+			Issues:       issues,
+		}
+		if showDeprecations {
+			out.Deprecations = deprecations
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(out)
+	} else {
+		renderCompatTUI(ui, modStatuses, absent, issues, deprecations, showDeprecations, hasTarget, targetVer, krewireVer, goOK)
+	}
+
+	hasError := false
+	hasWarning := false
+	for _, is := range issues {
+		if is.Severity == "error" {
+			hasError = true
+		} else if is.Severity == "warning" {
+			hasWarning = true
+		}
+	}
+	if hasError || (strict && hasWarning) {
+		return errs.ExitCodeFailure
+	}
+	return errs.ExitCodeSuccess
+}
+
+func renderCompatTUI(
+	ui cmdTUI,
+	mods []CompatModuleStatus,
+	absent []string,
+	issues []version.CompatIssue,
+	deprecations []version.DeprecationNotice,
+	showDeprecations bool,
+	hasTarget bool,
+	targetVer version.Version,
+	krewireVer version.Version,
+	goOK bool,
+) {
+	ui.out.Intro("krew compat — Ecosystem Compatibility, Deprecation & EOL")
+
+	rows := make([][]string, 0, len(mods))
+	for _, m := range mods {
+		reqStr := "none"
+		if len(m.Requires) > 0 {
+			reqStr = strings.Join(m.Requires, ", ")
+		}
+		eolStr := "-"
+		if m.Lifecycle.EOLDate != "" {
+			eolStr = m.Lifecycle.EOLDate
+		}
+		rows = append(rows, []string{
+			m.Module,
+			m.Version,
+			m.Range,
+			string(m.Lifecycle.Status),
+			eolStr,
+			reqStr,
+		})
+	}
+	if len(rows) > 0 {
+		ui.out.Table([]string{"Module", "Version", "Compatible Range", "Lifecycle", "EOL Date", "Requires"}, rows)
+	}
+
+	if goOK {
+		ui.out.Info(fmt.Sprintf("Go toolchain: %s (min %s)", runtime.Version(), version.MinGoVersion))
+	}
+
+	if hasTarget {
+		if krewireVer.IsCompatible(targetVer) {
+			ui.out.Success(fmt.Sprintf("Target %s is backwards-compatible with workspace core %s", targetVer, krewireVer))
 		} else {
-			var parts []string
-			var depKeys []string
-			for k := range depReqs {
-				depKeys = append(depKeys, k)
-			}
-			sort.Strings(depKeys)
-			for _, k := range depKeys {
-				parts = append(parts, fmt.Sprintf("%s@%s", k, depReqs[k]))
-			}
-			fmt.Printf("  • %s @ %s (requires: %s)\n", name, actVer, strings.Join(parts, ", "))
+			ui.out.Warn(fmt.Sprintf("Target %s crosses compatibility boundary from %s (next breaking: %s)", targetVer, krewireVer, krewireVer.NextBreakingVersion()))
 		}
 	}
 
 	for _, name := range absent {
-		fmt.Printf("  - %s (no version file in this workspace; not checked)\n", name)
+		ui.out.Info(fmt.Sprintf("%s: not checked out in this workspace (skipped)", name))
 	}
 
-	fmt.Println("ok: all module version declarations are mutually compatible")
-	return errs.ExitCodeSuccess
+	for _, is := range issues {
+		if is.Severity == "error" {
+			ui.err.Error(is.Message)
+		} else {
+			ui.out.Warn(is.Message)
+		}
+		if is.UpgradeHint != "" {
+			ui.out.Info("Upgrade: " + is.UpgradeHint)
+		}
+	}
+
+	if showDeprecations && len(deprecations) > 0 {
+		depRows := make([][]string, 0, len(deprecations))
+		for _, d := range deprecations {
+			depRows = append(depRows, []string{d.ID, d.Symbol, d.Since, d.RemovedIn, d.Replacement})
+		}
+		ui.out.Table([]string{"ID", "Deprecated", "Since", "Removed In", "Replacement"}, depRows)
+	}
+
+	if len(issues) == 0 {
+		ui.out.Success(fmt.Sprintf("Checked %d ecosystem modules (and 6 core packages): all compatible and supported.", len(mods)))
+	}
 }

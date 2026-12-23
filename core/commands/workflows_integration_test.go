@@ -73,12 +73,12 @@ title: About Us
 		t.Fatalf("RunBuild on web application failed: %v", code)
 	}
 
-	indexPath := filepath.Join(dir, ".krewire", "build", "index.html")
+	indexPath := filepath.Join(dir, ".krewire", "build", "local", "index.html")
 	if data, err := os.ReadFile(indexPath); err != nil || !strings.Contains(string(data), "Welcome to Portal") {
 		t.Fatalf("expected valid index.html, err=%v, content=%s", err, string(data))
 	}
 
-	aboutPath := filepath.Join(dir, ".krewire", "build", "about.html")
+	aboutPath := filepath.Join(dir, ".krewire", "build", "local", "about.html")
 	if data, err := os.ReadFile(aboutPath); err != nil || !strings.Contains(string(data), "About information") {
 		t.Fatalf("expected valid about.html, err=%v, content=%s", err, string(data))
 	}
@@ -119,7 +119,7 @@ title: App Landing
 		t.Fatalf("expected compiled binary at %s: %v", binPath, err)
 	}
 
-	htmlPath := filepath.Join(dir, ".krewire", "build", "index.html")
+	htmlPath := filepath.Join(dir, ".krewire", "build", "local", "index.html")
 	if _, err := os.Stat(htmlPath); err != nil {
 		t.Fatalf("expected landing page at %s: %v", htmlPath, err)
 	}

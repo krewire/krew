@@ -14,15 +14,13 @@ func BuildApp(name string) *tui.App {
 	app := tui.NewApp(name, kiwver.VersionString()).
 		WithDescription("Autonomous AI Agent Engine & Developer Toolchain").
 		// Agent commands
-		Command(tui.NewCommand("chat", "start an interactive AI coding session in the terminal", registerChatFlags, runChatCmd).WithGroup("agent").WithCore().WithExample("krew chat")).
-		Command(tui.NewCommand("agent", "execute an autonomous task or prompt headless to completion", registerAgentFlags, runAgentCmd).WithGroup("agent").WithCore().WithExample("krew agent \"Add unit tests for auth\"")).
 		Command(tui.NewCommand("daemon", "launch HTTP/REST and Server-Sent Events (SSE) server for remote hosting", registerDaemonFlags, runDaemonCmd).WithGroup("agent").WithExample("krew daemon --port 8080")).
 		Command(tui.NewCommand("sessions", "list past conversation sessions with message and token counts", registerSessionsFlags, runSessionsCmd).WithGroup("agent").WithExample("krew sessions")).
 		Command(tui.NewCommand("export", "export conversation session transcript to markdown", registerExportFlags, runExportCmd).WithGroup("agent").WithExample("krew export <session-id>")).
 		// Inspect commands
 		Command(tui.NewCommand("version", "print CLI and framework versions", nil, commands.RunVersion).WithGroup("inspect").WithExample("krew version")).
 		Command(tui.NewCommand("info", "print environment and project information", nil, commands.RunInfo).WithGroup("inspect").WithExample("krew info")).
-		Command(tui.NewCommand("compat", "check version compatibility across all modules", nil, commands.RunCompat).WithGroup("inspect").WithExample("krew compat")).
+		Command(tui.NewCommand("compat", "check version compatibility, deprecation, and EOL status across all modules", commands.RegisterCompat, commands.RunCompat).WithGroup("inspect").WithExample("krew compat --deprecations --strict")).
 		Command(tui.NewCommand("context", "inspect, validate, and lint authoritative project context for humans and AI agents", commands.RegisterContext, commands.RunContext).WithGroup("inspect").WithExample("krew context --lint")).
 		Command(tui.NewCommand("bench", "run performance benchmarks and evaluate baselines", commands.RegisterBench, commands.RunBench).WithGroup("inspect").WithExample("krew bench --json")).
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).

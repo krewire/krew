@@ -41,12 +41,14 @@ func RunUI(fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		root, _ = os.Getwd()
 	}
+	ui := newCmdTUI()
 	switch args[0] {
 	case "list", "ls":
 		return uiList(root, flagBool(fs, "json"))
 	case "info", "show":
 		if len(args) < 2 {
-			fmt.Fprintln(os.Stderr, uiUsage)
+			ui.err.Error("missing component name")
+			ui.err.Info(uiUsage)
 			return errs.ExitCodeUsage
 		}
 		return uiInfo(root, args[1], flagBool(fs, "json"))
@@ -54,12 +56,14 @@ func RunUI(fs *flag.FlagSet) errs.ExitCode {
 		return uiAdd(root, args[1:], flagBool(fs, "force"), flagBool(fs, "dry-run"))
 	case "diff":
 		if len(args) < 2 {
-			fmt.Fprintln(os.Stderr, uiUsage)
+			ui.err.Error("missing component name")
+			ui.err.Info(uiUsage)
 			return errs.ExitCodeUsage
 		}
 		return uiDiff(root, args[1])
 	default:
-		fmt.Fprintf(os.Stderr, "krew ui: unknown subcommand %q\n%s\n", args[0], uiUsage)
+		ui.err.Error(fmt.Sprintf("krew ui: unknown subcommand %q", args[0]))
+		ui.err.Info(uiUsage)
 		return errs.ExitCodeUsage
 	}
 }
@@ -70,32 +74,35 @@ func isUIRef(arg string) bool {
 }
 
 func uiAdd(root string, refs []string, force, dryRun bool) errs.ExitCode {
+	ui := newCmdTUI()
 	if len(refs) == 0 {
-		fmt.Fprintln(os.Stderr, uiUsage)
-		fmt.Fprintln(os.Stderr, "hint: run 'krew ui list' to browse components and packs")
+		ui.err.Error(uiUsage)
+		ui.err.Info("hint: run 'krew ui list' to browse components and packs")
 		return errs.ExitCodeUsage
 	}
 	results, err := kui.Install(root, refs, force, dryRun)
 	if err != nil && !errors.Is(err, kui.ErrModified) {
-		fmt.Fprintln(os.Stderr, "krew ui: "+err.Error())
-		fmt.Fprintln(os.Stderr, "hint: run 'krew ui list' to see component and pack names")
+		ui.err.Error("krew ui: " + err.Error())
+		ui.err.Info("hint: run 'krew ui list' to see component and pack names")
 		return errs.ExitCodeUsage
 	}
+	ui.out.Intro("krew ui — Component Installation")
 	prefix := ""
 	if dryRun {
 		prefix = "(dry run) "
 	}
 	for _, r := range results {
-		mark := "✓"
+		target := filepath.ToSlash(filepath.Join(kui.Dir, r.Name+".kiw"))
 		if r.Action == kui.ActionKept {
-			mark = "!"
+			ui.out.Warn(fmt.Sprintf("%s%s %s", prefix, target, r.Action))
+		} else {
+			ui.out.Success(fmt.Sprintf("%s%s %s", prefix, target, r.Action))
 		}
-		fmt.Printf("%s %s%s %s\n", mark, prefix, filepath.ToSlash(filepath.Join(kui.Dir, r.Name+".kiw")), r.Action)
 	}
 	if err != nil {
 		for _, r := range results {
 			if r.Action == kui.ActionKept {
-				fmt.Fprintf(os.Stderr, "krew ui: %s has local changes — review with 'krew ui diff %s', replace with --force\n", r.Name, r.Name)
+				ui.err.Error(fmt.Sprintf("krew ui: %s has local changes — review with 'krew ui diff %s', replace with --force", r.Name, r.Name))
 			}
 		}
 		return errs.ExitCodeFailure
@@ -128,34 +135,39 @@ func uiList(root string, asJSON bool) errs.ExitCode {
 		fmt.Println(string(out))
 		return errs.ExitCodeSuccess
 	}
+	ui := newCmdTUI()
 	cats := make([]string, 0, len(byCat))
 	for c := range byCat {
 		cats = append(cats, c)
 	}
 	sort.Strings(cats)
-	fmt.Printf("kui %s — %d components\n", components.Version(), len(all))
+	ui.out.Intro(fmt.Sprintf("kui %s — %d components", components.Version(), len(all)))
+	var rows [][]string
 	for _, c := range cats {
-		fmt.Printf("\n%s\n", strings.ToUpper(c))
 		for _, r := range byCat[c] {
-			state := ""
+			state := "available"
 			if r.Status != kui.StatusMissing {
-				state = "  [" + string(r.Status) + "]"
+				state = string(r.Status)
 			}
-			fmt.Printf("  %-15s %s%s\n", r.Name, r.Description, state)
+			rows = append(rows, []string{strings.ToUpper(c), r.Name, state, r.Description})
 		}
 	}
-	fmt.Println("\nSTARTER PACKS")
+	ui.out.Table([]string{"Category", "Component", "Status", "Description"}, rows)
+
+	var packRows [][]string
 	for _, p := range components.Packs() {
-		fmt.Printf("  ui:%-12s %s\n", p.Name, strings.Join(p.Components, ", "))
+		packRows = append(packRows, []string{"ui:" + p.Name, strings.Join(p.Components, ", ")})
 	}
-	fmt.Println("\nAdd with: krew add ui/<name> or krew add ui:<pack>   Details: krew ui info <name>")
+	ui.out.Table([]string{"Starter Pack", "Components"}, packRows)
+	ui.out.Info("Add with: krew add ui/<name> or krew add ui:<pack>   Details: krew ui info <name>")
 	return errs.ExitCodeSuccess
 }
 
 func uiInfo(root, name string, asJSON bool) errs.ExitCode {
+	ui := newCmdTUI()
 	c, ok := components.Lookup(strings.TrimPrefix(name, "ui/"))
 	if !ok {
-		fmt.Fprintf(os.Stderr, "krew ui: unknown component %q — run 'krew ui list'\n", name)
+		ui.err.Error(fmt.Sprintf("krew ui: unknown component %q — run 'krew ui list'", name))
 		return errs.ExitCodeUsage
 	}
 	lock, err := kui.ReadLock(root)
@@ -171,34 +183,38 @@ func uiInfo(root, name string, asJSON bool) errs.ExitCode {
 		fmt.Println(string(out))
 		return errs.ExitCodeSuccess
 	}
-	fmt.Printf("%s (%s) — %s\n", c.Name, c.Category, c.Description)
-	fmt.Printf("  status:       %s\n", st)
-	fmt.Printf("  props:        %s\n", strings.Join(c.Props, ", "))
+	ui.out.Intro(fmt.Sprintf("%s (%s) — %s", c.Name, c.Category, c.Description))
+	rows := [][]string{
+		{"Status", string(st)},
+		{"Props", strings.Join(c.Props, ", ")},
+	}
 	if len(c.Defaults) > 0 {
 		var d []string
 		for k, v := range c.Defaults {
 			d = append(d, k+"="+v)
 		}
 		sort.Strings(d)
-		fmt.Printf("  defaults:     %s\n", strings.Join(d, ", "))
+		rows = append(rows, []string{"Defaults", strings.Join(d, ", ")})
 	}
 	if len(c.Dependencies) > 0 {
-		fmt.Printf("  dependencies: %s (installed together)\n", strings.Join(c.Dependencies, ", "))
+		rows = append(rows, []string{"Dependencies", strings.Join(c.Dependencies, ", ") + " (installed together)"})
 	}
-	fmt.Printf("  preview:      %s\n", c.Preview)
-	fmt.Printf("\nAdd with: krew add ui/%s\n", strings.ToLower(c.Name))
+	rows = append(rows, []string{"Preview", c.Preview})
+	ui.out.Table([]string{"Field", "Value"}, rows)
+	ui.out.Info(fmt.Sprintf("Add with: krew add ui/%s", strings.ToLower(c.Name)))
 	return errs.ExitCodeSuccess
 }
 
 func uiDiff(root, name string) errs.ExitCode {
+	ui := newCmdTUI()
 	c, ok := components.Lookup(strings.TrimPrefix(name, "ui/"))
 	if !ok {
-		fmt.Fprintf(os.Stderr, "krew ui: unknown component %q — run 'krew ui list'\n", name)
+		ui.err.Error(fmt.Sprintf("krew ui: unknown component %q — run 'krew ui list'", name))
 		return errs.ExitCodeUsage
 	}
 	local := kui.Path(root, c.Name)
 	if _, err := os.Stat(local); err != nil {
-		fmt.Fprintf(os.Stderr, "krew ui: %s is not installed — add it with 'krew add ui/%s'\n", filepath.ToSlash(filepath.Join(kui.Dir, c.Name+".kiw")), strings.ToLower(c.Name))
+		ui.err.Error(fmt.Sprintf("krew ui: %s is not installed — add it with 'krew add ui/%s'", filepath.ToSlash(filepath.Join(kui.Dir, c.Name+".kiw")), strings.ToLower(c.Name)))
 		return errs.ExitCodeUsage
 	}
 	upstream, err := components.Get(c.Name)
@@ -219,7 +235,7 @@ func uiDiff(root, name string) errs.ExitCode {
 	}
 	git, err := exec.LookPath("git")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "krew ui: git not found; compare %s with %s manually\n", up, local)
+		ui.err.Error(fmt.Sprintf("krew ui: git not found; compare %s with %s manually", up, local))
 		return errs.ExitCodeFailure
 	}
 	cmd := exec.Command(git, "diff", "--no-index", "--", up, local) // #nosec G204 — fixed argv
@@ -231,6 +247,6 @@ func uiDiff(root, name string) errs.ExitCode {
 		}
 		return fail(err)
 	}
-	fmt.Printf("%s matches kui %s\n", c.Name, components.Version())
+	ui.out.Success(fmt.Sprintf("%s matches kui %s", c.Name, components.Version()))
 	return errs.ExitCodeSuccess
 }

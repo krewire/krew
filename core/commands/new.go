@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 
 	"pkg.krewire.com/go/app/scaffold"
@@ -35,10 +34,11 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		r := bufio.NewReader(promptIn)
 		name = ask(r, "Project name", "")
 	}
+	ui := newCmdTUI()
 	if name == "" {
-		fmt.Fprintln(os.Stderr, "usage: krew new <project> [--template <git-url>]")
-		fmt.Fprintln(os.Stderr, "  krew new creates a new directory; to set up the current directory use 'krew init'")
-		fmt.Fprintln(os.Stderr, "  run it in a terminal without arguments to be asked for the name")
+		ui.err.Error("usage: krew new <project> [--template <git-url>]")
+		ui.err.Info("krew new creates a new directory; to set up the current directory use 'krew init'")
+		ui.err.Info("run it in a terminal without arguments to be asked for the name")
 		return errs.ExitCodeUsage
 	}
 
@@ -84,9 +84,11 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	slog.Info("scaffolded Krewire project", "name", name, "files", len(eqCreated))
+	ui.out.Intro(fmt.Sprintf("krew new — Created %s", name))
 	for _, path := range eqCreated {
-		fmt.Println("created " + filepath.Join(name, path))
+		ui.out.Info("created " + filepath.Join(name, path))
 	}
-	fmt.Printf("\nNext steps:\n  cd %s\n  krew dev\n", name)
+	ui.out.Note(fmt.Sprintf("cd %s\nkrew dev", name), "Next steps")
+	ui.out.Success("Project ready.")
 	return errs.ExitCodeSuccess
 }

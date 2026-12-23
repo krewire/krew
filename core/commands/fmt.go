@@ -40,6 +40,7 @@ func RunFmt(fs *flag.FlagSet) errs.ExitCode {
 			}
 		}
 	}
+	ui := newCmdTUI()
 	if write {
 		slog.Info("formatting code", "root", root, "mode", "write")
 		cmd := exec.Command("gofmt", "-w", ".") // #nosec G204 — user-invoked devtool
@@ -54,8 +55,10 @@ func RunFmt(fs *flag.FlagSet) errs.ExitCode {
 			if ferr := fallback.Run(); ferr != nil {
 				return fail(err)
 			}
+			ui.out.Success("Formatted Go sources.")
 			return errs.ExitCodeSuccess
 		}
+		ui.out.Success("Formatted Go sources.")
 		return errs.ExitCodeSuccess
 	}
 	slog.Info("checking format", "root", root)
@@ -69,9 +72,11 @@ func RunFmt(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 	if len(out) > 0 {
+		ui.out.Intro("krew fmt — Code Formatting Check")
 		fmt.Fprint(os.Stdout, string(out))
-		fmt.Fprintln(os.Stderr, "krew fmt: some files need formatting — run 'krew fmt --write' or 'gofmt -w .'")
+		ui.err.Error("some files need formatting — run 'krew fmt --write' or 'gofmt -w .'")
 		return errs.ExitCodeFailure
 	}
+	ui.out.Success("All files are properly formatted.")
 	return errs.ExitCodeSuccess
 }

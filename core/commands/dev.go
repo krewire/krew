@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -42,19 +41,20 @@ func RunDev(fs *flag.FlagSet) errs.ExitCode {
 		return code
 	}
 
+	ui := newCmdTUI()
 	res, err := shape.Detect(rt.root)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: "+err.Error())
+		ui.err.Error("krew: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 
 	if res.IsPreInit() {
-		fmt.Fprintln(os.Stderr, "krew dev: project is not equipped yet — run 'krew init' to initialize")
+		ui.err.Error("krew dev: project is not equipped yet — run 'krew init' to initialize")
 		return errs.ExitCodeUsage
 	}
 
 	if res.Capabilities.HasInfra && !res.Capabilities.HasApp && !res.Capabilities.HasPages {
-		fmt.Fprintln(os.Stderr, "krew dev: this is an infra configuration — use 'krew build --plan' or 'krew deploy' instead")
+		ui.err.Error("krew dev: this is an infra configuration — use 'krew build --plan' or 'krew deploy' instead")
 		return errs.ExitCodeUsage
 	}
 
@@ -65,7 +65,7 @@ func RunDev(fs *flag.FlagSet) errs.ExitCode {
 		return devSite(rt, fs)
 	}
 
-	fmt.Fprintln(os.Stderr, "krew dev: no project found — run 'krew new <project>' first")
+	ui.err.Error("krew dev: no project found — run 'krew new <project>' first")
 	return errs.ExitCodeUsage
 }
 

@@ -41,45 +41,49 @@ func RegisterMigrate(fs *flag.FlagSet) {
 
 // RunMigrate applies, rolls back, lists, or creates migrations.
 func RunMigrate(fs *flag.FlagSet) errs.ExitCode {
+	ui := newCmdTUI()
 	args := fs.Args()
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, migrateUsage)
+		ui.err.Error("missing migrate subcommand")
+		ui.err.Info(migrateUsage)
 		return errs.ExitCodeUsage
 	}
 	sub, args := args[0], args[1:]
 
 	root, err := findRoot()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: "+err.Error())
+		ui.err.Error("krew: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 
 	db, err := resolveMigrateDatabase(root, fs)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew migrate: "+err.Error())
+		ui.err.Error("krew migrate: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 
 	switch sub {
 	case "create", "new":
 		if len(args) != 1 {
-			fmt.Fprintln(os.Stderr, "krew migrate: usage: krew migrate create <name>")
+			ui.err.Error("krew migrate: usage: krew migrate create <name>")
 			return errs.ExitCodeUsage
 		}
 		if _, err := scaffold.MakeMigration(root, db.Migrations, args[0]); err != nil {
-			fmt.Fprintln(os.Stderr, "krew migrate: "+err.Error())
+			ui.err.Error("krew migrate: " + err.Error())
 			return errs.ExitCodeFailure
 		}
+		ui.out.Success("Created migration " + args[0])
 		return errs.ExitCodeSuccess
 	case "up", "down", "rollback", "reset", "refresh", "fresh", "redo", "status":
 	default:
-		fmt.Fprintf(os.Stderr, "krew migrate: unknown command %q\n\n%s\n", sub, migrateUsage)
+		ui.err.Error(fmt.Sprintf("krew migrate: unknown command %q", sub))
+		ui.err.Info(migrateUsage)
 		return errs.ExitCodeUsage
 	}
 
 	steps, err := migrateSteps(sub, args)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew migrate: "+err.Error())
+		ui.err.Error("krew migrate: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 	timeout, _ := time.ParseDuration(flagValue(fs, "lock-timeout"))

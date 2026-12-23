@@ -10,7 +10,6 @@ import (
 
 	"github.com/krewire/krew/core/dashboard"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterDash registers flags for the dash command group.
@@ -67,13 +66,14 @@ func RunDash(fs *flag.FlagSet) errs.ExitCode {
 	case "", "server", "dev", "dashboard":
 		return runDashServer(fs)
 	default:
-		fmt.Fprintf(os.Stderr, "krew: unknown dash sub-command %q\n\n", sub)
+		newCmdTUI().err.Error(fmt.Sprintf("krew: unknown dash sub-command %q", sub))
 		fmt.Print(dashUsage)
 		return errs.ExitCodeUsage
 	}
 }
 
 func runDashServer(fs *flag.FlagSet) errs.ExitCode {
+	ui := newCmdTUI()
 	dryRun := flagValue(fs, "dry-run") == "true"
 	port := flagValue(fs, "port")
 	if port == "" {
@@ -85,7 +85,7 @@ func runDashServer(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	if dryRun {
-		fmt.Printf("[dry-run] would start dev dashboard on http://%s:%s\n", host, port)
+		ui.out.Info(fmt.Sprintf("[dry-run] would start dev dashboard on http://%s:%s", host, port))
 		return errs.ExitCodeSuccess
 	}
 
@@ -104,26 +104,22 @@ func runDashServer(fs *flag.FlagSet) errs.ExitCode {
 		_ = srv.Stop(ctx)
 	}()
 
-	tm := term.NewTerminal()
-	boldCyan := func(s string) string { return tm.Paint(s, term.ColorCyan, []term.Style{term.StyleBold}) }
-	green := func(s string) string { return tm.Paint(s, term.ColorGreen, nil) }
-	dim := func(s string) string { return tm.Paint(s, term.ColorDefault, []term.Style{term.StyleDim}) }
-
 	addr := srv.Addr()
 	info := srv.CollectInfo()
 
-	fmt.Printf("\n  %s\n", boldCyan("Krewire Dev Dashboard"))
-	fmt.Printf("  %s %s (env: %s)\n", dim("Project:    "), info.Name, info.Env)
-	fmt.Printf("  %s http://%s\n", dim("Dashboard:  "), green(addr))
-	fmt.Printf("  %s http://%s/api/health\n", dim("Health API: "), addr)
-	fmt.Printf("  %s http://%s/api/metrics\n", dim("Metrics API:"), addr)
-	fmt.Printf("  %s http://%s/mcp\n\n", dim("MCP Server: "), addr)
-	fmt.Printf("  %s\n\n", dim("Press Ctrl+C to stop."))
+	ui.out.Intro(fmt.Sprintf("Krewire Dev Dashboard — %s (%s)", info.Name, info.Env))
+	ui.out.Table([]string{"Endpoint", "URL"}, [][]string{
+		{"Dashboard", "http://" + addr},
+		{"Health API", "http://" + addr + "/api/health"},
+		{"Metrics API", "http://" + addr + "/api/metrics"},
+		{"MCP Server", "http://" + addr + "/mcp"},
+	})
+	ui.out.Info("Press Ctrl+C to stop.")
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
 	<-sigChan
 
-	fmt.Println("\nShutting down dev dashboard...")
+	ui.out.Info("Shutting down dev dashboard...")
 	return errs.ExitCodeSuccess
 }

@@ -53,22 +53,23 @@ func RunMake(fs *flag.FlagSet) errs.ExitCode {
 		name = args[0]
 	}
 
+	ui := newCmdTUI()
 	if kind == "" || name == "" {
-		fmt.Fprintln(os.Stderr, "krew make: usage: krew make <kind> [-m] <name>")
-		fmt.Fprintln(os.Stderr, "supported kinds: component, page, handler, migration, model, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
-		fmt.Fprintln(os.Stderr, "example: krew make model -m Task  |  krew make resource Task")
-		fmt.Fprintln(os.Stderr, "hint: to start from a ready-made kui component instead, run 'krew ui list' and 'krew add ui/<name>'")
+		ui.err.Error("krew make: usage: krew make <kind> [-m] <name>")
+		ui.err.Info("supported kinds: component, page, handler, migration, model, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
+		ui.err.Info("example: krew make model -m Task  |  krew make resource Task")
+		ui.err.Info("hint: to start from a ready-made kui component instead, run 'krew ui list' and 'krew add ui/<name>'")
 		return errs.ExitCodeUsage
 	}
 
 	root, err := findRoot()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: "+err.Error())
+		ui.err.Error("krew: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 
 	if err := Make(root, kind, name); err != nil {
-		fmt.Fprintln(os.Stderr, "krew make: "+err.Error())
+		ui.err.Error("krew make: " + err.Error())
 		if errors.Is(err, scaffold.ErrUnknownKind) {
 			return errs.ExitCodeUsage
 		}
@@ -77,10 +78,11 @@ func RunMake(fs *flag.FlagSet) errs.ExitCode {
 	if withMigration && strings.EqualFold(kind, "model") {
 		migName := "create_" + strings.ToLower(strings.TrimSuffix(name, ".go")) + "s"
 		if err := Make(root, "migration", migName); err != nil {
-			fmt.Fprintln(os.Stderr, "krew make: "+err.Error())
+			ui.err.Error("krew make: " + err.Error())
 			return errs.ExitCodeFailure
 		}
 	}
+	ui.out.Success(fmt.Sprintf("Generated %s %q", kind, name))
 	return errs.ExitCodeSuccess
 }
 

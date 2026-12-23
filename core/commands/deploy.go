@@ -45,18 +45,19 @@ func RegisterDeploy(fs *flag.FlagSet) {
 // pages branch on the configured remote (--dry-run skips both tests and
 // publishing). The infra target uses pkg/cloud/infra for plan/apply (KWF-B7N3D).
 func RunDeploy(fs *flag.FlagSet) errs.ExitCode {
+	ui := newCmdTUI()
 	target := flagValue(fs, "target")
 	switch target {
 	case "binary", "systemd", "gh-pages", "infra":
 	default:
-		fmt.Fprintf(os.Stderr, "krew deploy: unknown target %q — supported: binary, systemd, gh-pages, infra\n", target)
+		ui.err.Error(fmt.Sprintf("krew deploy: unknown target %q — supported: binary, systemd, gh-pages, infra", target))
 		return errs.ExitCodeUsage
 	}
 	dryRun := flagBool(fs, "dry-run")
 
 	root, err := findRoot()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: "+err.Error())
+		ui.err.Error("krew: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 	cfg, err := config.Load(root)
@@ -65,7 +66,7 @@ func RunDeploy(fs *flag.FlagSet) errs.ExitCode {
 	}
 	res, err := shape.Detect(root)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: "+err.Error())
+		ui.err.Error("krew: " + err.Error())
 		return errs.ExitCodeUsage
 	}
 

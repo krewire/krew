@@ -133,17 +133,23 @@ func buildInfra(root string, cfg *config.Config, fs *flag.FlagSet) errs.ExitCode
 	if err := os.WriteFile(planFile, data, 0o644); err != nil {
 		return fail(fmt.Errorf("write infra plan: %w", err))
 	}
-	fmt.Println("created " + planFile)
+	ui := newCmdTUI()
+	ui.out.Success("created " + planFile)
 
 	if fs != nil && (flagValue(fs, "plan") == "true" || flagProvided(fs, "plan")) {
-		fmt.Printf("Infrastructure Plan (%s, env=%s, region=%s):\n", providerName, env, region)
+		ui.out.Intro(fmt.Sprintf("Infrastructure Plan (%s, env=%s, region=%s)", providerName, env, region))
+		rows := make([][]string, 0, len(plan.Actions))
 		for _, act := range plan.Actions {
-			fmt.Printf("  + [%s] %s (%s)\n", act.Op, act.Resource.Kind, act.Resource.ID)
+			deps := "-"
 			if len(act.Resource.DependsOn) > 0 {
-				fmt.Printf("      depends on: %s\n", strings.Join(act.Resource.DependsOn, ", "))
+				deps = strings.Join(act.Resource.DependsOn, ", ")
 			}
+			rows = append(rows, []string{string(act.Op), act.Resource.Kind, act.Resource.ID, deps})
 		}
-		fmt.Printf("Plan: %d to add, 0 to change, 0 to destroy.\n", len(plan.Actions))
+		if len(rows) > 0 {
+			ui.out.Table([]string{"Op", "Kind", "Resource ID", "Depends On"}, rows)
+		}
+		ui.out.Info(fmt.Sprintf("Plan: %d to add, 0 to change, 0 to destroy.", len(plan.Actions)))
 	}
 
 	return errs.ExitCodeSuccess

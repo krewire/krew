@@ -133,15 +133,19 @@ func runPluginList(jsonOut bool) errs.ExitCode {
 		_ = enc.Encode(plugins)
 		return errs.ExitCodeSuccess
 	}
+	ui := newCmdTUI()
 	if len(plugins) == 0 {
-		fmt.Println("No external krew-* plugins found on PATH.")
-		fmt.Println("Create one with: krew plugin new <name>")
+		ui.out.Intro("krew plugin — External Plugins")
+		ui.out.Warn("No external krew-* plugins found on PATH.")
+		ui.out.Info("Create one with: krew plugin new <name>")
 		return errs.ExitCodeSuccess
 	}
-	fmt.Printf("Installed external plugins (%d):\n", len(plugins))
+	ui.out.Intro(fmt.Sprintf("Installed external plugins (%d)", len(plugins)))
+	rows := make([][]string, 0, len(plugins))
 	for _, p := range plugins {
-		fmt.Printf("  %-18s %s\n", p.Name, p.Path)
+		rows = append(rows, []string{p.Name, p.Path})
 	}
+	ui.out.Table([]string{"Plugin", "Path"}, rows)
 	return errs.ExitCodeSuccess
 }
 
@@ -207,18 +211,21 @@ func runPluginSearch(registrySrc, query string, jsonOut bool) errs.ExitCode {
 		_ = enc.Encode(matches)
 		return errs.ExitCodeSuccess
 	}
+	ui := newCmdTUI()
 	if len(matches) == 0 {
-		fmt.Printf("No ecosystem packages matching %q.\n", query)
+		ui.out.Warn(fmt.Sprintf("No ecosystem packages matching %q.", query))
 		return errs.ExitCodeSuccess
 	}
-	fmt.Printf("Ecosystem packages (%d):\n", len(matches))
+	ui.out.Intro(fmt.Sprintf("Ecosystem packages (%d)", len(matches)))
+	rows := make([][]string, 0, len(matches))
 	for _, p := range matches {
 		badge := p.Tier
 		if p.Conformance {
 			badge += " · conformance"
 		}
-		fmt.Printf("  %-14s [%-8s] %-34s (%s)\n    %s\n", p.Name, p.Kind, p.Module, badge, p.Description)
+		rows = append(rows, []string{p.Name, p.Kind, p.Module, badge, p.Description})
 	}
+	ui.out.Table([]string{"Name", "Kind", "Module", "Tier", "Description"}, rows)
 	return errs.ExitCodeSuccess
 }
 

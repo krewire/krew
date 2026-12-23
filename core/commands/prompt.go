@@ -13,8 +13,8 @@ import (
 // Prompt I/O and terminal detection, replaceable in tests.
 var (
 	promptIn    io.Reader = os.Stdin
-	promptOut   io.Writer = os.Stdout
-	interactive           = func() bool {
+	promptOut   io.Writer
+	interactive = func() bool {
 		if !term.IsTerminal(os.Stdin) || !term.IsTerminal(os.Stdout) {
 			return false
 		}
@@ -36,7 +36,11 @@ func shouldPrompt(fs *flag.FlagSet) bool {
 
 // newPromptIO constructs a Krewire TUI prompt.IO bound to promptIn/promptOut.
 func newPromptIO() *prompt.IO {
-	return &prompt.IO{In: promptIn, Out: promptOut}
+	out := promptOut
+	if out == nil {
+		out = os.Stdout
+	}
+	return &prompt.IO{In: promptIn, Out: out}
 }
 
 // ask prints question and returns the trimmed answer, or def when empty.

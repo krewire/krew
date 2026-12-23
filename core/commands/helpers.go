@@ -46,7 +46,7 @@ func flagFloat(fs *flag.FlagSet, name string) float64 {
 }
 
 func commandError(err error) errs.ExitCode {
-	fmt.Fprint(os.Stderr, errs.FormatTree(err))
+	newCmdTUI().err.Error(errs.FormatTree(err))
 	switch {
 	case errors.Is(err, scaffold.ErrInvalidName),
 		errors.Is(err, scaffold.ErrProjectExists),
@@ -59,7 +59,7 @@ func commandError(err error) errs.ExitCode {
 }
 
 func fail(err error) errs.ExitCode {
-	fmt.Fprint(os.Stderr, errs.FormatTree(err))
+	newCmdTUI().err.Error(errs.FormatTree(err))
 	printStackIfDebug(err)
 	return errs.ExitCodeFailure
 }
@@ -74,7 +74,8 @@ func printStackIfDebug(err error) {
 	if len(frames) == 0 {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "stack trace (newest first):")
+	ui := newCmdTUI()
+	ui.err.Info("stack trace (newest first):")
 	fmt.Fprint(os.Stderr, errs.FormatStack(frames))
 }
 
@@ -83,7 +84,7 @@ func printStackIfDebug(err error) {
 func usageOrFail(err error) errs.ExitCode {
 	var ce interface{ ExitCode() errs.ExitCode }
 	if errors.As(err, &ce) && ce.ExitCode() == errs.ExitCodeUsage {
-		fmt.Fprint(os.Stderr, errs.FormatTree(err))
+		newCmdTUI().err.Error(errs.FormatTree(err))
 		printStackIfDebug(err)
 		return errs.ExitCodeUsage
 	}

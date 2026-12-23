@@ -51,17 +51,18 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 
 	force := flagBool(fs, "force") || flagBool(fs, "f")
 
+	ui := newCmdTUI()
 	// 1. Run minimal Krewire Ecosystem initialization (git init, .gitignore, krewire.yaml)
 	initCreated, err := scaffold.Init(scaffold.InitOptions{
 		Dir:   dir,
 		Name:  name,
 		Force: force,
 		ConfirmReset: func() bool {
-			fmt.Printf("krewire.yaml already exists in %s.\nReset to default configuration? [y/N]: ", dir)
-			var resp string
-			_, _ = fmt.Scanln(&resp)
-			resp = strings.ToLower(strings.TrimSpace(resp))
-			return resp == "y" || resp == "yes"
+			ok, cerr := ui.out.Confirm(fmt.Sprintf("krewire.yaml already exists in %s. Reset to default configuration?", dir), false)
+			if cerr != nil {
+				return false
+			}
+			return ok
 		},
 	})
 	if err != nil {
@@ -72,10 +73,11 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 	hasCap := hasAnyCapabilityFlag(fs) || templateURL != ""
 	if !hasCap {
 		slog.Info("initialized minimal Krewire project", "dir", dir, "files", len(initCreated))
+		ui.out.Intro("krew init — Project Initialization")
 		for _, path := range initCreated {
-			fmt.Println("created " + path)
+			ui.out.Info("created " + path)
 		}
-		fmt.Printf("Initialized empty Krewire project in %s\n", dir)
+		ui.out.Success(fmt.Sprintf("Initialized empty Krewire project in %s", dir))
 		return errs.ExitCodeSuccess
 	}
 
@@ -87,9 +89,11 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 	slog.Info("equipped Krewire project", "dir", dir, "files", len(created))
+	ui.out.Intro("krew init — Project Initialization")
 	for _, path := range created {
-		fmt.Println("created " + path)
+		ui.out.Info("created " + path)
 	}
+	ui.out.Success(fmt.Sprintf("Initialized Krewire project in %s", dir))
 	return errs.ExitCodeSuccess
 }
 

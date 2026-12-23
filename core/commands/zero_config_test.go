@@ -54,9 +54,9 @@ func TestZeroConfig_HybridSiteAndDocsBuildAndDoctor(t *testing.T) {
 	}
 
 	for _, rel := range []string{
-		filepath.Join(cfg.Output, "index.html"),
-		filepath.Join(cfg.Output, "assets", "krewire.css"),
-		filepath.Join(cfg.Output, "assets", "krewire.js"),
+		filepath.Join(cfg.Output, "local", "index.html"),
+		filepath.Join(cfg.Output, "local", "assets", "krewire.css"),
+		filepath.Join(cfg.Output, "local", "assets", "krewire.js"),
 		filepath.Join(cfg.Output, "docs", "intro.html"),
 	} {
 		if _, err := os.Stat(filepath.Join(dir, rel)); err != nil {

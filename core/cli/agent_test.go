@@ -13,7 +13,7 @@ func TestBuildAppAgentCommands(t *testing.T) {
 		t.Fatal("BuildApp returned nil")
 	}
 
-	agentCommands := []string{"chat", "agent", "daemon", "sessions", "export", "auth"}
+	agentCommands := []string{"daemon", "sessions", "export", "auth"}
 	for _, name := range agentCommands {
 		code := app.Run([]string{"help", name})
 		if code != errs.ExitCodeSuccess {

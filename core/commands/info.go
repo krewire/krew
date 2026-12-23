@@ -33,6 +33,8 @@ func RunInfo(_ *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 
+	ui := newCmdTUI()
+	ui.out.Intro("krew info — Environment & Project Summary")
 	tm := term.NewTerminal()
 	dim := func(s string) string { return tm.Paint(s, term.ColorDefault, []term.Style{term.StyleDim}) }
 	boldDim := func(s string) string {

@@ -2,32 +2,24 @@ package commands
 
 import (
 	"flag"
-	"fmt"
 	"runtime"
 	"strings"
 
 	"github.com/krewire/krew/core/buildinfo"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
-	"pkg.krewire.com/go/tui/term"
 )
 
 func RunVersion(_ *flag.FlagSet) errs.ExitCode {
-	tm := term.NewTerminal()
-	bold := func(s string) string { return tm.Paint(s, term.ColorCyan, []term.Style{term.StyleBold}) }
-	dim := func(s string) string { return tm.Paint(s, term.ColorDefault, []term.Style{term.StyleDim}) }
-	green := func(s string) string { return tm.Paint(s, term.ColorGreen, nil) }
-	yellow := func(s string) string { return tm.Paint(s, term.ColorYellow, nil) }
+	ui := newCmdTUI()
+	ui.out.Intro("krew — Unified Developer Toolchain")
 
-	fmt.Printf("%s %s\n", bold("krew"), dim("Unified Developer Toolchain"))
 	ver := qualifiedVersion(buildinfo.ModKrewire)
-	verColor := green(ver)
-	if strings.Contains(ver, "dev") {
-		verColor = yellow(ver)
+	rows := [][]string{
+		{"Krewire Ecosystem", ver},
+		{"Signature", version.BuildSignature()},
+		{"Go", runtime.Version() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"},
 	}
-	fmt.Printf("  %-18s %s\n", dim("Krewire Ecosystem"), verColor)
-	fmt.Printf("  %-18s %s\n", dim("Signature"), green(version.BuildSignature()))
-	fmt.Printf("  %-18s %s\n", dim("Go"), dim(runtime.Version()+" ("+runtime.GOOS+"/"+runtime.GOARCH+")"))
 	if prov, ok := buildinfo.ReadProvenance(); ok && prov.Revision != "" {
 		rev := prov.Revision
 		if len(rev) > 8 {
@@ -36,8 +28,9 @@ func RunVersion(_ *flag.FlagSet) errs.ExitCode {
 		if prov.Modified {
 			rev += "-dirty"
 		}
-		fmt.Printf("  %-18s %s\n", dim("Commit"), dim(rev))
+		rows = append(rows, []string{"Commit", rev})
 	}
+	ui.out.Table([]string{"Component", "Value"}, rows)
 	return errs.ExitCodeSuccess
 }
 
