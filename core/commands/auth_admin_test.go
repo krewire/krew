@@ -9,10 +9,17 @@ import (
 	"pkg.krewire.com/go/security/auth/identity"
 )
 
-func TestAuthAdminRecoverRejectsInvalidLicense(t *testing.T) {
-	appKey, _, err := identity.GenerateLicenseKeyPair()
+func TestAuthAdminIssueLicenseAndRecover(t *testing.T) {
+	appKey, signingKey, err := identity.GenerateLicenseKeyPair()
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	fsIssue := flag.NewFlagSet("auth", flag.ContinueOnError)
+	commands.RegisterAuth(fsIssue)
+	_ = fsIssue.Parse([]string{"admin", "issue-license", "--email", "app@tenant.io", "--tier", identity.TierPro, "--signing-key", signingKey})
+	if code := commands.RunAuth(fsIssue); code != errs.ExitCodeSuccess {
+		t.Fatalf("krew auth admin issue-license exit=%v, want 0", code)
 	}
 
 	fsBad := flag.NewFlagSet("auth", flag.ContinueOnError)

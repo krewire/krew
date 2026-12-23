@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -42,12 +43,15 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 	rest := args[2:]
 
 	subFs := flag.NewFlagSet("auth admin "+sub, flag.ContinueOnError)
-	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "designated superadmin email")
+	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "subject email")
 	appKey := subFs.String("app-key", "", "server Ed25519 public key (defaults to APP_KEY)")
+	signingKey := subFs.String("signing-key", os.Getenv("KREWIRE_SIGNING_KEY"), "issuer Ed25519 signing private key (krw_priv_...)")
+	tier := subFs.String("tier", identity.TierPlatform, "license tier granted by issuer (free, pro, enterprise, platform)")
 	licenseKey := subFs.String("license", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_KEY"), os.Getenv("KREWIRE_LISENCE_KEY")), "signed KREWIRE_LICENSE_KEY (krw_lic_...)")
 	newPassword := subFs.String("new-password", "", "new superadmin password (for recover)")
 	resetMFA := subFs.Bool("reset-mfa", false, "clear lost TOTP/MFA enrollment (for recover)")
 	reason := subFs.String("reason", "", "mandatory audit reason (for recover)")
+	asJSON := subFs.Bool("json", false, "emit output as JSON")
 	if err := subFs.Parse(rest); err != nil {
 		ui.err.Error(err.Error())
 		return errs.ExitCodeUsage
@@ -56,6 +60,47 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 	boundKey := resolveAppKeyFlag(*appKey)
 
 	switch sub {
+	case "issue-license":
+		em := strings.TrimSpace(*email)
+		if em == "" {
+			ui.err.Error("krew auth admin issue-license: --email is required")
+			return errs.ExitCodeUsage
+		}
+		sk := strings.TrimSpace(*signingKey)
+		if sk == "" {
+			ui.err.Error("krew auth admin issue-license: --signing-key (or KREWIRE_SIGNING_KEY) is required")
+			return errs.ExitCodeUsage
+		}
+		t := strings.ToLower(strings.TrimSpace(*tier))
+		switch t {
+		case identity.TierFree, identity.TierPro, identity.TierEnterprise, identity.TierPlatform:
+		default:
+			ui.err.Error("krew auth admin issue-license: --tier must be free, pro, enterprise, or platform")
+			return errs.ExitCodeUsage
+		}
+		lic, err := identity.SignLicense(em, t, sk)
+		if err != nil {
+			return fail(err)
+		}
+		if *asJSON {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(map[string]string{
+				"subject":             em,
+				"tier":                t,
+				"krewire_license_key": lic,
+			})
+			return errs.ExitCodeSuccess
+		}
+		ui.out.Intro("krew auth admin — Issued Signed KREWIRE_LICENSE_KEY")
+		ui.out.Table([]string{"Field", "Value"}, [][]string{
+			{"Subject", em},
+			{"Tier", t},
+			{"KREWIRE_LICENSE_KEY", lic},
+		})
+		ui.out.Success("License issued. Verify on any target app with `krew license verify`.")
+		return errs.ExitCodeSuccess
+
 	case "recover":
 		em := strings.TrimSpace(*email)
 		if em == "" || strings.TrimSpace(*licenseKey) == "" || strings.TrimSpace(*reason) == "" {
@@ -105,19 +150,20 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 		return authAdminHelp()
 
 	default:
-		ui.err.Error(fmt.Sprintf("krew auth admin: unknown subcommand %q (supported: recover; use 'krew license' for license verification)", sub))
+		ui.err.Error(fmt.Sprintf("krew auth admin: unknown subcommand %q (supported: issue-license, recover)", sub))
 		return authAdminHelp()
 	}
 }
 
 func authAdminHelp() errs.ExitCode {
 	ui := newCmdTUI()
-	ui.out.Intro("krew auth admin — Single-Superadmin Break-Glass Recovery")
+	ui.out.Intro("krew auth admin — Krewire Issuer & Superadmin Operations")
 	ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
+		{"issue-license", "Issuer-only: sign a KREWIRE_LICENSE_KEY for a subject and tier using KREWIRE_SIGNING_KEY"},
 		{"recover", "Offline break-glass recovery verified by KREWIRE_LICENSE_KEY + APP_KEY"},
 	})
 	ui.out.Info("Examples:")
+	ui.out.Info("  krew auth admin issue-license --email app@tenant.io --tier enterprise --signing-key <krw_priv_...>")
 	ui.out.Info("  krew auth admin recover --email admin@krewire.com --license <krw_lic_...> --reset-mfa --reason \"lost token\"")
-	ui.out.Info("  krew license verify --license <krw_lic_...>")
 	return errs.ExitCodeSuccess
 }
