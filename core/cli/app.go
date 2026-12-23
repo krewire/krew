@@ -62,7 +62,8 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("tui", "preview and inspect Krewire TUI components: demo, info", commands.RegisterTUI, commands.RunTUI).WithGroup("project").WithExample("krew tui demo")).
 		Command(tui.NewCommand("pkg", "manage standalone .kiw component packages: init <name>, pack [dir], add <src>, list, export", commands.RegisterPkg, commands.RunPkg).WithGroup("project").WithCore().WithExample("krew pkg pack ./my-ui")).
 		Command(tui.NewCommand("plugin", "manage external krew-* plugins and search the community ecosystem registry", commands.RegisterPlugin, commands.RunPlugin).WithGroup("project").WithCore().WithExample("krew plugin search postgres")).
-		Command(tui.NewCommand("auth", "manage developer authentication: login, logout, status", commands.RegisterAuth, commands.RunAuth).WithGroup("project").WithCore().WithExample("krew auth login --token <token>"))
+		Command(tui.NewCommand("auth", "manage developer authentication: login, logout, status, admin", commands.RegisterAuth, commands.RunAuth).WithGroup("project").WithCore().WithExample("krew auth login --token <token>")).
+		Command(tui.NewCommand("key", "generate and manage application keys (APP_KEY)", commands.RegisterKey, commands.RunKey).WithGroup("project").WithExample("krew key generate"))
 
 	for name, hint := range commands.Hints {
 		app.WithHint(name, hint)
