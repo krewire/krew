@@ -53,8 +53,8 @@ func resolveMemleakOptions(fs *flag.FlagSet, filter string, verbose bool) (Memle
 	if runs := flagInt(fs, "memleak-runs"); runs > 0 {
 		opts.Runs = runs
 	}
-	if opts.Runs < 2 {
-		return opts, errs.UsageError("--memleak-runs must be at least 2")
+	if opts.Runs < 3 {
+		return opts, errs.UsageError("--memleak-runs must be at least 3")
 	}
 	if rawThresh := strings.TrimSpace(flagValue(fs, "memleak-threshold")); rawThresh != "" {
 		b, err := parseByteSize(rawThresh)
@@ -122,7 +122,7 @@ func checkPackageMemleak(dir, pkg string, idx int, tmpDir string, opts MemleakOp
 	baseProf := filepath.Join(tmpDir, fmt.Sprintf("base_%d.prof", idx))
 	repeatProf := filepath.Join(tmpDir, fmt.Sprintf("repeat_%d.prof", idx))
 
-	if code := runProfiledTest(dir, pkg, 1, baseProf, opts, env, stdout, stderr); code != errs.ExitCodeSuccess {
+	if code := runProfiledTest(dir, pkg, 2, baseProf, opts, env, stdout, stderr); code != errs.ExitCodeSuccess {
 		return MemleakResult{}, code
 	}
 	if _, err := os.Stat(baseProf); os.IsNotExist(err) {
