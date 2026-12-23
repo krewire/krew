@@ -58,7 +58,7 @@ Generate a new typed Go migration:
 krew make migration create_users_table
 ```
 
-This creates `database/migrations/<timestamp>_create_users_table.go`:
+This creates `data/migrations/<timestamp>_create_users_table.go`:
 
 ```go
 package migrations

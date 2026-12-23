@@ -74,13 +74,13 @@ func TestMigrate_EndToEndInNewApp(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if out, code := runMigrate(t, "create", "create_products.sql"); code != errs.ExitCodeSuccess || !strings.Contains(out, "created database/migrations/") {
+	if out, code := runMigrate(t, "create", "create_products.sql"); code != errs.ExitCodeSuccess || !strings.Contains(out, "created data/migrations/") {
 		t.Fatalf("create = %v %q", code, out)
 	}
 	if _, code := runMigrate(t, "create", "add_price.sql"); code != errs.ExitCodeSuccess {
 		t.Fatalf("second create = %v", code)
 	}
-	migrations := filepath.Join(project, "database", "migrations")
+	migrations := filepath.Join(project, "data", "migrations")
 	fillMigration(t, migrations, "create_products", "CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL);", "DROP TABLE products;")
 	fillMigration(t, migrations, "add_price", "ALTER TABLE products ADD COLUMN price INTEGER NOT NULL DEFAULT 0;", "ALTER TABLE products DROP COLUMN price;")
 
@@ -194,11 +194,11 @@ func TestMigrate_GoMigrations_EndToEnd(t *testing.T) {
 	}
 
 	// Create Laravel-style Go migration by default (no .sql extension)
-	if out, code := runMigrate(t, "create", "create_posts_table"); code != errs.ExitCodeSuccess || !strings.Contains(out, "created database/migrations/") {
+	if out, code := runMigrate(t, "create", "create_posts_table"); code != errs.ExitCodeSuccess || !strings.Contains(out, "created data/migrations/") {
 		t.Fatalf("create = %v %q", code, out)
 	}
 
-	matches, _ := filepath.Glob(filepath.Join(project, "database", "migrations", "*_create_posts_table.go"))
+	matches, _ := filepath.Glob(filepath.Join(project, "data", "migrations", "*_create_posts_table.go"))
 	if len(matches) != 1 {
 		t.Fatalf("expected one *_create_posts_table.go, got: %v", matches)
 	}

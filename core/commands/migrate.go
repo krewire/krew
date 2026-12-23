@@ -26,7 +26,7 @@ commands:
   fresh           drop all migrations and re-run from scratch
   redo            roll back the last migration and apply it again
   status          list migrations and their state
-  create <name>   create database/migrations/<timestamp>_<name>.go (use .sql for raw SQL)
+  create <name>   create data/migrations/<timestamp>_<name>.go (use .sql for raw SQL)
 
 The database comes from --dsn/--driver, else APP_DATABASE_DSN/APP_DATABASE_DRIVER
 (.env is loaded), else database.dsn/database.driver in krewire.yaml.`
@@ -35,7 +35,7 @@ The database comes from --dsn/--driver, else APP_DATABASE_DSN/APP_DATABASE_DRIVE
 func RegisterMigrate(fs *flag.FlagSet) {
 	fs.String("dsn", "", "database DSN (overrides APP_DATABASE_DSN and database.dsn)")
 	fs.String("driver", "", "database/sql driver (overrides APP_DATABASE_DRIVER and database.driver; default sqlite)")
-	fs.String("dir", "", "migrations directory (overrides APP_DATABASE_MIGRATIONS and database.migrations; default database/migrations)")
+	fs.String("dir", "", "migrations directory (overrides APP_DATABASE_MIGRATIONS and database.migrations; default data/migrations)")
 	fs.Duration("lock-timeout", migrate.DefaultLockTimeout, "how long to wait for another migration runner")
 }
 
@@ -140,7 +140,7 @@ func resolveMigrateDatabase(root string, fs *flag.FlagSet) (config.DatabaseConfi
 		return config.DatabaseConfig{}, err
 	}
 	if flagValue(fs, "dir") == "" && (cfg == nil || cfg.Database.Migrations == "") && os.Getenv("APP_DATABASE_MIGRATIONS") == "" {
-		if !hasDir(root, "database/migrations") && hasDir(root, "migrations") {
+		if !hasDir(root, "data/migrations") && hasDir(root, "migrations") {
 			db.Migrations = "migrations"
 		}
 	}

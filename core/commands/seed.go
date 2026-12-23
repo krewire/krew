@@ -21,7 +21,7 @@ flags:
   --class <name>  seeder class to run (default: DatabaseSeeder)
   --dsn <dsn>     database connection string (overrides APP_DATABASE_DSN and database.dsn)
   --driver <name> database driver: sqlite, postgres, mysql (default: sqlite)
-  --dir <path>    seeds directory (default: seeds or database/seeds)`
+  --dir <path>    seeds directory (default: seeds or data/seeds)`
 
 // RegisterSeed registers flags for the seed / db:seed command.
 func RegisterSeed(fs *flag.FlagSet) {
@@ -55,9 +55,9 @@ func RunSeed(fs *flag.FlagSet) errs.ExitCode {
 		if db.Seeds != "" && db.Seeds != config.DefaultSeedsDir {
 			dir = db.Seeds
 		} else {
-			// Check database/seeds first, then seeds
-			if st, err := os.Stat(filepath.Join(root, "database", "seeds")); err == nil && st.IsDir() {
-				dir = filepath.Join("database", "seeds")
+			// Check data/seeds first, then seeds
+			if st, err := os.Stat(filepath.Join(root, "data", "seeds")); err == nil && st.IsDir() {
+				dir = filepath.Join("data", "seeds")
 			} else if st, err := os.Stat(filepath.Join(root, "seeds")); err == nil && st.IsDir() {
 				dir = "seeds"
 			} else {

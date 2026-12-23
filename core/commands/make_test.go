@@ -157,9 +157,9 @@ func TestMake_Migration(t *testing.T) {
 		t.Fatalf("RunMake migration failed with code %v", code)
 	}
 
-	entries, err := os.ReadDir(filepath.Join(root, "database", "migrations"))
+	entries, err := os.ReadDir(filepath.Join(root, "data", "migrations"))
 	if err != nil || len(entries) == 0 {
-		t.Fatalf("expected database/migrations/ directory with created file: %v", err)
+		t.Fatalf("expected data/migrations/ directory with created file: %v", err)
 	}
 
 	var foundGo string
@@ -173,7 +173,7 @@ func TestMake_Migration(t *testing.T) {
 		t.Fatalf("expected migration filename suffix _create_teams.go in %v", entries)
 	}
 
-	b, _ := os.ReadFile(filepath.Join(root, "database", "migrations", foundGo))
+	b, _ := os.ReadFile(filepath.Join(root, "data", "migrations", foundGo))
 	content := string(b)
 	if !strings.Contains(content, "s.Create(\"teams\"") || !strings.Contains(content, "s.DropIfExists(\"teams\")") {
 		t.Errorf("expected Laravel-style schema builder syntax in: %s", content)
@@ -195,9 +195,9 @@ func TestMake_MigrationSQL(t *testing.T) {
 		t.Fatalf("RunMake migration failed with code %v", code)
 	}
 
-	entries, err := os.ReadDir(filepath.Join(root, "database", "migrations"))
+	entries, err := os.ReadDir(filepath.Join(root, "data", "migrations"))
 	if err != nil || len(entries) == 0 {
-		t.Fatalf("expected database/migrations/ directory with created file: %v", err)
+		t.Fatalf("expected data/migrations/ directory with created file: %v", err)
 	}
 
 	var foundSQL string
@@ -211,7 +211,7 @@ func TestMake_MigrationSQL(t *testing.T) {
 		t.Fatalf("expected migration filename suffix _create_items.sql in %v", entries)
 	}
 
-	b, _ := os.ReadFile(filepath.Join(root, "database", "migrations", foundSQL))
+	b, _ := os.ReadFile(filepath.Join(root, "data", "migrations", foundSQL))
 	content := string(b)
 	if !strings.Contains(content, "-- +up") || !strings.Contains(content, "-- +down") {
 		t.Errorf("expected SQL migration markers in: %s", content)
