@@ -12,7 +12,7 @@ Layer 3 unified developer toolchain and build driver (`krew new/build/test/ui/tu
 
 ## Verify
 - `gofmt -l .`
-- `krew-compact go-vet ./core && krew-compact go-test ./core`
+- `krew compact go-vet ./core && krew compact go-test ./core`
 - `CGO_ENABLED=0 go build -o ~/.local/bin/krew ./cli`
 
 ## Guides
