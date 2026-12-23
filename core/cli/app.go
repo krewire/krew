@@ -63,6 +63,8 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("pkg", "manage standalone .kiw component packages: init <name>, pack [dir], add <src>, list, export", commands.RegisterPkg, commands.RunPkg).WithGroup("project").WithCore().WithExample("krew pkg pack ./my-ui")).
 		Command(tui.NewCommand("plugin", "manage external krew-* plugins and search the community ecosystem registry", commands.RegisterPlugin, commands.RunPlugin).WithGroup("project").WithCore().WithExample("krew plugin search postgres")).
 		Command(tui.NewCommand("auth", "manage developer authentication: login, logout, status, admin", commands.RegisterAuth, commands.RunAuth).WithGroup("project").WithCore().WithExample("krew auth login --token <token>")).
+		Command(tui.NewCommand("license", "verify and inspect KREWIRE_LICENSE_KEY against APP_KEY", commands.RegisterLicense, commands.RunLicense).WithGroup("project").WithExample("krew license verify")).
+		Command(tui.NewCommand("lisence", "alias for krew license", commands.RegisterLicense, commands.RunLicense).WithGroup("project").WithHidden(true)).
 		Command(tui.NewCommand("key", "generate and manage application keys (APP_KEY)", commands.RegisterKey, commands.RunKey).WithGroup("project").WithExample("krew key generate"))
 
 	for name, hint := range commands.Hints {
