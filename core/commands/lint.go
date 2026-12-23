@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	errs "pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/tui/core/prompt"
+	"pkg.krewire.com/go/tui/term"
 	"pkg.krewire.com/go/ui/kiw"
 )
 
@@ -50,29 +52,58 @@ func RunLint(fs *flag.FlagSet) errs.ExitCode {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
 	} else {
-		for _, d := range res.Errors {
-			fmt.Fprintf(os.Stderr, "error: %s:%d:%d: %s\n", d.File, d.Line, d.Col, d.Message)
-			if d.Hint != "" {
-				fmt.Fprintf(os.Stderr, "  hint: %s\n", d.Hint)
-			}
-		}
-		for _, d := range res.Warnings {
-			fmt.Fprintf(os.Stdout, "warning: %s:%d:%d: %s\n", d.File, d.Line, d.Col, d.Message)
-			if d.Hint != "" {
-				fmt.Fprintf(os.Stdout, "  hint: %s\n", d.Hint)
-			}
-		}
-		if len(res.Errors) == 0 && len(res.Warnings) == 0 {
-			fmt.Printf("krew lint: %d .kiw files checked, 0 issues\n", res.FilesChecked)
-		} else {
-			fmt.Printf("krew lint: %d files checked (%d errors, %d warnings)\n", res.FilesChecked, len(res.Errors), len(res.Warnings))
-		}
+		renderLintTUI(res)
 	}
 
 	if len(res.Errors) > 0 || (strict && len(res.Warnings) > 0) {
 		return errs.ExitCodeFailure
 	}
 	return errs.ExitCodeSuccess
+}
+
+func renderLintTUI(res LintResult) {
+	tm := term.NewTerminalFor(os.Stdout)
+	p := &prompt.IO{
+		In:   os.Stdin,
+		Out:  os.Stdout,
+		Term: tm,
+	}
+
+	badgeErr := tm.Paint("[ ERROR ]", term.ColorRed, []term.Style{term.StyleBold})
+	badgeWarn := tm.Paint("[ WARN  ]", term.ColorYellow, []term.Style{term.StyleBold})
+	badgePass := tm.Paint("[ PASS  ]", term.ColorGreen, []term.Style{term.StyleBold})
+	infoText := func(s string) string { return tm.Paint(s, term.ColorCyan, nil) }
+	dimText := func(s string) string { return tm.Paint(s, term.ColorDefault, []term.Style{term.StyleDim}) }
+
+	p.Intro("krew lint — .kiw Template & Deprecation Checker")
+
+	for _, d := range res.Errors {
+		loc := fmt.Sprintf("%s:%d:%d", d.File, d.Line, d.Col)
+		fmt.Fprintf(os.Stderr, "%s  %s %s\n", badgeErr, infoText(loc), tm.Paint(d.Message, term.ColorRed, nil))
+		if d.Hint != "" {
+			fmt.Fprintf(os.Stderr, "           %s %s\n", dimText("↳ Hint:"), d.Hint)
+		}
+	}
+	for _, d := range res.Warnings {
+		loc := fmt.Sprintf("%s:%d:%d", d.File, d.Line, d.Col)
+		fmt.Printf("%s  %s %s\n", badgeWarn, infoText(loc), tm.Paint(d.Message, term.ColorYellow, nil))
+		if d.Hint != "" {
+			fmt.Printf("           %s %s\n", dimText("↳ Hint:"), d.Hint)
+		}
+	}
+
+	p.Table(
+		[]string{"Files Checked", "Errors", "Warnings"},
+		[][]string{{
+			fmt.Sprintf("%d", res.FilesChecked),
+			fmt.Sprintf("%d", len(res.Errors)),
+			fmt.Sprintf("%d", len(res.Warnings)),
+		}},
+	)
+
+	if len(res.Errors) == 0 && len(res.Warnings) == 0 {
+		p.Outro(fmt.Sprintf("%s %s", badgePass, infoText("All .kiw templates are clean.")))
+	}
 }
 
 func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
