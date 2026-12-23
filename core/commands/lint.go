@@ -68,27 +68,24 @@ func renderLintTUI(res LintResult) {
 		Out:  os.Stdout,
 		Term: tm,
 	}
-
-	badgeErr := tm.Paint("[ ERROR ]", term.ColorRed, []term.Style{term.StyleBold})
-	badgeWarn := tm.Paint("[ WARN  ]", term.ColorYellow, []term.Style{term.StyleBold})
-	badgePass := tm.Paint("[ PASS  ]", term.ColorGreen, []term.Style{term.StyleBold})
-	infoText := func(s string) string { return tm.Paint(s, term.ColorCyan, nil) }
-	dimText := func(s string) string { return tm.Paint(s, term.ColorDefault, []term.Style{term.StyleDim}) }
+	errIO := &prompt.IO{
+		In:   os.Stdin,
+		Out:  os.Stderr,
+		Term: term.NewTerminalFor(os.Stderr),
+	}
 
 	p.Intro("krew lint — .kiw Template & Deprecation Checker")
 
 	for _, d := range res.Errors {
-		loc := fmt.Sprintf("%s:%d:%d", d.File, d.Line, d.Col)
-		fmt.Fprintf(os.Stderr, "%s  %s %s\n", badgeErr, infoText(loc), tm.Paint(d.Message, term.ColorRed, nil))
+		errIO.Error(fmt.Sprintf("%s:%d:%d: %s", d.File, d.Line, d.Col, d.Message))
 		if d.Hint != "" {
-			fmt.Fprintf(os.Stderr, "           %s %s\n", dimText("↳ Hint:"), d.Hint)
+			errIO.Info("Hint: " + d.Hint)
 		}
 	}
 	for _, d := range res.Warnings {
-		loc := fmt.Sprintf("%s:%d:%d", d.File, d.Line, d.Col)
-		fmt.Printf("%s  %s %s\n", badgeWarn, infoText(loc), tm.Paint(d.Message, term.ColorYellow, nil))
+		p.Warn(fmt.Sprintf("%s:%d:%d: %s", d.File, d.Line, d.Col, d.Message))
 		if d.Hint != "" {
-			fmt.Printf("           %s %s\n", dimText("↳ Hint:"), d.Hint)
+			p.Info("Hint: " + d.Hint)
 		}
 	}
 
@@ -102,7 +99,7 @@ func renderLintTUI(res LintResult) {
 	)
 
 	if len(res.Errors) == 0 && len(res.Warnings) == 0 {
-		p.Outro(fmt.Sprintf("%s %s", badgePass, infoText("All .kiw templates are clean.")))
+		p.Success("All .kiw templates are clean.")
 	}
 }
 
