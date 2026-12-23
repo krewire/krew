@@ -108,6 +108,8 @@ func RunAuth(fs *flag.FlagSet) errs.ExitCode {
 		return runAuthLogout(fs)
 	case "status", "whoami":
 		return runAuthStatus(fs)
+	case "admin":
+		return runAuthAdmin(fs)
 	case "", "help", "-h", "--help":
 		return authHelp()
 	default:
@@ -286,6 +288,7 @@ Usage:
   krew auth login [options]     authenticate with Krewire identity platform
   krew auth logout              remove active credentials and logout
   krew auth status              display current authentication status
+  krew auth admin <subcmd>      manage superadmin license & offline recovery (license, verify, recover)
 
 Options:
   --token <token>               API token or Personal Access Token (PAT)
