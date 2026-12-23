@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	errs "pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/security/auth/identity"
+	"pkg.krewire.com/go/security/license"
 )
 
 // RegisterKey registers flags for `krew key`.
@@ -22,7 +22,7 @@ func RegisterKey(fs *flag.FlagSet) {
 
 // GenerateAppKey creates an Ed25519 APP_KEY public key ("base64:...") for verifying KREWIRE_LICENSE_KEY.
 func GenerateAppKey() (string, error) {
-	pub, _, err := identity.GenerateLicenseKeyPair()
+	pub, _, err := license.GenerateKeyPair()
 	return pub, err
 }
 
@@ -56,7 +56,7 @@ func RunKey(fs *flag.FlagSet) errs.ExitCode {
 	asJSON := flagBool(fs, "json") || flagBool(subFs, "json")
 	envPath := firstNonEmpty(flagValue(subFs, "env"), flagValue(fs, "env"), ".env")
 
-	key, priv, err := identity.GenerateLicenseKeyPair()
+	key, priv, err := license.GenerateKeyPair()
 	if err != nil {
 		return fail(err)
 	}

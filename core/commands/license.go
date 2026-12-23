@@ -9,7 +9,7 @@ import (
 	"time"
 
 	errs "pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/security/auth/identity"
+	"pkg.krewire.com/go/security/license"
 )
 
 // RegisterLicense registers flags for `krew license`.
@@ -52,7 +52,7 @@ func RunLicense(fs *flag.FlagSet) errs.ExitCode {
 	licenseKey := strings.TrimSpace(firstNonEmpty(flagValue(subFs, "license"), flagValue(fs, "license")))
 	asJSON := flagBool(subFs, "json") || flagBool(fs, "json")
 
-	posture := identity.EvaluateLicensePosture(email, appKey, licenseKey)
+	posture := license.Evaluate(email, appKey, licenseKey)
 
 	if sub == "verify" && licenseKey != "" && !posture.Licensed {
 		ui.err.Error("KREWIRE_LICENSE_KEY verification failed.")

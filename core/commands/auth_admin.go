@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	errs "pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/security/auth/identity"
+	"pkg.krewire.com/go/security/license"
 )
 
 func resolveAppKeyFlag(flagVal string) string {
@@ -46,7 +46,7 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "subject email")
 	appKey := subFs.String("app-key", "", "server Ed25519 public key (defaults to APP_KEY)")
 	signingKey := subFs.String("signing-key", os.Getenv("KREWIRE_SIGNING_KEY"), "issuer Ed25519 signing private key (krw_priv_...)")
-	tier := subFs.String("tier", identity.TierPlatform, "license tier granted by issuer (free, pro, enterprise, platform)")
+	tier := subFs.String("tier", license.TierPlatform, "license tier granted by issuer (free, pro, enterprise, platform)")
 	licenseKey := subFs.String("license", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_KEY"), os.Getenv("KREWIRE_LISENCE_KEY")), "signed KREWIRE_LICENSE_KEY (krw_lic_...)")
 	newPassword := subFs.String("new-password", "", "new superadmin password (for recover)")
 	resetMFA := subFs.Bool("reset-mfa", false, "clear lost TOTP/MFA enrollment (for recover)")
@@ -73,12 +73,12 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 		}
 		t := strings.ToLower(strings.TrimSpace(*tier))
 		switch t {
-		case identity.TierFree, identity.TierPro, identity.TierEnterprise, identity.TierPlatform:
+		case license.TierFree, license.TierPro, license.TierEnterprise, license.TierPlatform:
 		default:
 			ui.err.Error("krew auth admin issue-license: --tier must be free, pro, enterprise, or platform")
 			return errs.ExitCodeUsage
 		}
-		lic, err := identity.SignLicense(em, t, sk)
+		lic, err := license.Sign(em, t, sk)
 		if err != nil {
 			return fail(err)
 		}
@@ -112,7 +112,7 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		if boundKey != "" {
-			if _, ok := identity.VerifyLicense(em, boundKey, *licenseKey); !ok {
+			if _, ok := license.Verify(em, boundKey, *licenseKey); !ok {
 				ui.err.Error("krew auth admin recover: invalid KREWIRE_LICENSE_KEY for APP_KEY")
 				return errs.ExitCodeFailure
 			}
