@@ -28,6 +28,21 @@ func TestRunLint_DetectsDeprecatedAndCleanFiles(t *testing.T) {
 		t.Fatalf("expected 0 issues for clean.kiw, got errors=%v warnings=%v", res.Errors, res.Warnings)
 	}
 
+	tdDir := filepath.Join(dir, "testdata")
+	if err := os.MkdirAll(tdDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tdDir, "bad.kiw"), []byte("{#if unclosed}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resDir, err := lintKiwRoots([]string{dir}, true)
+	if err != nil {
+		t.Fatalf("lintKiwRoots(dir): %v", err)
+	}
+	if resDir.FilesChecked != 2 {
+		t.Fatalf("expected testdata/bad.kiw to be skipped (FilesChecked=2), got %d", resDir.FilesChecked)
+	}
+
 	resLegacy, err := lintKiwRoots([]string{legacyFile}, true)
 	if err != nil {
 		t.Fatalf("lintKiwRoots(legacy): %v", err)

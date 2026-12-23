@@ -126,7 +126,7 @@ func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
 			}
 			if d.IsDir() {
 				switch d.Name() {
-				case ".git", "node_modules", ".krewire", "vendor":
+				case ".git", "node_modules", ".krewire", "vendor", "testdata":
 					return filepath.SkipDir
 				}
 				return nil
