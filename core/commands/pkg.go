@@ -385,7 +385,7 @@ func pkgHealth(name string, jsonOutput bool) errs.ExitCode {
 		fmt.Printf("  • Min Go Version:  %s\n", pkg.MinGoVersion)
 
 		if len(pkg.ThirdPartyDeps) == 0 {
-			fmt.Printf("  • Dependencies:    0 external dependencies (100%% pure Go standard library)\n")
+			fmt.Printf("  • Dependencies:    0 external dependencies (100%% Go-first standard library)\n")
 		} else {
 			fmt.Printf("  • Dependencies:    %s\n", strings.Join(pkg.ThirdPartyDeps, ", "))
 		}

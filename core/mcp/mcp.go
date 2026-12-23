@@ -531,7 +531,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 			{ID: "fmt", Type: model.GateTypeFormat, Description: "Go code formatting check (gofmt -l .)", Command: "gofmt", Args: []string{"-l", "."}, Required: true},
 			{ID: "vet", Type: model.GateTypeStatic, Description: "Go static analysis and vet checks (go vet ./...)", Command: "go", Args: []string{"vet", "./..."}, Required: true},
 			{ID: "test", Type: model.GateTypeTest, Description: "Automated unit and integration test suite (go test ./...)", Command: "go", Args: []string{"test", "./..."}, Required: true},
-			{ID: "build", Type: model.GateTypeBuild, Description: "Pure-Go static compilation check (go build ./...)", Command: "go", Args: []string{"build", "./..."}, Required: true},
+			{ID: "build", Type: model.GateTypeBuild, Description: "Go-First static compilation check (go build ./...)", Command: "go", Args: []string{"build", "./..."}, Required: true},
 		}
 
 		if _, err := os.Stat(filepath.Join(s.root, "layering_test.go")); err == nil {

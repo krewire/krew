@@ -98,7 +98,7 @@ var CanonicalInventory = []BenchmarkItem{
 		TargetNs:     200_000, // 0.20 ms
 		TargetBytes:  30_000,  // 30 KB
 		TargetAllocs: 120,
-		Rationale:    "Transforms JSX-like authoring grammar into pure Go html/template trees without CGO.",
+		Rationale:    "Transforms JSX-like authoring grammar into Go-first html/template trees without CGO.",
 	},
 	{
 		ID:           "CORE-MDN-001",

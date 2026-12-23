@@ -105,7 +105,7 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 		{
 			ID:          "build",
 			Type:        model.GateTypeBuild,
-			Description: "Pure-Go static compilation check (go build ./...)",
+			Description: "Go-First static compilation check (go build ./...)",
 			Command:     "go",
 			Args:        []string{"build", "./..."},
 			Required:    true,

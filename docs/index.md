@@ -14,7 +14,7 @@ Welcome to the **Krew** repository documentation. This repository (`github.com/k
 - [Modules Overview](modules/index.md): Architecture, layering invariants, and module catalog.
 - [`cli`](modules/cli.md) (`github.com/krewire/krew/cli`): Minimal `main` composition root for the `krew` binary.
 - [`core`](modules/core.md) (`github.com/krewire/krew/core`): 15 toolchain subpackages (`cli`, `commands`, `config`, `shape`, `context`, `scaffold`, `kui`, `dashboard`, `mcp`, `bench`, `buildinfo`, `release`, `gomod`, `ecosystem`, `version`).
-- [`conformance`](modules/conformance.md) (`github.com/krewire/krew/conformance`): Pure-Go, cross-compilation, and bitwise build reproducibility tests.
+- [`conformance`](modules/conformance.md) (`github.com/krewire/krew/conformance`): Go-First, cross-compilation, and bitwise build reproducibility tests.
 - [`version`](modules/version.md) (`github.com/krewire/krew/version`): Semantic release version and `EcosystemRequires` compatibility map.
 
 ## Core Capabilities

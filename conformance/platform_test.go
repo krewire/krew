@@ -21,10 +21,10 @@ func repoDir(t *testing.T) string {
 	return dir
 }
 
-// Verify pure Go execution without CGO dependencies.
+// Verify Go-first execution without CGO dependencies.
 func TestPlatform_PureGo(t *testing.T) {
 	if testing.Short() {
-		t.Skip("skipping pure Go check in short mode")
+		t.Skip("skipping Go-first check in short mode")
 	}
 	cmd := exec.Command("go", "build", "-o", filepath.Join(t.TempDir(), "krew"), "./cli")
 	cmd.Dir = repoDir(t)

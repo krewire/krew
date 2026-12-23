@@ -16,5 +16,5 @@ var dashboardTS string
 // dashboardTemplate is pre-parsed once at initialization to prevent per-request template compilation overhead.
 var dashboardTemplate = template.Must(template.New("dashboard").Parse(dashboardHTML))
 
-// dashboardJS is transpiled from dashboard.ts once at initialization via the pure-Go Krewire TS transpiler.
+// dashboardJS is transpiled from dashboard.ts once at initialization via the Go-first Krewire TS transpiler.
 var dashboardJS = ts.Transpile(dashboardTS)

@@ -59,5 +59,5 @@ internal/commands      internal/dashboard         internal/scaffold       intern
 ## Architectural Invariants
 
 1. **Tooling Isolation**: Krew provides developer toolchain binaries (`cli`, `core`, `conformance`, `version`); reusable domain libraries belong strictly in `krewire/*`.
-2. **Pure Go (`CGO_ENABLED=0`)**: All command implementations, asset bundling, and file operations compile cleanly without native C linkages.
+2. **Go-First (`CGO_ENABLED=0`)**: All command implementations, asset bundling, and file operations compile cleanly without native C linkages.
 3. **Downward-Only Dependencies**: Commands import internal domain libraries (`config`, `shape`, `scaffold`, `dashboard`), never the inverse.

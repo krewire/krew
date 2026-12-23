@@ -108,7 +108,7 @@ func printPluginUsage() {
 Usage:
   krew plugin list [--json]                  list installed krew-* plugins
   krew plugin search [query] [--json]        search the community ecosystem registry
-  krew plugin new <name>                     scaffold a Pure-Go krew-<name> plugin starter
+  krew plugin new <name>                     scaffold a Go-First krew-<name> plugin starter
   krew plugin install <dir-or-module>        build and install a krew-<name> plugin
   krew plugin remove <name>                  remove an installed krew-<name> plugin
   krew plugin verify [dir] [--json]          run conformance and boundary checks

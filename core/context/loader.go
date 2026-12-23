@@ -99,10 +99,10 @@ func defaultQualityGates() []model.QualityGateCommand {
 			Description: "All unit tests, integration tests, and layering guard tests must pass cleanly.",
 		},
 		{
-			Name:        "pure-go-build",
+			Name:        "static-go-build",
 			Command:     "CGO_ENABLED=0 go build ./...",
 			Required:    true,
-			Description: "Pure-Go invariant: applications and packages must compile cleanly with CGO disabled.",
+			Description: "Static Go build invariant: applications and packages must compile cleanly with CGO disabled.",
 		},
 	}
 }
@@ -171,7 +171,7 @@ func populatePillarRules(ctx *model.ProjectContext, wsRoot, targetDir string) {
 			ID:        "PIL-SUS-002",
 			Scope:     model.ScopeModule,
 			Category:  "pillar",
-			Statement: "Pure Go Runtime: Core libraries and UI components must compile purely in Go.",
+			Statement: "Go-First Runtime: Core libraries and UI components must compile purely in Go.",
 			Provenance: model.Provenance{
 				File:       agentsFile,
 				Precedence: model.PrecedenceWorkspaceRoot,

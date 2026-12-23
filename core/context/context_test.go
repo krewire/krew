@@ -31,7 +31,7 @@ go 1.23.0
 
 	// 3. Create AGENTS.md
 	agentsContent := `# Operational Guide
-- **Code Style**: Pure-Go without CGO.
+- **Code Style**: Go-First without CGO.
 - **Language**: English for all stored files.
 `
 	if err := os.WriteFile(filepath.Join(tempDir, "AGENTS.md"), []byte(agentsContent), 0644); err != nil {

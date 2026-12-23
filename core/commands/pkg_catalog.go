@@ -73,7 +73,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 			Stability:            model.StabilityStable,
 			MinGoVersion:         "1.22+",
 			ThirdPartyDeps:       nil,
-			BreakingChangePolicy: "Strict SemVer: stdlib-only crypto and context identity propagation.",
+			BreakingChangePolicy: "Strict SemVer: minimal-dependency crypto and context identity propagation.",
 		},
 		{
 			Name:                 "web",
@@ -112,11 +112,11 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 			Name:                 "orm",
 			ImportPath:           "pkg.krewire.com/go/data/orm",
 			Layer:                2,
-			Purpose:              "Pure-Go multi-driver ORM, SQL query builder, and migration runner",
+			Purpose:              "Go-First multi-driver ORM, SQL query builder, and migration runner",
 			License:              "MIT",
 			Stability:            model.StabilityStable,
 			MinGoVersion:         "1.22+",
-			ThirdPartyDeps:       []string{"modernc.org/sqlite (opt-in pure-Go)"},
+			ThirdPartyDeps:       []string{"modernc.org/sqlite (opt-in Go-first)"},
 			BreakingChangePolicy: "Strict SemVer: query builder expressions remain additive.",
 		},
 		{
