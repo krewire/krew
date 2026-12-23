@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -28,6 +29,7 @@ func RegisterInit(fs *flag.FlagSet) {
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
 	fs.String("title", "", "site title for the site and book variants")
 	fs.Bool("no-input", false, "never prompt; without a variant flag only write krewire.yaml, .gitignore and git")
+	fs.Bool("adopt", false, "detect existing language/framework manifests and wire Krewire polyglot bridges")
 }
 
 // RunInit initializes a minimal Krewire Ecosystem project in the target directory
@@ -76,6 +78,11 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 		ui.out.Intro("krew init — Project Initialization")
 		for _, path := range initCreated {
 			ui.out.Info("created " + path)
+		}
+		if bridges := DetectPolyglotEcosystems(dir); len(bridges) > 0 || flagBool(fs, "adopt") {
+			for _, b := range bridges {
+				ui.out.Info(fmt.Sprintf("detected %s (%s) -> bridge: %s", b.Language, b.Manifest, b.Bridge))
+			}
 		}
 		ui.out.Success(fmt.Sprintf("Initialized empty Krewire project in %s", dir))
 		return errs.ExitCodeSuccess
@@ -215,4 +222,38 @@ func isScaffoldUsage(err error) bool {
 	return errors.Is(err, scaffold.ErrProjectExists) ||
 		errors.Is(err, scaffold.ErrNotEmpty) ||
 		errors.Is(err, scaffold.ErrConflict)
+}
+
+// EcosystemBridge describes an existing language ecosystem detected in a project
+// and the corresponding Krewire polyglot bridge package.
+type EcosystemBridge struct {
+	Language string
+	Manifest string
+	Bridge   string
+}
+
+var polyglotManifests = []EcosystemBridge{
+	{Language: "go", Manifest: "go.mod", Bridge: "pkg.krewire.com/go/app"},
+	{Language: "ts", Manifest: "package.json", Bridge: "@krewire/core + @krewire/ui"},
+	{Language: "py", Manifest: "pyproject.toml", Bridge: "krewire (PyPI)"},
+	{Language: "py", Manifest: "requirements.txt", Bridge: "krewire (PyPI)"},
+	{Language: "php", Manifest: "composer.json", Bridge: "krewire/core (Composer)"},
+	{Language: "rs", Manifest: "Cargo.toml", Bridge: "krewire-core (Cargo)"},
+}
+
+// DetectPolyglotEcosystems inspects dir for existing language/framework manifests
+// so `krew init` can adopt existing projects into the Krewire ecosystem.
+func DetectPolyglotEcosystems(dir string) []EcosystemBridge {
+	var out []EcosystemBridge
+	seen := make(map[string]bool)
+	for _, m := range polyglotManifests {
+		if seen[m.Language] {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dir, m.Manifest)); err == nil {
+			seen[m.Language] = true
+			out = append(out, m)
+		}
+	}
+	return out
 }
