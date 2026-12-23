@@ -39,4 +39,14 @@ func TestRunLicenseVerifyAndStatus(t *testing.T) {
 	if code := commands.RunLicense(fsBad); code != errs.ExitCodeFailure {
 		t.Fatalf("krew license verify forged exit=%v, want ExitCodeFailure", code)
 	}
+
+	// Unlicensed status succeeds gracefully on Free tier without SPOF.
+	t.Setenv("KREWIRE_LICENSE_KEY", "")
+	t.Setenv("KREWIRE_LISENCE_KEY", "")
+	fsUnlicensed := flag.NewFlagSet("license", flag.ContinueOnError)
+	commands.RegisterLicense(fsUnlicensed)
+	_ = fsUnlicensed.Parse([]string{"status"})
+	if code := commands.RunLicense(fsUnlicensed); code != errs.ExitCodeSuccess {
+		t.Fatalf("krew license status unlicensed exit=%v, want 0 (graceful free mode)", code)
+	}
 }

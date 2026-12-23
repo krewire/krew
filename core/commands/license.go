@@ -27,8 +27,8 @@ func RunLicense(fs *flag.FlagSet) errs.ExitCode {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		ui.out.Intro("krew license — Unified Krewire License Verification")
 		ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
-			{"verify", "Verify KREWIRE_LICENSE_KEY signature and tier against APP_KEY"},
-			{"status", "Inspect active KREWIRE_LICENSE_KEY claims and tier"},
+			{"verify", "Verify KREWIRE_LICENSE_KEY signature against Official Krewire Root or APP_KEY"},
+			{"status", "Inspect active KREWIRE_LICENSE_KEY posture and tier (graceful Free tier if unlicensed)"},
 		})
 		ui.out.Info("Example: krew license verify --license <krw_lic_...> [--app-key <base64:...>]")
 		return errs.ExitCodeSuccess
@@ -52,36 +52,51 @@ func RunLicense(fs *flag.FlagSet) errs.ExitCode {
 	licenseKey := strings.TrimSpace(firstNonEmpty(flagValue(subFs, "license"), flagValue(fs, "license")))
 	asJSON := flagBool(subFs, "json") || flagBool(fs, "json")
 
-	if appKey == "" || licenseKey == "" {
-		ui.err.Error("krew license: APP_KEY and KREWIRE_LICENSE_KEY (or --app-key / --license) are required")
-		return errs.ExitCodeUsage
-	}
+	posture := identity.EvaluateLicensePosture(email, appKey, licenseKey)
 
-	claims, ok := identity.VerifyLicense(email, appKey, licenseKey)
-	if !ok {
-		ui.err.Error("KREWIRE_LICENSE_KEY verification failed against APP_KEY.")
+	if sub == "verify" && licenseKey != "" && !posture.Licensed {
+		ui.err.Error("KREWIRE_LICENSE_KEY verification failed.")
 		return errs.ExitCodeFailure
+	}
+	if sub == "verify" && licenseKey == "" {
+		ui.err.Error("krew license verify: KREWIRE_LICENSE_KEY (or --license) is required")
+		return errs.ExitCodeUsage
 	}
 
 	if asJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
-		_ = enc.Encode(map[string]any{
-			"valid":     true,
-			"subject":   claims.Subject,
-			"tier":      claims.Tier,
-			"issued_at": time.Unix(claims.IssuedAt, 0).UTC().Format(time.RFC3339),
-		})
+		_ = enc.Encode(posture)
 		return errs.ExitCodeSuccess
 	}
 
-	ui.out.Intro("krew license — Verified License")
+	ui.out.Intro("krew license — Runtime License Posture")
+	if !posture.Licensed {
+		ui.out.Table([]string{"Field", "Value"}, [][]string{
+			{"Status", "unlicensed (graceful free mode)"},
+			{"Tier", posture.Tier},
+			{"Advanced Security", "disabled"},
+		})
+		ui.out.Warn("No KREWIRE_LICENSE_KEY active: core application runs normally without advanced security or enterprise features.")
+		return errs.ExitCodeSuccess
+	}
+
+	authority := "Local APP_KEY (self-signed)"
+	if posture.Official {
+		authority = "Official Krewire Root"
+	}
+	advSec := "disabled"
+	if posture.AdvancedSecurity {
+		advSec = "enabled"
+	}
 	ui.out.Table([]string{"Field", "Value"}, [][]string{
 		{"Status", "valid (Ed25519 signature verified)"},
-		{"Subject", claims.Subject},
-		{"Tier", claims.Tier},
-		{"Issued At", time.Unix(claims.IssuedAt, 0).UTC().Format(time.RFC3339)},
+		{"Authority", authority},
+		{"Subject", posture.Subject},
+		{"Tier", posture.Tier},
+		{"Advanced Security", advSec},
+		{"Issued At", time.Unix(posture.IssuedAt, 0).UTC().Format(time.RFC3339)},
 	})
-	ui.out.Success(fmt.Sprintf("Active license tier: %s", claims.Tier))
+	ui.out.Success(fmt.Sprintf("Active license tier: %s (%s)", posture.Tier, authority))
 	return errs.ExitCodeSuccess
 }
