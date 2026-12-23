@@ -10,6 +10,7 @@ import (
 	"github.com/krewire/krew/core/config"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/model"
+	"pkg.krewire.com/go/security/license"
 	"pkg.krewire.com/go/tui/term"
 )
 
@@ -30,6 +31,8 @@ type TierReport struct {
 	EffectiveTier model.Tier   `json:"effective_tier"`
 	AllTiers      []model.Tier `json:"ladder"`
 	Modules       []string     `json:"modules,omitempty"`
+	Licensed      bool         `json:"licensed"`
+	Official      bool         `json:"official"`
 	OpenSource    bool         `json:"open_source"`
 	License       string       `json:"license"`
 	Compliant     bool         `json:"compliant"`
@@ -43,7 +46,15 @@ func RunTier(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	cfg, _ := config.Load(root)
+	posture := license.EvaluateFromEnv()
 	effectiveTier := model.TierFree
+	if posture.Licensed {
+		if posture.Tier == license.TierPlatform {
+			effectiveTier = model.TierEnterprise
+		} else if parsed, err := model.ParseTier(posture.Tier); err == nil {
+			effectiveTier = parsed
+		}
+	}
 
 	projectName := "workspace"
 	if cfg != nil && cfg.Project.Name != "" {
@@ -69,6 +80,8 @@ func RunTier(fs *flag.FlagSet) errs.ExitCode {
 		EffectiveTier: effectiveTier,
 		AllTiers:      model.AllTiers,
 		Modules:       detectedModules,
+		Licensed:      posture.Licensed,
+		Official:      posture.Official,
 		OpenSource:    true,
 		License:       "MIT (100% Open Source)",
 		Compliant:     true,

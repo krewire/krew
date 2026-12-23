@@ -16,7 +16,7 @@
 
 ### CLI Assembly & Command Execution (`cli`, `commands`)
 - `core/cli` (`BuildApp(name string) *tui.App`): Registers all command groups (`agent`, `inspect`, `project`, `develop`, `build`, `ship`), attaches `commands.Hints`, and links database drivers.
-- `core/commands`: Implements handlers and flag registrars (`Register*` / `Run*`) for `new`, `init`, `add`, `remove`, `update`, `make`, `migrate`, `seed`, `ui`, `pkg`, `auth`, `build`, `bundle`, `serve`, `dev`, `run`, `test`, `verify`, `vet`, `lint`, `fmt`, `worker`, `dash`, `gateway`, `mcp`, `version`, `info`, `compat`, `context`, `bench`, `tier`, `config`, `doctor`, `self-update`, `deploy`, `ws`, `boost`, and `release`.
+- `core/commands`: Implements handlers and flag registrars (`Register*` / `Run*`) for `new`, `init`, `add`, `remove`, `update`, `make`, `migrate`, `seed`, `ui`, `pkg`, `auth`, `build`, `bundle`, `serve`, `dev`, `run`, `test` (including `--memleak` differential heap-growth detection via `-memprofile`), `verify`, `vet`, `lint`, `fmt`, `worker`, `dash`, `gateway`, `mcp`, `version`, `info`, `compat`, `context`, `bench`, `tier`, `license`, `key`, `config`, `doctor`, `self-update`, `deploy`, `ws`, `boost`, and `release`.
 
 ### Configuration, Shape & Context (`config`, `shape`, `context`, `gomod`, `ecosystem`)
 - `core/config`: Defines `Config` (zero-configuration conventions), `APIConfig`, `GatewayConfig`, `GatewayRoute`, `RuntimeConfig`, `DevConfig`, `ServerConfig`, `ServiceConfig`, and canonical defaults (`DefaultOutput = ".krewire/build"`, isolated per environment into `.krewire/build/local` [default], `.krewire/build/staging`, `.krewire/build/testing`, `.krewire/build/production`, or custom `.krewire/build/<env>`, `DefaultInput = "content"`, `DefaultAPIURL`).

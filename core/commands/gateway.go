@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/krewire/krew/core/config"
-	"pkg.krewire.com/go/cloud/service/registry"
 	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/service/registry"
 	"pkg.krewire.com/go/web/server/gateway"
 )
 

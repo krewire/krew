@@ -49,4 +49,12 @@ func TestRunLicenseVerifyAndStatus(t *testing.T) {
 	if code := commands.RunLicense(fsUnlicensed); code != errs.ExitCodeSuccess {
 		t.Fatalf("krew license status unlicensed exit=%v, want 0 (graceful free mode)", code)
 	}
+
+	// Issue a team license offline via krew license issue.
+	fsIssue := flag.NewFlagSet("license", flag.ContinueOnError)
+	commands.RegisterLicense(fsIssue)
+	_ = fsIssue.Parse([]string{"issue", "--subject", "team@krewire.com", "--tier", identity.TierTeam, "--signing-key", signingKey, "--expires-days", "30", "--features", "sso,audit"})
+	if code := commands.RunLicense(fsIssue); code != errs.ExitCodeSuccess {
+		t.Fatalf("krew license issue exit=%v, want 0", code)
+	}
 }

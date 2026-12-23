@@ -38,6 +38,9 @@ func RegisterTest(fs *flag.FlagSet) {
 	fs.String("count", "", "go test -count value (e.g., 1 to disable cache)")
 	fs.Bool("list", false, "list tests instead of running (go test -list)")
 	fs.String("reporter", "", "reporter: verbose, dot, json (like vitest --reporter)")
+	fs.Bool("memleak", false, "detect heap memory leaks via differential -memprofile runs")
+	fs.Int("memleak-runs", defaultMemleakRuns, "number of repeated test runs for --memleak (default 5)")
+	fs.String("memleak-threshold", "1MB", "max allowed retained heap growth between 1 and N runs (e.g. 512KB, 1MB)")
 }
 
 func detectPolyglotTestCommand(dir, filter string) (string, []string, string, bool) {
@@ -78,8 +81,12 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 	mod, err := gomod.Find(dir)
+	inGoWork := false
 	if err != nil {
-		if bin, args, lang, ok := detectPolyglotTestCommand(dir, flagValue(fs, "filter")); ok {
+		if workFile := findGoWork(dir); workFile != "" {
+			inGoWork = true
+			slog.Info("running tests", "workspace", workFile)
+		} else if bin, args, lang, ok := detectPolyglotTestCommand(dir, flagValue(fs, "filter")); ok {
 			slog.Info("running polyglot tests", "runtime", lang)
 			cmd := exec.Command(bin, args...)
 			cmd.Dir = dir
@@ -90,11 +97,13 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 				return errs.ExitCodeFailure
 			}
 			return errs.ExitCodeSuccess
+		} else {
+			fmt.Fprintln(os.Stderr, "krew: not inside a Go module, go.work workspace, or polyglot Krewire project — run 'krew new <project>' first")
+			return errs.ExitCodeUsage
 		}
-		fmt.Fprintln(os.Stderr, "krew: not inside a Go module or polyglot Krewire project — run 'krew new <project>' first")
-		return errs.ExitCodeUsage
+	} else {
+		slog.Info("running tests", "module", mod.Path)
 	}
-	slog.Info("running tests", "module", mod.Path)
 
 	filter := flagValue(fs, "filter")
 	if v := flagValue(fs, "run"); v != "" && filter == "" {
@@ -125,6 +134,11 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		verbose = true
 	}
 
+	memleakOpts, err := resolveMemleakOptions(fs, filter, verbose)
+	if err != nil {
+		return fail(err)
+	}
+
 	// collect positional package args (after --) and optional subcommand
 	var pkgs []string
 	var subcommand string
@@ -138,7 +152,7 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 			}
 			if subcommand == "" && len(pkgs) == 0 {
 				switch strings.ToLower(a) {
-				case "run", "watch", "coverage", "cover", "list", "update", "gate":
+				case "run", "watch", "coverage", "cover", "list", "update", "gate", "memleak":
 					subcommand = strings.ToLower(a)
 					continue
 				}
@@ -156,6 +170,8 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		list = true
 	case "update":
 		update = true
+	case "memleak":
+		memleakOpts.Enabled = true
 	case "gate":
 		gateArgs := append([]string{"run", "pkg.krewire.com/go/testing/cmd/testgate"}, pkgs...)
 		cmd := exec.Command("go", gateArgs...)
@@ -223,6 +239,17 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 	env := os.Environ()
 	if update {
 		env = append(env, "UPDATE_GOLDEN=1")
+	}
+
+	if memleakOpts.Enabled {
+		if inGoWork && len(pkgs) == 1 && pkgs[0] == "./..." {
+			return runGoWorkMemleak(dir, memleakOpts, env, os.Stdout, os.Stderr)
+		}
+		return runTestMemleak(dir, pkgs, memleakOpts, env, os.Stdout, os.Stderr)
+	}
+
+	if inGoWork && len(pkgs) == 1 && pkgs[0] == "./..." {
+		return runGoWorkTests(dir, args, env)
 	}
 
 	if watch {
@@ -317,6 +344,9 @@ func isKnownTestFlag(a string) bool {
 		"-count", "--count",
 		"-list", "--list",
 		"-reporter", "--reporter",
+		"-memleak", "--memleak",
+		"-memleak-runs", "--memleak-runs",
+		"-memleak-threshold", "--memleak-threshold",
 	}
 	for _, k := range known {
 		if a == k || strings.HasPrefix(a, k+"=") {
