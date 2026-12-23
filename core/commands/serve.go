@@ -73,7 +73,7 @@ func RegisterServe(fs *flag.FlagSet) {
 	fs.String("input", "", "content directory (default content)")
 	fs.String("addr", "", "listen address (default :8080)")
 	fs.String("port", "", "listen port (e.g. 8080 or :8080)")
-	fs.String("output", "", "output directory (default .krewire/build)")
+	fs.String("output", "", "output directory (default .krewire/build/<env>)")
 	fs.String("o", "", "output directory (shorthand for --output)")
 	registerRuntimeFlags(fs)
 }
@@ -145,7 +145,7 @@ func serveStaticBuild(root string, fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
-	outDir := joinRoot(root, firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output), config.DefaultOutput)
+	outDir := resolveBuildOutput(fs, root, cfg)
 	if info, err := os.Stat(filepath.Join(outDir, "index.html")); err != nil || info.IsDir() {
 		hasIndex := false
 		for _, o := range cfg.Build.Outputs {

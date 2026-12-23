@@ -354,7 +354,17 @@ func TestBuild_SeparatesOutputByEnv(t *testing.T) {
 	}
 
 	chdir(t, dir)
-	for _, env := range []string{"staging", "production"} {
+	// Default (no --env flag) writes to .krewire/build/local
+	fsDef := flag.NewFlagSet("build", flag.ContinueOnError)
+	RegisterBuild(fsDef)
+	if code := RunBuild(fsDef); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunBuild(default) failed: %v", code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".krewire", "build", "local", "index.html")); err != nil {
+		t.Fatalf("expected default local env output: %v", err)
+	}
+
+	for _, env := range []string{"staging", "testing", "production"} {
 		fs := flag.NewFlagSet("build", flag.ContinueOnError)
 		RegisterBuild(fs)
 		if err := fs.Parse([]string{"--env", env}); err != nil {
@@ -365,7 +375,7 @@ func TestBuild_SeparatesOutputByEnv(t *testing.T) {
 		}
 	}
 
-	for _, env := range []string{"staging", "production"} {
+	for _, env := range []string{"local", "staging", "testing", "production"} {
 		p := filepath.Join(dir, ".krewire", "build", env, "index.html")
 		if _, err := os.Stat(p); err != nil {
 			t.Fatalf("expected isolated env output at %s: %v", p, err)

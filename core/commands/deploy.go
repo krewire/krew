@@ -31,7 +31,7 @@ func RegisterDeploy(fs *flag.FlagSet) {
 	fs.Bool("plan", false, "infra: show plan without applying (KWF-B7N3D)")
 	fs.Bool("auto-approve", false, "infra: skip confirmation prompt")
 	fs.Bool("destroy", false, "infra: tear down infrastructure")
-	fs.String("env", "", "infra: target environment (local, production, testing)")
+	fs.String("env", "", "target environment: local, staging, testing, or production (default local)")
 	fs.String("user", "www-data", "systemd: user to run service as")
 	fs.String("group", "www-data", "systemd: group to run service as")
 	fs.String("exec-start", "", "systemd: custom ExecStart path (default: /usr/local/bin/<service>)")

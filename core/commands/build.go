@@ -27,6 +27,7 @@ const (
 	DefaultWASMName = "runtime"
 
 	// DefaultBinaryName is the default fallback binary name.
+	DefaultEnv        = "local"
 	DefaultBinaryName = "app"
 )
 
@@ -47,7 +48,7 @@ func RegisterBuild(fs *flag.FlagSet) {
 	fs.Bool("bundle", true, "bundle all CSS and JS into assets/krewire.css and assets/krewire.js (default true)")
 	fs.Bool("minify", false, "minify CSS and JS single-bundle assets")
 	fs.Bool("plan", false, "infra: compile and show infrastructure plan without applying")
-	fs.String("env", "", "target environment (e.g. production, staging, local; separates .krewire/build/<env>)")
+	fs.String("env", DefaultEnv, "target environment: local, staging, testing, or production (default local)")
 }
 
 // RunBuild builds the project for production. It dispatches according to the
@@ -64,9 +65,8 @@ func resolveBuildOutput(fs *flag.FlagSet, root string, cfg *config.Config) strin
 	}
 	defaultOut := config.DefaultOutput
 	if explicitOut == "" {
-		if envName := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"))); envName != "" {
-			defaultOut = filepath.Join(config.DefaultOutput, envName)
-		}
+		envName := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"), DefaultEnv))
+		defaultOut = filepath.Join(config.DefaultOutput, envName)
 	}
 	return joinRoot(root, explicitOut, defaultOut)
 }

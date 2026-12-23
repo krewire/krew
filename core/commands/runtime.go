@@ -59,6 +59,6 @@ func bootRuntime(fs *flag.FlagSet) (*runtimeEnv, errs.ExitCode) {
 // registerRuntimeFlags registers the flags shared by every command that
 // boots a project locally.
 func registerRuntimeFlags(fs *flag.FlagSet) {
-	fs.String("env", "", "target environment: local, production, or testing (default: krewire.yaml, then KIW_ENV)")
+	fs.String("env", "", "target environment: local, staging, testing, or production (default: local / krewire.yaml)")
 	fs.Bool("debug", false, "enable debug mode (default: krewire.yaml, then KIW_DEBUG)")
 }
