@@ -14,7 +14,7 @@ func TestAuthAdminLicenseAndVerify(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plain, hash, err := identity.GeneratePermanentSuperAdminLicense("admin@krewire.com", appKey)
+	plain, hash, err := identity.GenerateLicense("admin@krewire.com", appKey)
 	if err != nil {
 		t.Fatal(err)
 	}

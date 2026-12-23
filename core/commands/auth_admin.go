@@ -45,8 +45,9 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 	subFs := flag.NewFlagSet("auth admin "+sub, flag.ContinueOnError)
 	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "designated superadmin email")
 	appKey := subFs.String("app-key", "", "application key bound to the license (defaults to APP_KEY)")
-	licenseKey := subFs.String("license", os.Getenv("KREWIRE_SUPERADMIN_LICENSE"), "permanent superadmin license key (krw_lic_...)")
-	licenseHash := subFs.String("hash", os.Getenv("KREWIRE_SUPERADMIN_LICENSE_HASH"), "expected SHA-256 license hash")
+	licenseKey := subFs.String("license", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_KEY"), os.Getenv("KREWIRE_LISENCE_KEY"), os.Getenv("KREWIRE_SUPERADMIN_LICENSE")), "unified Krewire license key (krw_lic_...)")
+	licenseHash := subFs.String("hash", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_HASH"), os.Getenv("KREWIRE_SUPERADMIN_LICENSE_HASH")), "expected SHA-256 license hash")
+	tier := subFs.String("tier", identity.TierPlatform, "license tier (free, pro, enterprise, platform)")
 	newPassword := subFs.String("new-password", "", "new superadmin password (for recover)")
 	resetMFA := subFs.Bool("reset-mfa", false, "clear lost TOTP/MFA enrollment (for recover)")
 	reason := subFs.String("reason", "", "mandatory audit reason (for recover)")
@@ -69,7 +70,7 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			ui.err.Error("krew auth admin license: APP_KEY is required (run 'krew key generate' first or pass --app-key)")
 			return errs.ExitCodeUsage
 		}
-		plain, hash, err := identity.GeneratePermanentSuperAdminLicense(em, boundKey)
+		plain, hash, err := identity.GenerateLicense(em, boundKey)
 		if err != nil {
 			return fail(err)
 		}
@@ -77,21 +78,23 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(map[string]string{
-				"email":                           em,
-				"app_key":                         boundKey,
-				"krewire_superadmin_license":      plain,
-				"krewire_superadmin_license_hash": hash,
+				"email":                em,
+				"app_key":              boundKey,
+				"tier":                 *tier,
+				"krewire_license_key":  plain,
+				"krewire_license_hash": hash,
 			})
 			return errs.ExitCodeSuccess
 		}
-		ui.out.Intro("krew auth admin — Permanent Superadmin License")
+		ui.out.Intro("krew auth admin — Unified Krewire License")
 		ui.out.Table([]string{"Field", "Value"}, [][]string{
-			{"Superadmin Email", em},
+			{"Email", em},
+			{"Tier", *tier},
 			{"APP_KEY (bound)", boundKey[:min(len(boundKey), 18)] + "..."},
-			{"KREWIRE_SUPERADMIN_LICENSE", plain},
-			{"KREWIRE_SUPERADMIN_LICENSE_HASH", hash},
+			{"KREWIRE_LICENSE_KEY", plain},
+			{"KREWIRE_LICENSE_HASH", hash},
 		})
-		ui.out.Warn("Store KREWIRE_SUPERADMIN_LICENSE offline in a hardware/password vault. Only KREWIRE_SUPERADMIN_LICENSE_HASH belongs on the server.")
+		ui.out.Warn("Store KREWIRE_LICENSE_KEY securely. Only KREWIRE_LICENSE_HASH belongs on the server.")
 		return errs.ExitCodeSuccess
 
 	case "verify":
@@ -100,12 +103,12 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			ui.err.Error("krew auth admin verify: --email, --license, and --hash are required")
 			return errs.ExitCodeUsage
 		}
-		ok := identity.VerifySuperAdminLicense(em, boundKey, *licenseKey, *licenseHash)
+		ok := identity.VerifyLicense(em, boundKey, *licenseKey, *licenseHash)
 		if !ok {
-			ui.err.Error("Permanent superadmin license verification failed.")
+			ui.err.Error("Krewire license verification failed.")
 			return errs.ExitCodeFailure
 		}
-		ui.out.Success(fmt.Sprintf("Permanent superadmin license verified for %s.", em))
+		ui.out.Success(fmt.Sprintf("Krewire license verified for %s.", em))
 		return errs.ExitCodeSuccess
 
 	case "recover":
@@ -118,8 +121,8 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			ui.err.Error("krew auth admin recover: specify --new-password and/or --reset-mfa")
 			return errs.ExitCodeUsage
 		}
-		if strings.TrimSpace(*licenseHash) != "" && !identity.VerifySuperAdminLicense(em, boundKey, *licenseKey, *licenseHash) {
-			ui.err.Error("krew auth admin recover: invalid permanent superadmin license")
+		if strings.TrimSpace(*licenseHash) != "" && !identity.VerifyLicense(em, boundKey, *licenseKey, *licenseHash) {
+			ui.err.Error("krew auth admin recover: invalid KREWIRE_LICENSE_KEY")
 			return errs.ExitCodeFailure
 		}
 		bin, err := exec.LookPath("krewire-auth-server")
