@@ -8,8 +8,8 @@ import (
 )
 
 func TestVersion(t *testing.T) {
-	if version.VersionString() != "0.2.0" {
-		t.Errorf("expected version 0.2.0, got %s", version.VersionString())
+	if version.VersionString() != "0.2.3" {
+		t.Errorf("expected version 0.2.3, got %s", version.VersionString())
 	}
 }
 

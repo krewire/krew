@@ -7,7 +7,7 @@ import (
 var rawVersion = ""
 
 // Version is the semantic release version of the Krew AI Agent engine.
-var Version = version.MustParseVersion("0.2.0")
+var Version = version.MustParseVersion("0.2.3")
 
 // EcosystemRequires declares the minimum version of each ecosystem module this one
 // was built against. krew builds against the core checked out next to it
