@@ -1,9 +1,13 @@
 package commands_test
 
 import (
+	"encoding/json"
 	"flag"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"github.com/krewire/krew/core/commands"
@@ -94,17 +98,67 @@ func TestAuthLoginWithTokenAndLogout(t *testing.T) {
 	}
 }
 
-func TestAuthLoginMissingCredentials(t *testing.T) {
+func TestAuthLoginDeviceFlowAndLogout(t *testing.T) {
 	tmpDir := t.TempDir()
 	authFile := filepath.Join(tmpDir, "auth.json")
 	t.Setenv("KREWIRE_AUTH_FILE", authFile)
 
+	var polls atomic.Int32
+	var revoked atomic.Bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/device/code":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"device_code":               "dc_123",
+				"user_code":                 "ABCD-EFGH",
+				"verification_uri":          "https://auth.krewire.com/login/device",
+				"verification_uri_complete": "https://auth.krewire.com/login/device?code=ABCD-EFGH",
+				"expires_in":                60,
+				"interval":                  5,
+			})
+		case "/api/device/token":
+			if polls.Add(1) == 1 {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": "authorization_pending"})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"access_token": "krw_pat_device_ok",
+				"token_type":   "Bearer",
+				"user":         map[string]string{"email": "dev@krewire.com"},
+			})
+		case "/api/auth/logout":
+			if r.Header.Get("Authorization") == "Bearer krw_pat_device_ok" {
+				revoked.Store(true)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]string{"status": "logged_out"})
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
 	fs := flag.NewFlagSet("auth", flag.ContinueOnError)
 	commands.RegisterAuth(fs)
-	_ = fs.Parse([]string{"login"})
-	code := commands.RunAuth(fs)
-	if code != errs.ExitCodeUsage {
-		t.Fatalf("expected login without credentials to exit with ExitCodeUsage (2), got %v", code)
+	_ = fs.Parse([]string{"login", "--headless", "--endpoint", srv.URL})
+	if code := commands.RunAuth(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("expected headless device login to succeed, got %v", code)
+	}
+
+	creds, err := commands.LoadCredentials()
+	if err != nil || creds == nil || creds.Token != "krw_pat_device_ok" || creds.User != "dev@krewire.com" {
+		t.Fatalf("unexpected saved credentials: %+v (err=%v)", creds, err)
+	}
+
+	fsOut := flag.NewFlagSet("auth", flag.ContinueOnError)
+	commands.RegisterAuth(fsOut)
+	_ = fsOut.Parse([]string{"logout"})
+	if code := commands.RunAuth(fsOut); code != errs.ExitCodeSuccess {
+		t.Fatalf("logout exit=%v, want 0", code)
+	}
+	if !revoked.Load() {
+		t.Fatal("expected logout to revoke token on auth server")
 	}
 }
 

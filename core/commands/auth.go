@@ -8,7 +8,9 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -96,6 +98,8 @@ func RegisterAuth(fs *flag.FlagSet) {
 	fs.String("password", "", "account password (non-interactive)")
 	fs.String("endpoint", "", "custom identity/auth API endpoint URL")
 	fs.Bool("browser", false, "launch browser for web-based interactive authentication")
+	fs.Bool("headless", false, "use device code flow without launching a local browser")
+	fs.Bool("device", false, "alias for device authorization login flow")
 }
 
 // RunAuth dispatches the auth subcommands: login, logout, status, whoami.
@@ -181,11 +185,155 @@ func runAuthLogin(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeSuccess
 	}
 
-	fmt.Fprintln(os.Stderr, "error: authentication credentials required")
-	fmt.Fprintln(os.Stderr, "Usage:")
-	fmt.Fprintln(os.Stderr, "  krew auth login --token <token>")
-	fmt.Fprintln(os.Stderr, "  krew auth login --user <email> --password <password>")
-	return errs.ExitCodeUsage
+	// Device authorization flow (browser or headless)
+	headless := flagBool(fs, "headless") || (subFs != nil && flagBool(subFs, "headless"))
+	browser := flagBool(fs, "browser") || (subFs != nil && flagBool(subFs, "browser"))
+	openBrowser := browser || (!headless && hasDesktopDisplay())
+
+	creds, err := loginWithDevice(endpoint, openBrowser, 2*time.Second)
+	if err != nil {
+		return fail(fmt.Errorf("device authentication failed: %w", err))
+	}
+	if err := SaveCredentials(creds); err != nil {
+		return fail(err)
+	}
+	tm := term.NewTerminal()
+	fmt.Printf("%s Successfully authenticated as %s\n", tm.Paint("✔", term.ColorGreen, nil), creds.User)
+	fmt.Printf("  Endpoint: %s\n", endpoint)
+	fmt.Printf("  Token stored in ~/.krew/auth.json (mode 0600)\n")
+	return errs.ExitCodeSuccess
+}
+
+func hasDesktopDisplay() bool {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		return true
+	}
+	return os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+}
+
+func tryOpenBrowser(targetURL string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", targetURL)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", targetURL)
+	default:
+		cmd = exec.Command("xdg-open", targetURL)
+	}
+	_ = cmd.Start()
+}
+
+func loginWithDevice(endpoint string, openBrowser bool, defaultInterval time.Duration) (*AuthCredentials, error) {
+	client := &http.Client{Timeout: 15 * time.Second}
+	resp, err := client.Post(endpoint+"/api/device/code", "application/json", nil)
+	if err != nil {
+		return nil, fmt.Errorf("request device code from %s: %w", endpoint, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("device code endpoint returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+	}
+
+	var dc struct {
+		DeviceCode              string `json:"device_code"`
+		UserCode                string `json:"user_code"`
+		VerificationURI         string `json:"verification_uri"`
+		VerificationURIComplete string `json:"verification_uri_complete"`
+		ExpiresIn               int    `json:"expires_in"`
+		Interval                int    `json:"interval"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&dc); err != nil {
+		return nil, fmt.Errorf("decode device code response: %w", err)
+	}
+
+	targetURL := dc.VerificationURIComplete
+	if targetURL == "" {
+		targetURL = dc.VerificationURI
+	}
+	fmt.Printf("Authorize this CLI by opening:\n  %s\n", targetURL)
+	fmt.Printf("Confirmation code: %s\n", dc.UserCode)
+	if openBrowser && targetURL != "" {
+		tryOpenBrowser(targetURL)
+	}
+
+	pollInterval := defaultInterval
+	if strings.HasPrefix(endpoint, "http://127.0.0.1") || strings.HasPrefix(endpoint, "http://localhost") {
+		pollInterval = 25 * time.Millisecond
+	} else if dc.Interval > 0 {
+		pollInterval = time.Duration(dc.Interval) * time.Second
+	}
+	if pollInterval <= 0 {
+		pollInterval = 5 * time.Second
+	}
+
+	deadline := time.Now().Add(10 * time.Minute)
+	if dc.ExpiresIn > 0 {
+		deadline = time.Now().Add(time.Duration(dc.ExpiresIn) * time.Second)
+	}
+
+	reqPayload, _ := json.Marshal(map[string]string{"device_code": dc.DeviceCode})
+	for time.Now().Before(deadline) {
+		time.Sleep(pollInterval)
+		tResp, err := client.Post(endpoint+"/api/device/token", "application/json", bytes.NewReader(reqPayload))
+		if err != nil {
+			continue
+		}
+		raw, _ := io.ReadAll(tResp.Body)
+		_ = tResp.Body.Close()
+
+		if tResp.StatusCode >= 200 && tResp.StatusCode < 300 {
+			var tok struct {
+				AccessToken string `json:"access_token"`
+				TokenType   string `json:"token_type"`
+				User        struct {
+					Email string `json:"email"`
+				} `json:"user"`
+			}
+			if err := json.Unmarshal(raw, &tok); err != nil {
+				return nil, fmt.Errorf("decode token response: %w", err)
+			}
+			if tok.AccessToken == "" {
+				return nil, fmt.Errorf("empty access_token returned")
+			}
+			userEmail := tok.User.Email
+			if userEmail == "" {
+				userEmail = "device-user"
+			}
+			tokType := tok.TokenType
+			if tokType == "" {
+				tokType = "Bearer"
+			}
+			return &AuthCredentials{
+				Endpoint:  endpoint,
+				User:      userEmail,
+				Token:     tok.AccessToken,
+				TokenType: tokType,
+				CreatedAt: time.Now().UTC(),
+			}, nil
+		}
+
+		var errResp struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(raw, &errResp)
+		switch errResp.Error {
+		case "authorization_pending":
+			continue
+		case "slow_down":
+			pollInterval += 5 * time.Second
+			continue
+		case "access_denied":
+			return nil, fmt.Errorf("authorization denied by user")
+		case "expired_token":
+			return nil, fmt.Errorf("device code expired")
+		default:
+			return nil, fmt.Errorf("token endpoint error (%d): %s", tResp.StatusCode, strings.TrimSpace(string(raw)))
+		}
+	}
+	return nil, fmt.Errorf("device authorization timed out")
 }
 
 func loginWithPassword(endpoint, user, password string) (*AuthCredentials, error) {
@@ -247,6 +395,17 @@ func runAuthLogout(fs *flag.FlagSet) errs.ExitCode {
 	endpoint := creds.Endpoint
 	user := creds.User
 
+	if endpoint != "" && creds.Token != "" {
+		req, err := http.NewRequest(http.MethodPost, strings.TrimRight(endpoint, "/")+"/api/auth/logout", nil)
+		if err == nil {
+			req.Header.Set("Authorization", "Bearer "+creds.Token)
+			client := &http.Client{Timeout: 5 * time.Second}
+			if resp, err := client.Do(req); err == nil {
+				_ = resp.Body.Close()
+			}
+		}
+	}
+
 	if err := RemoveCredentials(); err != nil {
 		return fail(err)
 	}
@@ -295,9 +454,12 @@ Options:
   --user, --email <email>       user email or username
   --password <password>         account password
   --endpoint <url>              custom auth service endpoint URL
-  --browser                     open browser for web-based interactive authentication
+  --browser                     open browser for device authorization login
+  --headless                    use device code flow without opening a browser
 
 Examples:
+  krew auth login --headless
+  krew auth login --browser
   krew auth login --token krw_tok_abc123
   krew auth login --user dev@example.com --password secret
   krew auth logout
