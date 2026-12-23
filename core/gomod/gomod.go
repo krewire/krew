@@ -82,7 +82,7 @@ func Find(dir string) (*Module, error) {
 	}
 }
 
-// UsesKrewire reports whether the module depends on the Krewire framework or
+// UsesKrewire reports whether the module depends on Krewire App or
 // libraries.
 func isKrewireModule(path string) bool {
 	return strings.HasPrefix(path, "pkg.krewire.com/go/") || strings.HasPrefix(path, "github.com/krewire/")
