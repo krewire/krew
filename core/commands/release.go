@@ -52,7 +52,7 @@ func RegisterRelease(fs *flag.FlagSet) {
 	fs.BoolVar(&releaseJSON, "json", false, "output qualification report in machine-readable JSON format")
 	fs.StringVar(&releaseOut, "out", "", "output file path to write qualification report artifact (or directory for --dist)")
 	fs.BoolVar(&releaseIncludeExp, "include-experimental", false, "include experimental and canary boundaries in release qualification")
-	fs.BoolVar(&releaseDist, "dist", false, "build cross-platform krew distribution binaries and checksums.txt for install.sh")
+	fs.BoolVar(&releaseDist, "dist", false, "build cross-platform krew distribution binaries and SHA256SUMS for install.sh")
 	fs.StringVar(&releaseTag, "tag", "", "explicit version/tag for --dist (e.g. v0.4.3; defaults to krew module version)")
 }
 

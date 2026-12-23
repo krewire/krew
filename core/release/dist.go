@@ -54,7 +54,7 @@ type DistReport struct {
 	ReleaseNotes string      `json:"release_cmd"`
 }
 
-// BuildDist cross-compiles krew binaries for all targets, writes checksums.txt,
+// BuildDist cross-compiles krew binaries for all targets, writes SHA256SUMS,
 // and returns a DistReport.
 func BuildDist(opts DistOptions) (*DistReport, error) {
 	if opts.KrewDir == "" {
@@ -92,8 +92,8 @@ func BuildDist(opts DistOptions) (*DistReport, error) {
 		Tag:          tag,
 		Version:      ver,
 		OutDir:       outDir,
-		Checksums:    filepath.Join(outDir, "checksums.txt"),
-		ReleaseNotes: fmt.Sprintf("gh release create %s %s/krew-* %s/checksums.txt --repo krewire/krew --title \"krew %s\" --generate-notes", tag, outDir, outDir, tag),
+		Checksums:    filepath.Join(outDir, "SHA256SUMS"),
+		ReleaseNotes: fmt.Sprintf("gh release create %s %s/krew-* %s/SHA256SUMS --repo krewire/krew --title \"krew %s\" --generate-notes", tag, outDir, outDir, tag),
 	}
 
 	var checksumLines []string
@@ -124,7 +124,7 @@ func BuildDist(opts DistOptions) (*DistReport, error) {
 	}
 
 	if err := os.WriteFile(rep.Checksums, []byte(strings.Join(checksumLines, "\n")+"\n"), 0o644); err != nil {
-		return nil, fmt.Errorf("write checksums.txt: %w", err)
+		return nil, fmt.Errorf("write SHA256SUMS: %w", err)
 	}
 	return rep, nil
 }

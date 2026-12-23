@@ -51,6 +51,6 @@ func TestBuildDist_SingleTargetAndChecksums(t *testing.T) {
 	}
 	wantLine := wantSum + "  " + target.AssetName
 	if !strings.Contains(string(sums), wantLine) {
-		t.Fatalf("checksums.txt %q missing %q", string(sums), wantLine)
+		t.Fatalf("SHA256SUMS %q missing %q", string(sums), wantLine)
 	}
 }
