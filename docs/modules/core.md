@@ -19,7 +19,7 @@
 - `core/commands`: Implements handlers and flag registrars (`Register*` / `Run*`) for `new`, `init`, `add`, `remove`, `update`, `make`, `migrate`, `seed`, `ui`, `pkg`, `auth`, `build`, `bundle`, `serve`, `dev`, `run`, `test`, `verify`, `vet`, `fmt`, `worker`, `dash`, `gateway`, `mcp`, `version`, `info`, `compat`, `context`, `bench`, `tier`, `config`, `doctor`, `self-update`, `deploy`, `ws`, `boost`, and `release`.
 
 ### Configuration, Shape & Context (`config`, `shape`, `context`, `gomod`, `ecosystem`)
-- `core/config`: Defines `Config` (zero-configuration conventions), `APIConfig`, `GatewayConfig`, `GatewayRoute`, `RuntimeConfig`, `DevConfig`, `ServerConfig`, `ServiceConfig`, and canonical defaults (`DefaultOutput = ".krewire/build"`, `DefaultInput = "content"`, `DefaultAPIURL`).
+- `core/config`: Defines `Config` (zero-configuration conventions), `APIConfig`, `GatewayConfig`, `GatewayRoute`, `RuntimeConfig`, `DevConfig`, `ServerConfig`, `ServiceConfig`, and canonical defaults (`DefaultOutput = ".krewire/build"`, or `.krewire/build/<env>` when `--env`/`APP_ENV` is set, `DefaultInput = "content"`, `DefaultAPIURL`).
 - `core/shape`: Inspects project directories via `Detect(dir string, ...string) (Result, error)` and `IsApp(dir string) bool` to report `Capabilities` (`HasApp`, `HasPages`, `HasSSG`, `HasBook`, `HasWorker`, `HasService`, `HasGateway`, `HasInfra`) or `MarkerPreInit`.
 - `core/context`: `Load(targetDir string) (*model.ProjectContext, error)` and `Lint(ctx *model.ProjectContext, targetDir string) []model.ContextDiagnostic` (`SchemaVersion = "1.0.0"`) for AI-agent and human project context validation.
 - `core/gomod`: `Read`, `Find`, `(*Module).UsesKrewire()`, and `CheckGoVersion` for `go.mod` inspection.

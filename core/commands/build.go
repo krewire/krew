@@ -47,7 +47,7 @@ func RegisterBuild(fs *flag.FlagSet) {
 	fs.Bool("bundle", true, "bundle all CSS and JS into assets/krewire.css and assets/krewire.js (default true)")
 	fs.Bool("minify", false, "minify CSS and JS single-bundle assets")
 	fs.Bool("plan", false, "infra: compile and show infrastructure plan without applying")
-	fs.String("env", "", "infra: target environment (local, production, testing)")
+	fs.String("env", "", "target environment (e.g. production, staging, local; separates .krewire/build/<env>)")
 }
 
 // RunBuild builds the project for production. It dispatches according to the
@@ -57,6 +57,20 @@ func RegisterBuild(fs *flag.FlagSet) {
 // Progressive enhancement is preserved: when web pages or content docs coexist
 // in an app, worker, or service project, both the Go binary and web assets are built
 // into the shared output (.krewire/build).
+func resolveBuildOutput(fs *flag.FlagSet, root string, cfg *config.Config) string {
+	explicitOut := firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"))
+	if explicitOut == "" && cfg != nil && cfg.Output != "" && cfg.Output != config.DefaultOutput {
+		explicitOut = cfg.Output
+	}
+	defaultOut := config.DefaultOutput
+	if explicitOut == "" {
+		if envName := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"))); envName != "" {
+			defaultOut = filepath.Join(config.DefaultOutput, envName)
+		}
+	}
+	return joinRoot(root, explicitOut, defaultOut)
+}
+
 func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 	root, err := findRoot()
 	if err != nil {
@@ -86,7 +100,7 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	outDir := joinRoot(root, firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output), config.DefaultOutput)
+	outDir := resolveBuildOutput(fs, root, cfg)
 	pruneStale(outDir)
 
 	target := ""

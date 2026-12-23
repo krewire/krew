@@ -22,8 +22,7 @@ import (
 // CSS/JS output paths are declared to the site, so `krew build` auto-injects the
 // matching tags — the layout never names plugin assets by hand.
 func buildSSGFromFile(root string, cfg *config.Config, fs *flag.FlagSet) (errs.ExitCode, []string, []string) {
-	output := firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output, config.DefaultOutput)
-	outDir := joinRoot(root, output, config.DefaultOutput)
+	outDir := resolveBuildOutput(fs, root, cfg)
 	slog.Info("building SSG site from file layout", "root", root, "output", outDir)
 	site, err := ssg.LoadFromDir(root)
 	if err != nil {
@@ -95,8 +94,7 @@ func buildSSGFromConfig(root string, cfg *config.Config, fs *flag.FlagSet) (errs
 		trueVal := true
 		ssgCfg.AutoAssets.Bundle = &trueVal
 	}
-	output := firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output, config.DefaultOutput)
-	outDir := joinRoot(root, output, config.DefaultOutput)
+	outDir := resolveBuildOutput(fs, root, cfg)
 	slog.Info("building SSG site from krewire.yaml", "output", outDir)
 	site, created, err := ssg.BuildFromConfigSite(ssgCfg, outDir)
 	if err != nil {

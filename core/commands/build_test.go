@@ -334,3 +334,41 @@ title: Welcome
 		t.Fatalf("expected SSG page at %s: %v", htmlPath, err)
 	}
 }
+
+func TestBuild_SeparatesOutputByEnv(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "pages"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "layouts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/site\ngo 1.27\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "layouts", "Base.kiw"), []byte("<!doctype html><html><body>{content}</body></html>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pages", "index.kiw"), []byte("---\nlayout: Base\n---\n<h1>Home</h1>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chdir(t, dir)
+	for _, env := range []string{"staging", "production"} {
+		fs := flag.NewFlagSet("build", flag.ContinueOnError)
+		RegisterBuild(fs)
+		if err := fs.Parse([]string{"--env", env}); err != nil {
+			t.Fatal(err)
+		}
+		if code := RunBuild(fs); code != errs.ExitCodeSuccess {
+			t.Fatalf("RunBuild(--env %s) failed: %v", env, code)
+		}
+	}
+
+	for _, env := range []string{"staging", "production"} {
+		p := filepath.Join(dir, ".krewire", "build", env, "index.html")
+		if _, err := os.Stat(p); err != nil {
+			t.Fatalf("expected isolated env output at %s: %v", p, err)
+		}
+	}
+}
