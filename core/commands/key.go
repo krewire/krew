@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -11,6 +9,7 @@ import (
 	"strings"
 
 	errs "pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/security/auth/identity"
 )
 
 // RegisterKey registers flags for `krew key`.
@@ -21,13 +20,10 @@ func RegisterKey(fs *flag.FlagSet) {
 	fs.Bool("json", false, "emit output as JSON")
 }
 
-// GenerateAppKey creates a 256-bit base64-encoded APP_KEY ("base64:...").
+// GenerateAppKey creates an Ed25519 APP_KEY public key ("base64:...") for verifying KREWIRE_LICENSE_KEY.
 func GenerateAppKey() (string, error) {
-	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
-		return "", fmt.Errorf("generate APP_KEY: %w", err)
-	}
-	return "base64:" + base64.StdEncoding.EncodeToString(buf), nil
+	pub, _, err := identity.GenerateLicenseKeyPair()
+	return pub, err
 }
 
 // RunKey executes `krew key <generate>`.
@@ -60,7 +56,7 @@ func RunKey(fs *flag.FlagSet) errs.ExitCode {
 	asJSON := flagBool(fs, "json") || flagBool(subFs, "json")
 	envPath := firstNonEmpty(flagValue(subFs, "env"), flagValue(fs, "env"), ".env")
 
-	key, err := GenerateAppKey()
+	key, priv, err := identity.GenerateLicenseKeyPair()
 	if err != nil {
 		return fail(err)
 	}
@@ -69,11 +65,14 @@ func RunKey(fs *flag.FlagSet) errs.ExitCode {
 		if asJSON {
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
-			_ = enc.Encode(map[string]string{"app_key": key})
+			_ = enc.Encode(map[string]string{"app_key": key, "signing_key": priv})
 			return errs.ExitCodeSuccess
 		}
-		ui.out.Intro("krew key generate — Generated APP_KEY")
-		ui.out.Success("APP_KEY=" + key)
+		ui.out.Intro("krew key generate — Ed25519 Keypair")
+		ui.out.Table([]string{"Key", "Value"}, [][]string{
+			{"APP_KEY (public, server .env)", key},
+			{"KREWIRE_SIGNING_KEY (private, offline)", priv},
+		})
 		return errs.ExitCodeSuccess
 	}
 
@@ -89,11 +88,12 @@ func RunKey(fs *flag.FlagSet) errs.ExitCode {
 	if asJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
-		_ = enc.Encode(map[string]string{"app_key": key, "env_file": absEnv})
+		_ = enc.Encode(map[string]string{"app_key": key, "signing_key": priv, "env_file": absEnv})
 		return errs.ExitCodeSuccess
 	}
-	ui.out.Intro("krew key generate — Application Key Set")
+	ui.out.Intro("krew key generate — Application Public Key Set")
 	ui.out.Success(fmt.Sprintf("APP_KEY written to %s", envPath))
+	ui.out.Info("Keep signing key offline for issuing KREWIRE_LICENSE_KEY: " + priv)
 	return errs.ExitCodeSuccess
 }
 

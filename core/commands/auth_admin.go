@@ -43,10 +43,10 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 	rest := args[2:]
 
 	subFs := flag.NewFlagSet("auth admin "+sub, flag.ContinueOnError)
-	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "designated superadmin email")
-	appKey := subFs.String("app-key", "", "application key bound to the license (defaults to APP_KEY)")
-	licenseKey := subFs.String("license", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_KEY"), os.Getenv("KREWIRE_LISENCE_KEY"), os.Getenv("KREWIRE_SUPERADMIN_LICENSE")), "unified Krewire license key (krw_lic_...)")
-	licenseHash := subFs.String("hash", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_HASH"), os.Getenv("KREWIRE_SUPERADMIN_LICENSE_HASH")), "expected SHA-256 license hash")
+	email := subFs.String("email", os.Getenv("AUTH_ADMIN_EMAIL"), "license subject email")
+	appKey := subFs.String("app-key", "", "server Ed25519 public key (defaults to APP_KEY)")
+	signingKey := subFs.String("signing-key", os.Getenv("KREWIRE_SIGNING_KEY"), "offline Ed25519 signing private key (krw_priv_...)")
+	licenseKey := subFs.String("license", firstNonEmpty(os.Getenv("KREWIRE_LICENSE_KEY"), os.Getenv("KREWIRE_LISENCE_KEY"), os.Getenv("KREWIRE_SUPERADMIN_LICENSE")), "signed KREWIRE_LICENSE_KEY (krw_lic_...)")
 	tier := subFs.String("tier", identity.TierPlatform, "license tier (free, pro, enterprise, platform)")
 	newPassword := subFs.String("new-password", "", "new superadmin password (for recover)")
 	resetMFA := subFs.Bool("reset-mfa", false, "clear lost TOTP/MFA enrollment (for recover)")
@@ -66,11 +66,12 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			ui.err.Error("krew auth admin license: --email (or AUTH_ADMIN_EMAIL) is required")
 			return errs.ExitCodeUsage
 		}
-		if boundKey == "" {
-			ui.err.Error("krew auth admin license: APP_KEY is required (run 'krew key generate' first or pass --app-key)")
+		sk := strings.TrimSpace(*signingKey)
+		if sk == "" {
+			ui.err.Error("krew auth admin license: --signing-key (or KREWIRE_SIGNING_KEY) is required")
 			return errs.ExitCodeUsage
 		}
-		plain, hash, err := identity.GenerateLicense(em, boundKey)
+		lic, err := identity.SignLicense(em, *tier, sk)
 		if err != nil {
 			return fail(err)
 		}
@@ -78,37 +79,33 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(map[string]string{
-				"email":                em,
-				"app_key":              boundKey,
-				"tier":                 *tier,
-				"krewire_license_key":  plain,
-				"krewire_license_hash": hash,
+				"email":               em,
+				"tier":                *tier,
+				"krewire_license_key": lic,
 			})
 			return errs.ExitCodeSuccess
 		}
-		ui.out.Intro("krew auth admin — Unified Krewire License")
+		ui.out.Intro("krew auth admin — Signed Krewire License")
 		ui.out.Table([]string{"Field", "Value"}, [][]string{
-			{"Email", em},
+			{"Subject", em},
 			{"Tier", *tier},
-			{"APP_KEY (bound)", boundKey[:min(len(boundKey), 18)] + "..."},
-			{"KREWIRE_LICENSE_KEY", plain},
-			{"KREWIRE_LICENSE_HASH", hash},
+			{"KREWIRE_LICENSE_KEY", lic},
 		})
-		ui.out.Warn("Store KREWIRE_LICENSE_KEY securely. Only KREWIRE_LICENSE_HASH belongs on the server.")
+		ui.out.Info("Verified directly against the server's public APP_KEY (no separate hash required).")
 		return errs.ExitCodeSuccess
 
 	case "verify":
 		em := strings.TrimSpace(*email)
-		if em == "" || strings.TrimSpace(*licenseKey) == "" || strings.TrimSpace(*licenseHash) == "" {
-			ui.err.Error("krew auth admin verify: --email, --license, and --hash are required")
+		if em == "" || boundKey == "" || strings.TrimSpace(*licenseKey) == "" {
+			ui.err.Error("krew auth admin verify: --email, --app-key (or APP_KEY), and --license are required")
 			return errs.ExitCodeUsage
 		}
-		ok := identity.VerifyLicense(em, boundKey, *licenseKey, *licenseHash)
+		claims, ok := identity.VerifyLicense(em, boundKey, *licenseKey)
 		if !ok {
-			ui.err.Error("Krewire license verification failed.")
+			ui.err.Error("KREWIRE_LICENSE_KEY signature verification failed against APP_KEY.")
 			return errs.ExitCodeFailure
 		}
-		ui.out.Success(fmt.Sprintf("Krewire license verified for %s.", em))
+		ui.out.Success(fmt.Sprintf("Verified KREWIRE_LICENSE_KEY for %s (tier=%s).", claims.Subject, claims.Tier))
 		return errs.ExitCodeSuccess
 
 	case "recover":
@@ -121,9 +118,11 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 			ui.err.Error("krew auth admin recover: specify --new-password and/or --reset-mfa")
 			return errs.ExitCodeUsage
 		}
-		if strings.TrimSpace(*licenseHash) != "" && !identity.VerifyLicense(em, boundKey, *licenseKey, *licenseHash) {
-			ui.err.Error("krew auth admin recover: invalid KREWIRE_LICENSE_KEY")
-			return errs.ExitCodeFailure
+		if boundKey != "" {
+			if _, ok := identity.VerifyLicense(em, boundKey, *licenseKey); !ok {
+				ui.err.Error("krew auth admin recover: invalid KREWIRE_LICENSE_KEY for APP_KEY")
+				return errs.ExitCodeFailure
+			}
 		}
 		bin, err := exec.LookPath("krewire-auth-server")
 		if err != nil {
@@ -165,16 +164,16 @@ func runAuthAdmin(fs *flag.FlagSet) errs.ExitCode {
 
 func authAdminHelp() errs.ExitCode {
 	ui := newCmdTUI()
-	ui.out.Intro("krew auth admin — Single-Superadmin License & Break-Glass Recovery")
+	ui.out.Intro("krew auth admin — Asymmetric License & Break-Glass Recovery")
 	ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
-		{"license", "Generate a SHA-256 hashed permanent superadmin license bound to APP_KEY"},
-		{"verify", "Verify a permanent superadmin license key against its stored hash"},
-		{"recover", "Offline break-glass recovery using the permanent superadmin license"},
+		{"license", "Sign a KREWIRE_LICENSE_KEY for a subject and tier using the offline signing key"},
+		{"verify", "Verify KREWIRE_LICENSE_KEY directly against the server's public APP_KEY"},
+		{"recover", "Offline break-glass recovery verified by KREWIRE_LICENSE_KEY + APP_KEY"},
 	})
 	ui.out.Info("Examples:")
 	ui.out.Info("  krew key generate")
-	ui.out.Info("  krew auth admin license --email admin@krewire.com")
-	ui.out.Info("  krew auth admin verify --email admin@krewire.com --license <key> --hash <sha256>")
-	ui.out.Info("  krew auth admin recover --email admin@krewire.com --license <key> --reset-mfa --reason \"lost token\"")
+	ui.out.Info("  krew auth admin license --email admin@krewire.com --tier platform --signing-key <krw_priv_...>")
+	ui.out.Info("  krew auth admin verify --email admin@krewire.com --license <krw_lic_...>")
+	ui.out.Info("  krew auth admin recover --email admin@krewire.com --license <krw_lic_...> --reset-mfa --reason \"lost token\"")
 	return errs.ExitCodeSuccess
 }
