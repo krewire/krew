@@ -1,0 +1,131 @@
+package commands
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+
+	errs "pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/ui/kiw"
+)
+
+// RegisterLint registers flags for the `krew lint` command.
+func RegisterLint(fs *flag.FlagSet) {
+	fs.Bool("deprecated", true, "report deprecated .kiw template syntax ({{if}}, {{range}}, {#if}, {#each})")
+	fs.Bool("strict", false, "exit with non-zero status on deprecation warnings")
+	fs.Bool("json", false, "emit diagnostics as JSON")
+}
+
+// LintResult summarizes findings from `krew lint`.
+type LintResult struct {
+	FilesChecked int              `json:"files_checked"`
+	Errors       []kiw.Diagnostic `json:"errors,omitempty"`
+	Warnings     []kiw.Diagnostic `json:"warnings,omitempty"`
+}
+
+// RunLint validates .kiw templates for syntax errors and deprecated directives.
+func RunLint(fs *flag.FlagSet) errs.ExitCode {
+	checkDeprecated := flagValue(fs, "deprecated") != "false"
+	strict := flagValue(fs, "strict") == "true"
+	asJSON := flagValue(fs, "json") == "true"
+
+	roots := fs.Args()
+	if len(roots) == 0 {
+		roots = []string{"."}
+	}
+
+	res, err := lintKiwRoots(roots, checkDeprecated)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "krew lint:", err)
+		return errs.ExitCodeUsage
+	}
+
+	if asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(res)
+	} else {
+		for _, d := range res.Errors {
+			fmt.Fprintf(os.Stderr, "error: %s:%d:%d: %s\n", d.File, d.Line, d.Col, d.Message)
+			if d.Hint != "" {
+				fmt.Fprintf(os.Stderr, "  hint: %s\n", d.Hint)
+			}
+		}
+		for _, d := range res.Warnings {
+			fmt.Fprintf(os.Stdout, "warning: %s:%d:%d: %s\n", d.File, d.Line, d.Col, d.Message)
+			if d.Hint != "" {
+				fmt.Fprintf(os.Stdout, "  hint: %s\n", d.Hint)
+			}
+		}
+		if len(res.Errors) == 0 && len(res.Warnings) == 0 {
+			fmt.Printf("krew lint: %d .kiw files checked, 0 issues\n", res.FilesChecked)
+		} else {
+			fmt.Printf("krew lint: %d files checked (%d errors, %d warnings)\n", res.FilesChecked, len(res.Errors), len(res.Warnings))
+		}
+	}
+
+	if len(res.Errors) > 0 || (strict && len(res.Warnings) > 0) {
+		return errs.ExitCodeFailure
+	}
+	return errs.ExitCodeSuccess
+}
+
+func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
+	var res LintResult
+	var files []string
+	seen := make(map[string]bool)
+
+	for _, root := range roots {
+		info, err := os.Stat(root)
+		if err != nil {
+			return res, err
+		}
+		if !info.IsDir() {
+			if strings.HasSuffix(root, ".kiw") && !seen[root] {
+				seen[root] = true
+				files = append(files, root)
+			}
+			continue
+		}
+		err = filepath.WalkDir(root, func(p string, d fs.DirEntry, wErr error) error {
+			if wErr != nil {
+				return wErr
+			}
+			if d.IsDir() {
+				switch d.Name() {
+				case ".git", "node_modules", ".krewire", "vendor":
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if strings.HasSuffix(d.Name(), ".kiw") && !seen[p] {
+				seen[p] = true
+				files = append(files, p)
+			}
+			return nil
+		})
+		if err != nil {
+			return res, err
+		}
+	}
+
+	sort.Strings(files)
+	res.FilesChecked = len(files)
+	for _, p := range files {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return res, err
+		}
+		src := string(raw)
+		res.Errors = append(res.Errors, kiw.Lint(p, src)...)
+		if checkDeprecated {
+			res.Warnings = append(res.Warnings, kiw.LintDeprecations(p, src)...)
+		}
+	}
+	return res, nil
+}
