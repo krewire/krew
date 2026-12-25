@@ -9,6 +9,8 @@ import (
 
 	"github.com/krewire/krew/app/modules/audit"
 	errs "pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/tui/core/prompt"
+	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterAudit registers flags for `krew audit`.
@@ -63,9 +65,9 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		ui.out.Intro("krew audit — Built-in Rules")
 		rows := make([][]string, 0, len(rules))
 		for _, r := range rules {
-			rows = append(rows, []string{r.ID, string(r.Severity), string(r.Category), r.Title})
+			rows = append(rows, []string{r.ID, ui.out.Badge(string(r.Severity), string(r.Severity)), string(r.Category), r.Title})
 		}
-		ui.out.Table([]string{"ID", "Severity", "Category", "Title"}, rows)
+		ui.out.StyledTable([]string{"ID", "Severity", "Category", "Title"}, rows)
 		return errs.ExitCodeSuccess
 	}
 
@@ -73,7 +75,12 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 	if subFs.NArg() > 0 {
 		target = subFs.Arg(0)
 	}
-	failRaw := firstNonEmpty(flagValue(subFs, "fail-on"), flagValue(fs, "fail-on"), "high")
+	failRaw := "high"
+	if flagProvided(subFs, "fail-on") {
+		failRaw = flagValue(subFs, "fail-on")
+	} else if flagProvided(fs, "fail-on") {
+		failRaw = flagValue(fs, "fail-on")
+	}
 	failOn, err := audit.ParseSeverity(failRaw)
 	if err != nil {
 		ui.err.Error(err.Error())
@@ -117,17 +124,28 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
 	} else {
-		ui.out.Intro("krew audit — Code Health & Security Report")
-		ui.out.Table([]string{"Metric", "Count"}, [][]string{
-			{"Files scanned", fmt.Sprintf("%d", rep.Summary.FilesScanned)},
-			{"Packages scanned", fmt.Sprintf("%d", rep.Summary.PackagesScanned)},
-			{"Critical", fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityCritical])},
-			{"High", fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityHigh])},
-			{"Medium", fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityMedium])},
-			{"Low", fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityLow])},
-			{"Info", fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityInfo])},
+		ui.out.Intro("krew audit — Code Health & Security")
+		ui.out.Cards([]prompt.Card{
+			{Label: "Files", Value: fmt.Sprintf("%d", rep.Summary.FilesScanned), Color: term.ColorBrightCyan},
+			{Label: "Packages", Value: fmt.Sprintf("%d", rep.Summary.PackagesScanned), Color: term.ColorBrightBlue},
+			{Label: "Critical", Value: fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityCritical]), Color: term.ColorBrightRed},
+			{Label: "High", Value: fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityHigh]), Color: term.ColorRed},
+			{Label: "Medium", Value: fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityMedium]), Color: term.ColorBrightYellow},
+			{Label: "Low", Value: fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityLow]), Color: term.ColorBrightCyan},
+			{Label: "Info", Value: fmt.Sprintf("%d", rep.Summary.BySeverity[audit.SeverityInfo]), Color: term.ColorGray},
 		})
+		if rep.Summary.Total > 0 {
+			ui.out.Divider("Severity Distribution")
+			ui.out.BarChart([]prompt.BarRow{
+				{Label: "CRITICAL", Value: rep.Summary.BySeverity[audit.SeverityCritical], Total: rep.Summary.Total, Color: term.ColorBrightRed},
+				{Label: "HIGH", Value: rep.Summary.BySeverity[audit.SeverityHigh], Total: rep.Summary.Total, Color: term.ColorRed},
+				{Label: "MEDIUM", Value: rep.Summary.BySeverity[audit.SeverityMedium], Total: rep.Summary.Total, Color: term.ColorBrightYellow},
+				{Label: "LOW", Value: rep.Summary.BySeverity[audit.SeverityLow], Total: rep.Summary.Total, Color: term.ColorBrightCyan},
+				{Label: "INFO", Value: rep.Summary.BySeverity[audit.SeverityInfo], Total: rep.Summary.Total, Color: term.ColorGray},
+			}, 26)
+		}
 		if len(rep.Findings) > 0 {
+			ui.out.Divider("Findings")
 			limit := len(rep.Findings)
 			if limit > 25 {
 				limit = 25
@@ -138,24 +156,35 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 				if f.Line > 0 {
 					loc = fmt.Sprintf("%s:%d", f.File, f.Line)
 				}
-				rows = append(rows, []string{string(f.Severity), f.RuleID, loc, f.Message})
+				rows = append(rows, []string{
+					ui.out.Badge(string(f.Severity), string(f.Severity)),
+					f.RuleID,
+					loc,
+					f.Message,
+				})
 			}
-			ui.out.Table([]string{"Severity", "Rule", "Location", "Message"}, rows)
+			ui.out.StyledTable([]string{"Severity", "Rule", "Location", "Message"}, rows)
 			if len(rep.Findings) > limit {
-				ui.out.Info(fmt.Sprintf("Showing %d of %d findings. Full report in %s", limit, len(rep.Findings), rep.ReportPath))
+				ui.out.Info(fmt.Sprintf("Showing %d of %d findings. Full report saved in JSON.", limit, len(rep.Findings)))
 			}
+		}
+		verdict := ui.out.Badge("PASSED", "ok")
+		if !rep.Summary.Passed {
+			verdict = ui.out.Badge("FAILED", "critical")
+		}
+		meta := [][2]string{
+			{"Status", verdict},
+			{"Threshold", string(firstNonEmpty(string(rep.Summary.FailOn), "none"))},
+			{"Duration", fmt.Sprintf("%dms", rep.DurationMS)},
 		}
 		if rep.ReportPath != "" {
-			ui.out.Info("Report saved: " + rep.ReportPath)
+			meta = append(meta, [2]string{"Report", rep.ReportPath})
 		}
 		if rep.LatestPath != "" {
-			ui.out.Info("Latest link:  " + rep.LatestPath)
+			meta = append(meta, [2]string{"Latest", rep.LatestPath})
 		}
-		if rep.Summary.Passed {
-			ui.out.Success("Audit passed.")
-		} else {
-			ui.err.Error(fmt.Sprintf("Audit failed (threshold: %s).", rep.Summary.FailOn))
-		}
+		ui.out.Divider("Summary")
+		ui.out.KeyValues(meta)
 	}
 
 	if !rep.Summary.Passed {
