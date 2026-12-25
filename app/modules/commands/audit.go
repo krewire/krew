@@ -18,7 +18,9 @@ import (
 func RegisterAudit(fs *flag.FlagSet) {
 	tui.RegisterOutputFlags(fs)
 	fs.String("out", "", "custom JSON output file path (default: .krewire/audit/audit-<timestamp>.json + latest.json)")
-	fs.Bool("compact", false, "alias for `krew compact audit` (or `krew compact <subcommand>` when given args)")
+	if fs.Lookup("compact") == nil {
+		fs.Bool("compact", false, "alias for `krew compact audit` (or `krew compact <subcommand>` when given args)")
+	}
 	fs.Bool("no-write", false, "do not write JSON report files to .krewire/audit/")
 	fs.String("fail-on", "high", "exit non-zero on findings at or above severity: critical, high, medium, low, info, none")
 	fs.String("disable", "", "comma-separated rule IDs to skip")
@@ -86,7 +88,7 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(map[string]any{"rules": rules})
 			return errs.ExitCodeSuccess
-		case tui.ModeAgent:
+		case tui.ModeAgent, tui.ModeCompact:
 			for _, r := range rules {
 				fmt.Fprintf(os.Stdout, "%s sev=%s cat=%s title=%q\n", r.ID, r.Severity, r.Category, r.Title)
 			}
@@ -96,7 +98,7 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		rows := make([][]string, 0, len(rules))
 		for _, r := range rules {
 			sev := string(r.Severity)
-			if mode != tui.ModePlain && mode != tui.ModeAgent {
+			if mode != tui.ModePlain && mode != tui.ModeAgent && mode != tui.ModeCompact {
 				sev = ui.out.Badge(sev, sev)
 			}
 			rows = append(rows, []string{r.ID, sev, string(r.Category), r.Title})
@@ -182,7 +184,7 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
-	} else if mode == tui.ModeAgent {
+	} else if mode == tui.ModeAgent || mode == tui.ModeCompact {
 		status := "passed"
 		if !rep.Summary.Passed {
 			status = "failed"

@@ -13,6 +13,7 @@ import (
 	"text/tabwriter"
 
 	"pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 var safeIdentRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
@@ -135,6 +136,13 @@ func renderSQLRows(stdout, stderr io.Writer, rows *sql.Rows, jsonOut bool) errs.
 		fmt.Fprintln(stdout, "(0 rows)")
 		return errs.ExitCodeSuccess
 	}
+	if isCompactMode() {
+		fmt.Fprintln(stdout, strings.Join(cols, "\t"))
+		for _, row := range strRows {
+			fmt.Fprintln(stdout, strings.Join(row, "\t"))
+		}
+		return errs.ExitCodeSuccess
+	}
 	writeDBTable(stdout, cols, strRows)
 	fmt.Fprintf(stdout, "(%d rows)\n", len(strRows))
 	return errs.ExitCodeSuccess
@@ -172,7 +180,18 @@ func truncateCell(s string, max int) string {
 	return string(r[:max-1]) + "…"
 }
 
+func isCompactMode() bool {
+	return tui.ActiveOutputMode() == tui.ModeCompact
+}
+
 func writeDBTable(w io.Writer, headers []string, rows [][]string) {
+	if isCompactMode() {
+		fmt.Fprintln(w, strings.Join(headers, "\t"))
+		for _, row := range rows {
+			fmt.Fprintln(w, strings.Join(row, "\t"))
+		}
+		return
+	}
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(tw, strings.Join(headers, "\t"))
 	seps := make([]string, len(headers))

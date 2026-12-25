@@ -231,7 +231,7 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(out)
-	} else if mode == tui.ModeAgent {
+	} else if mode == tui.ModeAgent || mode == tui.ModeCompact {
 		fmt.Fprintf(os.Stdout, "compat go=%s go_ok=%t modules=%d issues=%d absent=%d\n",
 			runtime.Version(), goOK, len(modStatuses), len(issues), len(absent))
 		for _, is := range issues {

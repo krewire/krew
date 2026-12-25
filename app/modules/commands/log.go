@@ -200,7 +200,7 @@ func runLogList(ui cmdTUI, mode tui.OutputMode, dir string, since time.Duration)
 			"containers": containers,
 		})
 		return errs.ExitCodeSuccess
-	case tui.ModeAgent:
+	case tui.ModeAgent, tui.ModeCompact:
 		fmt.Fprintf(os.Stdout, "logs dir=%s files=%d containers=%d\n", dir, len(files), len(containers))
 		for _, f := range files {
 			fmt.Fprintf(os.Stdout, "FILE %s size=%d modified=%s\n", f.Name, f.Size, f.ModTime.Format(time.RFC3339))
@@ -272,7 +272,7 @@ func runLogClear(ui cmdTUI, mode tui.OutputMode, dir string, confirmed bool) err
 	}
 	if mode == tui.ModeJSON {
 		_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"removed": removed, "dir": dir})
-	} else if mode == tui.ModeAgent {
+	} else if mode == tui.ModeAgent || mode == tui.ModeCompact {
 		fmt.Fprintf(os.Stdout, "logs cleared removed=%d dir=%s\n", removed, dir)
 	} else {
 		ui.out.Success(fmt.Sprintf("Removed %d log file(s) from %s.", removed, dir))
@@ -300,7 +300,7 @@ func renderLogEntries(ui cmdTUI, mode tui.OutputMode, source string, entries []L
 		})
 		return errs.ExitCodeSuccess
 	}
-	if mode == tui.ModeAgent {
+	if mode == tui.ModeAgent || mode == tui.ModeCompact {
 		fmt.Fprintf(os.Stdout, "log source=%s count=%d\n", source, len(entries))
 		for _, e := range entries {
 			fmt.Fprintln(os.Stdout, formatLogCompact(e))

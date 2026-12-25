@@ -40,7 +40,7 @@ func RunVet(fs *flag.FlagSet) errs.ExitCode {
 	}
 	mod, err := gomod.Find(dir)
 	if err != nil {
-		if mode == tui.ModeJSON || mode == tui.ModeAgent {
+		if mode == tui.ModeJSON || mode == tui.ModeAgent || mode == tui.ModeCompact {
 			rep := vetReport{
 				Passed: false,
 				Checks: []vetCheckItem{{Category: "module", Name: "go.mod", Status: "fail", Detail: "not inside a Go module — run 'krew new <project>' first"}},

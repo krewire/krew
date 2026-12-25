@@ -271,6 +271,22 @@ func renderTestSummary(sum testRunSummary, mode tui.OutputMode) {
 			fmt.Fprintf(os.Stdout, "BUILD_ERR %s\n", be)
 		}
 		return
+	case tui.ModeCompact:
+		status := "PASS"
+		if !sum.Passed {
+			status = "FAIL"
+		}
+		fmt.Fprintf(os.Stdout, "%s test (%d pkgs: %d pass, %d fail, %d skip, %dms)\n",
+			status, sum.Packages, sum.TotalPassed, sum.TotalFailed, sum.TotalSkip, sum.DurationMS)
+		for _, tc := range sum.Tests {
+			if tc.Status == "fail" {
+				fmt.Fprintf(os.Stdout, "  - %s/%s (%.2fs)\n", shortPkgName(tc.Package), tc.Name, tc.Elapsed)
+			}
+		}
+		for _, be := range sum.BuildErrors {
+			fmt.Fprintf(os.Stdout, "  - build error: %s\n", be)
+		}
+		return
 	}
 
 	tui.SetActiveOutputMode(mode)

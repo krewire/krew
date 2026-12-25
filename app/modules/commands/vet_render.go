@@ -87,6 +87,20 @@ func renderVetReport(rep vetReport, mode tui.OutputMode) {
 			}
 		}
 		return
+	case tui.ModeCompact:
+		status := "PASS"
+		if !rep.Passed {
+			status = "FAIL"
+		}
+		fmt.Fprintf(os.Stdout, "%s vet %s (%d pass, %d fail, %d warn, %dms)\n",
+			status, rep.Module, rep.PassCount, rep.FailCount, rep.WarnCount, rep.DurationMS)
+		for _, c := range rep.Checks {
+			if c.Status == "fail" || c.Status == "warn" {
+				firstLine := strings.Split(c.Detail, "\n")[0]
+				fmt.Fprintf(os.Stdout, "  - [%s] %s: %s\n", c.Category, c.Name, firstLine)
+			}
+		}
+		return
 	}
 
 	tui.SetActiveOutputMode(mode)

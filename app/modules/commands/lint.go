@@ -95,6 +95,19 @@ func RunLint(fs *flag.FlagSet) errs.ExitCode {
 		for _, d := range res.Warnings {
 			fmt.Fprintf(os.Stdout, "WARN %s:%d:%d %s\n", d.File, d.Line, d.Col, d.Message)
 		}
+	case tui.ModeCompact:
+		status := "PASS"
+		if len(res.Errors) > 0 || (strict && len(res.Warnings) > 0) {
+			status = "FAIL"
+		}
+		fmt.Fprintf(os.Stdout, "%s lint (%d files, %d errors, %d warnings)\n",
+			status, res.FilesChecked, len(res.Errors), len(res.Warnings))
+		for _, d := range res.Errors {
+			fmt.Fprintf(os.Stdout, "  - err %s:%d:%d %s\n", d.File, d.Line, d.Col, d.Message)
+		}
+		for _, d := range res.Warnings {
+			fmt.Fprintf(os.Stdout, "  - warn %s:%d:%d %s\n", d.File, d.Line, d.Col, d.Message)
+		}
 	default:
 		renderLintTUI(res, mode)
 	}
@@ -125,7 +138,7 @@ func renderLintTUI(res LintResult, mode tui.OutputMode) {
 					return
 				}
 				lbl := level
-				if mode != tui.ModePlain && mode != tui.ModeAgent {
+				if mode != tui.ModePlain && mode != tui.ModeAgent && mode != tui.ModeCompact {
 					badgeKind := "medium"
 					if level == "ERROR" {
 						badgeKind = "critical"

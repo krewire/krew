@@ -36,7 +36,7 @@ func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	mode := resolveCmdOutputMode(fs)
-	if mode == tui.ModeJSON || mode == tui.ModeAgent {
+	if mode == tui.ModeJSON || mode == tui.ModeAgent || mode == tui.ModeCompact {
 		modPath := ""
 		usesKrewire := false
 		if mod != nil {

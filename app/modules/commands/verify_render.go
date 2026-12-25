@@ -77,6 +77,24 @@ func renderVerifyRecord(record model.TaskVerificationRecord, ledgerPath string, 
 			}
 		}
 		return
+	case tui.ModeCompact:
+		passed, failed, skipped, totalMS := verifyGateStats(record)
+		status := "VERIFIED"
+		if !record.OverallVerified {
+			status = "FAILED"
+		}
+		fmt.Fprintf(os.Stdout, "%s verify %s (%d pass, %d fail, %d skip, %dms)\n",
+			status, record.TaskID, passed, failed, skipped, totalMS)
+		for _, g := range record.Gates {
+			if g.Status == model.GateFailed {
+				line := ""
+				if g.Output != "" {
+					line = ": " + strings.Split(g.Output, "\n")[0]
+				}
+				fmt.Fprintf(os.Stdout, "  - %s (exit %d)%s\n", g.GateID, g.ExitCode, line)
+			}
+		}
+		return
 	}
 
 	tui.SetActiveOutputMode(mode)

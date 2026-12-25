@@ -51,6 +51,13 @@ func RunVersion(fs *flag.FlagSet) errs.ExitCode {
 		}
 		fmt.Fprintln(os.Stdout, line)
 		return errs.ExitCodeSuccess
+	case tui.ModeCompact:
+		line := fmt.Sprintf("krew %s · %s", ver, goVer)
+		if commit != "" {
+			line += " · " + commit
+		}
+		fmt.Fprintln(os.Stdout, line)
+		return errs.ExitCodeSuccess
 	}
 
 	ui := newCmdTUI()

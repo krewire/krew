@@ -79,6 +79,18 @@ func RunDoctor(fs *flag.FlagSet) errs.ExitCode {
 				fmt.Fprintf(os.Stdout, "%s %s %s\n", c.Status, c.Name, c.Message)
 			}
 		}
+	case tui.ModeCompact:
+		status := "OK"
+		if !report.Passed {
+			status = "FAIL"
+		}
+		fmt.Fprintf(os.Stdout, "%s doctor (%d checks, %s/%s, %s)\n",
+			status, len(report.Checks), report.Environment["os"], report.Environment["arch"], report.Environment["go_compiler"])
+		for _, c := range report.Checks {
+			if c.Status != StatusPass {
+				fmt.Fprintf(os.Stdout, "  - %s: %s\n", c.Name, c.Message)
+			}
+		}
 	case tui.ModeUI:
 		if term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) {
 			if err := runDoctorUI(report); err != nil {

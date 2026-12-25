@@ -79,6 +79,12 @@ func TestDBCommands_SQLite(t *testing.T) {
 		t.Fatalf("unexpected show json payload: %s (err=%v)", out, err)
 	}
 
+	// show <table> --compact (TSV without separators or row count trailer)
+	code, out, errOut = execDBCmd(t, "show", "users", "--dsn", dbPath, "--compact")
+	if code != errs.ExitCodeSuccess || strings.Contains(out, "---") || strings.Contains(out, "(2 rows)") || !strings.Contains(out, "id\tname\temail\n") {
+		t.Fatalf("show compact failed (%d): out=%q err=%q", code, out, errOut)
+	}
+
 	// schema <table>
 	code, out, errOut = execDBCmd(t, "--dsn", dbPath, "schema", "users")
 	if code != errs.ExitCodeSuccess || !strings.Contains(out, "email") || !strings.Contains(out, "YES") {

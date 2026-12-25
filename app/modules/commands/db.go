@@ -16,6 +16,7 @@ import (
 	_ "pkg.krewire.com/go/data/db/mysql"    // registers "mysql" driver
 	_ "pkg.krewire.com/go/data/db/postgres" // registers "pgx" driver
 	"pkg.krewire.com/go/data/db/sqlite"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 const dbUsage = `usage: krew db <command> [args] [flags]
@@ -60,6 +61,9 @@ func RegisterDB(fs *flag.FlagSet) {
 	fs.String("columns", "", "comma-separated columns to select in show")
 	fs.Bool("write", false, "allow mutating SQL statements in query")
 	fs.Bool("json", false, "format output as JSON")
+	if fs.Lookup("compact") == nil {
+		fs.Bool("compact", false, "concise low-noise output friendly for both humans and AI")
+	}
 	fs.Duration("timeout", 15*time.Second, "database operation timeout")
 }
 
@@ -96,6 +100,10 @@ func runDBTo(fs *flag.FlagSet, stdout, stderr io.Writer) errs.ExitCode {
 		return errs.ExitCodeUsage
 	}
 	rest = posArgs
+	prevMode := tui.ActiveOutputMode()
+	mode := resolveCmdOutputMode(fs)
+	tui.SetActiveOutputMode(mode)
+	defer tui.SetActiveOutputMode(prevMode)
 
 	root, err := findRoot()
 	if err != nil {

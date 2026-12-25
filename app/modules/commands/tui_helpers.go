@@ -10,7 +10,7 @@ import (
 )
 
 // cmdTUI bundles Krewire TUI prompt.IO writers bound to stdout and stderr,
-// automatically adapting to the active global output mode (--colored default, --plain, --ui, --json, --agent).
+// automatically adapting to the active global output mode (--colored default, --plain, --ui, --json, --agent, --compact).
 type cmdTUI struct {
 	out  *prompt.IO
 	err  *prompt.IO
@@ -34,6 +34,9 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 		if isBoolSet(set, "json") {
 			return tui.ModeJSON
 		}
+		if isBoolSet(set, "compact") {
+			return tui.ModeCompact
+		}
 		if isBoolSet(set, "agent") {
 			return tui.ModeAgent
 		}
@@ -52,7 +55,7 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 
 func newCmdTUI() cmdTUI {
 	mode := tui.ActiveOutputMode()
-	plain := mode == tui.ModePlain || mode == tui.ModeAgent || mode == tui.ModeJSON
+	plain := mode == tui.ModePlain || mode == tui.ModeAgent || mode == tui.ModeCompact || mode == tui.ModeJSON
 	outW := promptOut
 	if outW == nil {
 		outW = os.Stdout

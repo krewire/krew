@@ -69,7 +69,7 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 		if err != nil {
 			if mode == tui.ModeJSON {
 				_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"verified": false, "ledger": ledgerPath, "error": err.Error()})
-			} else if mode == tui.ModeAgent {
+			} else if mode == tui.ModeAgent || mode == tui.ModeCompact {
 				fmt.Fprintf(os.Stdout, "verify-ledger status=failed file=%s error=%q\n", ledgerPath, err.Error())
 			} else {
 				fmt.Fprintf(os.Stderr, "Error: ledger verification failed: %v\n", err)
@@ -80,7 +80,7 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(map[string]any{"verified": true, "blocks": len(l.Blocks), "task_id": l.TaskID, "ledger": ledgerPath})
-		} else if mode == tui.ModeAgent {
+		} else if mode == tui.ModeAgent || mode == tui.ModeCompact {
 			fmt.Fprintf(os.Stdout, "verify-ledger status=passed blocks=%d task=%s file=%s\n", len(l.Blocks), l.TaskID, ledgerPath)
 		} else {
 			fmt.Printf("✓ Verification ledger integrity verified (%d blocks, task: %s, file: %s)\n", len(l.Blocks), l.TaskID, ledgerPath)
