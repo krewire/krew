@@ -1,49 +1,24 @@
-# `version` (`github.com/krewire/krew/version`)
+# `app/modules/version` (`github.com/krewire/krew/app/modules/version`)
 
 ## Purpose & Design Role
 
-`version` is the standalone semantic version and ecosystem compatibility declaration module for `krew`. Separating version metadata into its own leaf module allows external tools, release automation, and compatibility checkers (`krew compat`, `core/release`) to inspect `krew`'s release version and minimum `krewire` foundation requirements without pulling in the entire `core` command tree.
+`app/modules/version` holds the semantic release version and ecosystem compatibility declarations for `krew`, consumed by `krew version`, `krew compat`, and `app/modules/release`.
 
 ## Architectural Position
 
-- **Layer**: Layer 3 (Metadata Leaf Module within `github.com/krewire/krew`).
-- **Module**: `github.com/krewire/krew/version` (`version/go.mod`).
-- **Dependencies**: Imports `pkg.krewire.com/go/core/version`.
+- **Layer**: Layer 3 (Metadata Package within `github.com/krewire/krew`).
+- **Module**: `github.com/krewire/krew` (root `go.mod`).
+- **Dependencies**: `pkg.krewire.com/go/core/version`.
 
-## Core Concepts & APIs
+## Key Declarations (`app/modules/version/version.go`)
 
-Defined in `version/version.go`:
-
-- `Version` (`version.Version`): Semantic release version of `krew`, currently `0.2.0` (`version.MustParseVersion("0.2.0")`).
-- `EcosystemRequires` (`map[string]version.Version`): Declares the minimum compatible version of each ecosystem dependency (`"krewire": version.MustParseVersion("0.2.0")`).
-- `VersionString() string`: Returns `Version.String()` (e.g., `"0.2.0"`).
-
-## Realistic Usage Examples
-
-```go
-package main
-
-import (
-	"fmt"
-
-	krewver "github.com/krewire/krew/version"
-)
-
-func main() {
-	fmt.Println("krew version:", krewver.VersionString())
-	for mod, minVer := range krewver.EcosystemRequires {
-		fmt.Printf("requires %s >= %s\n", mod, minVer.String())
-	}
-}
-```
+- `Version`: Semantic release version (`0.2.3`).
+- `EcosystemRequires`: Minimum compatible dependency map (`"krewire": 0.4.3`).
+- `VersionString() string`: Returns the active version string (honoring build-time `rawVersion` override when set).
 
 ## Verification
 
-Run from `https://github.com/krewire/krew/tree/main/version`:
-
 ```bash
-gofmt -l .
-go vet ./...
-go test -v ./...
-CGO_ENABLED=0 go build ./...
+go vet ./app/modules/version
+go test -v ./app/modules/version
 ```
