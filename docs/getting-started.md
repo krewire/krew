@@ -50,7 +50,7 @@ cd my-app
 krew dev
 ```
 
-### 3. Database Migrations (Laravel-Style in Go)
+### 3. Database Migrations (Fluent Go)
 
 Generate a new typed Go migration:
 

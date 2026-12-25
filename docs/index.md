@@ -20,7 +20,7 @@ Welcome to the **Krew** repository documentation. This repository (`github.com/k
 ## Core Capabilities
 
 - **Unified Developer CLI**: Standard entrypoint across all 8 software workload kinds (`app`, `cli`, `site`, `book`, `worker`, `service`, `gateway`, `infra`).
-- **Typed Database Migrations**: Laravel-style Go migrations generated with `krew make migration <name>` and managed via `krew migrate`.
+- **Typed Database Migrations**: Fluent Go migrations generated with `krew make migration <name>` and managed via `krew migrate`.
 - **Developer Authentication**: Seamless identity session management (`krew auth login`, `krew auth logout`, `krew auth status`).
 - **Internal Dev Dashboard**: Standalone dashboard HTTP server (`internal/dashboard`) providing real-time telemetry over Server-Sent Events (SSE).
 - **Model Context Protocol (MCP)**: Native stdio and HTTP MCP server exposing tool capabilities to IDE coding assistants (Cursor, Antigravity, Claude Desktop).
