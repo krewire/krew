@@ -3,9 +3,12 @@ package commands
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 
-	"pkg.krewire.com/go/core/errors"
+	errs "pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
+	"pkg.krewire.com/go/tui/term"
 )
 
 var (
@@ -52,20 +55,41 @@ func RunDoctor(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	report := DiagnoseEnvironment(cwd)
-
+	mode := resolveCmdOutputMode(fs)
 	if doctorFlagJSON {
+		mode = tui.ModeJSON
+	}
+
+	switch mode {
+	case tui.ModeJSON:
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		if err := enc.Encode(report); err != nil {
 			return fail(err)
 		}
+	case tui.ModeAgent:
+		status := "passed"
 		if !report.Passed {
-			return errs.ExitCodeFailure
+			status = "failed"
 		}
-		return errs.ExitCodeSuccess
+		fmt.Fprintf(os.Stdout, "doctor status=%s checks=%d os=%s/%s go=%q\n",
+			status, len(report.Checks), report.Environment["os"], report.Environment["arch"], report.Environment["go_compiler"])
+		for _, c := range report.Checks {
+			if c.Status != StatusPass {
+				fmt.Fprintf(os.Stdout, "%s %s %s\n", c.Status, c.Name, c.Message)
+			}
+		}
+	case tui.ModeUI:
+		if term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) {
+			if err := runDoctorUI(report); err != nil {
+				newCmdTUI().err.Error(fmt.Sprintf("doctor ui: %v", err))
+			}
+		} else {
+			renderDoctorConsole(report)
+		}
+	default:
+		renderDoctorConsole(report)
 	}
-
-	renderDoctorConsole(report)
 
 	if !report.Passed {
 		return errs.ExitCodeFailure

@@ -16,6 +16,7 @@ import (
 	kiwver "github.com/krewire/krew/app/modules/version"
 	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterCompat registers flags for `krew compat`.
@@ -62,7 +63,6 @@ type CompatReportJSON struct {
 // RunCompat validates version compatibility, deprecation, and EOL posture across
 // the Krewire ecosystem.
 func RunCompat(fs *flag.FlagSet) errs.ExitCode {
-	asJSON := flagValue(fs, "json") == "true"
 	strict := flagValue(fs, "strict") == "true"
 	checkEOL := flagValue(fs, "check-eol") != "false"
 	checkGo := flagValue(fs, "go") != "false"
@@ -212,7 +212,8 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 		findings = scanDeprecatedGoUsages(scanRoot)
 	}
 
-	if asJSON {
+	mode := resolveCmdOutputMode(fs)
+	if mode == tui.ModeJSON {
 		out := CompatReportJSON{
 			GoToolchain:  runtime.Version(),
 			GoCompatible: goOK,
@@ -230,6 +231,12 @@ func RunCompat(fs *flag.FlagSet) errs.ExitCode {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(out)
+	} else if mode == tui.ModeAgent {
+		fmt.Fprintf(os.Stdout, "compat go=%s go_ok=%t modules=%d issues=%d absent=%d\n",
+			runtime.Version(), goOK, len(modStatuses), len(issues), len(absent))
+		for _, is := range issues {
+			fmt.Fprintf(os.Stdout, "%s %s\n", strings.ToUpper(is.Severity), is.Message)
+		}
 	} else {
 		renderCompatTUI(ui, modStatuses, absent, issues, deprecations, showDeprecations, findings, scanMigrations, hasTarget, targetVer, krewireVer, goOK)
 	}

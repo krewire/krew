@@ -17,21 +17,30 @@ type cmdTUI struct {
 	mode tui.OutputMode
 }
 
+func isBoolSet(fs *flag.FlagSet, name string) bool {
+	f := fs.Lookup(name)
+	if f == nil {
+		return false
+	}
+	bf, ok := f.Value.(interface{ IsBoolFlag() bool })
+	return ok && bf.IsBoolFlag() && flagProvided(fs, name) && f.Value.String() == "true"
+}
+
 func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 	for _, set := range fs {
 		if set == nil {
 			continue
 		}
-		if flagProvided(set, "json") && flagBool(set, "json") {
+		if isBoolSet(set, "json") {
 			return tui.ModeJSON
 		}
-		if flagProvided(set, "agent") && flagBool(set, "agent") {
+		if isBoolSet(set, "agent") {
 			return tui.ModeAgent
 		}
-		if flagProvided(set, "ui") && flagBool(set, "ui") {
+		if isBoolSet(set, "ui") {
 			return tui.ModeUI
 		}
-		if flagProvided(set, "text") && flagBool(set, "text") {
+		if isBoolSet(set, "text") {
 			return tui.ModeText
 		}
 	}
@@ -40,7 +49,7 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 
 func newCmdTUI() cmdTUI {
 	mode := tui.ActiveOutputMode()
-	plain := mode != tui.ModeUI
+	plain := mode == tui.ModeAgent || mode == tui.ModeJSON
 	outW := promptOut
 	if outW == nil {
 		outW = os.Stdout

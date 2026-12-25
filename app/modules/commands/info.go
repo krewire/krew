@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -18,10 +19,11 @@ import (
 	"pkg.krewire.com/go/core/env"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
+	tui "pkg.krewire.com/go/tui/core"
 	"pkg.krewire.com/go/tui/term"
 )
 
-func RunInfo(_ *flag.FlagSet) errs.ExitCode {
+func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 	dir, err := os.Getwd()
 	if err != nil {
 		return fail(err)
@@ -31,6 +33,38 @@ func RunInfo(_ *flag.FlagSet) errs.ExitCode {
 	res, err := shape.Detect(dir)
 	if err != nil {
 		return fail(err)
+	}
+
+	mode := resolveCmdOutputMode(fs)
+	if mode == tui.ModeJSON || mode == tui.ModeAgent {
+		modPath := ""
+		usesKrewire := false
+		if mod != nil {
+			modPath = mod.Path
+			usesKrewire = mod.UsesKrewire()
+		}
+		if res.Capabilities.HasPages || res.Capabilities.HasBook || cfg.IsSSG() {
+			usesKrewire = true
+		}
+		payload := map[string]any{
+			"cli":              "krew v" + kiwver.Version.String(),
+			"ecosystem":        qualifiedVersion(buildinfo.ModKrewire),
+			"go":               runtime.Version() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")",
+			"env":              resolvedEnvLabel(cfg),
+			"dir":              dir,
+			"module":           modPath,
+			"built_on_krewire": usesKrewire,
+			"structure":        res.Marker,
+		}
+		if mode == tui.ModeJSON {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(payload)
+			return errs.ExitCodeSuccess
+		}
+		fmt.Fprintf(os.Stdout, "info cli=%q ecosystem=%q go=%q env=%q module=%q krewire=%t structure=%q dir=%q\n",
+			payload["cli"], payload["ecosystem"], payload["go"], payload["env"], modPath, usesKrewire, res.Marker, dir)
+		return errs.ExitCodeSuccess
 	}
 
 	ui := newCmdTUI()
