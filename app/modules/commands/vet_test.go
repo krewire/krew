@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"testing"
 
 	"pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 func TestAuditSecurityPosture(t *testing.T) {
@@ -99,5 +101,91 @@ func TestLintKiwFiles(t *testing.T) {
 	issues := lintKiwFiles(root)
 	if len(issues) != 1 || !strings.HasPrefix(issues[0], "components/Bad.kiw:2:1: {#if} is never closed") {
 		t.Errorf("issues = %q", issues)
+	}
+}
+
+func TestVetRenderModes(t *testing.T) {
+	rep := vetReport{
+		Module:     "example.com/demo",
+		DurationMS: 42,
+		Checks: []vetCheckItem{
+			{Category: "go-vet", Name: "go vet ./...", Status: "pass", Detail: "zero static analysis diagnostics"},
+			{Category: "sec", Name: "regression", Status: "fail", Detail: ".env.example:1 plaintext secret"},
+			{Category: "vuln", Name: "govulncheck", Status: "info", Detail: "not installed"},
+		},
+	}
+	rep.recount()
+	if rep.Passed || rep.PassCount != 1 || rep.FailCount != 1 || rep.InfoCount != 1 {
+		t.Fatalf("unexpected recount: %+v", rep)
+	}
+
+	jsonOut := captureRenderStdout(t, func() { renderVetReport(rep, tui.ModeJSON) })
+	var decoded vetReport
+	if err := json.Unmarshal([]byte(jsonOut), &decoded); err != nil {
+		t.Fatalf("invalid json: %v\n%s", err, jsonOut)
+	}
+	if decoded.Module != "example.com/demo" || decoded.FailCount != 1 {
+		t.Fatalf("unexpected decoded report: %+v", decoded)
+	}
+
+	agentOut := captureRenderStdout(t, func() { renderVetReport(rep, tui.ModeAgent) })
+	if !strings.Contains(agentOut, "vet status=failed module=example.com/demo pass=1 fail=1") {
+		t.Fatalf("unexpected agent output: %s", agentOut)
+	}
+	if !strings.Contains(agentOut, "FAIL [sec] regression:") {
+		t.Fatalf("missing fail line in agent output: %s", agentOut)
+	}
+
+	plainOut := captureRenderStdout(t, func() { renderVetReport(rep, tui.ModePlain) })
+	if !strings.Contains(plainOut, "krew vet") || !strings.Contains(plainOut, "FAILED") {
+		t.Fatalf("unexpected plain output: %s", plainOut)
+	}
+
+	coloredOut := captureRenderStdout(t, func() { renderVetReport(rep, tui.ModeColored) })
+	if !strings.Contains(coloredOut, "krew vet") || !strings.Contains(coloredOut, "FAILED") {
+		t.Fatalf("unexpected colored output: %s", coloredOut)
+	}
+}
+
+func TestRunVet_JSONAndAgentModes(t *testing.T) {
+	tmp := t.TempDir()
+	if err := os.WriteFile(filepath.Join(tmp, "go.mod"), []byte("module example.com/vetmodes\n\ngo 1.27\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tmp, "main.go"), []byte("package main\nfunc main() {}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	chdir(t, tmp)
+
+	jsonOut := captureRenderStdout(t, func() {
+		fs := flag.NewFlagSet("vet", flag.ContinueOnError)
+		RegisterVet(fs)
+		if err := fs.Parse([]string{"--json"}); err != nil {
+			t.Fatal(err)
+		}
+		if code := RunVet(fs); code != errs.ExitCodeSuccess {
+			t.Fatalf("RunVet(--json) = %v, want 0", code)
+		}
+	})
+	var decoded vetReport
+	if err := json.Unmarshal([]byte(jsonOut), &decoded); err != nil {
+		t.Fatalf("invalid json output: %v\n%s", err, jsonOut)
+	}
+	if !decoded.Passed {
+		t.Fatalf("expected passed=true, got %+v", decoded)
+	}
+
+	agentOut := captureRenderStdout(t, func() {
+		fs := flag.NewFlagSet("vet", flag.ContinueOnError)
+		RegisterVet(fs)
+		if err := fs.Parse([]string{"--agent"}); err != nil {
+			t.Fatal(err)
+		}
+		if code := RunVet(fs); code != errs.ExitCodeSuccess {
+			t.Fatalf("RunVet(--agent) = %v, want 0", code)
+		}
+	})
+	if !strings.Contains(agentOut, "vet status=passed module=example.com/vetmodes") {
+		t.Fatalf("unexpected agent output: %s", agentOut)
 	}
 }

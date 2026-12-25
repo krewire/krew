@@ -14,6 +14,7 @@ import (
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/security/http"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterVerify registers flags for the krew verify command.
@@ -21,14 +22,29 @@ func RegisterVerify(fs *flag.FlagSet) {
 	fs.Bool("json", false, "output verification record in machine-readable JSON format")
 	fs.String("task", "active-task", "task identifier for evidence tracking")
 	fs.String("agent", "krewire-agent", "agent identifier performing the verification")
+	fs.Bool("agent-mode", false, "compact deterministic output for AI agents")
 	fs.String("ledger", "", "path to tamper-evident ledger JSON file to append evidence block")
 	fs.Bool("verify-ledger", false, "verify cryptographic integrity of existing ledger file without running gates")
 	fs.Bool("docs", false, "include Docs-as-Code README/AGENTS and relative link integrity gate")
+	tui.RegisterOutputFlags(fs)
+}
+
+func resolveVerifyOutputMode(fs *flag.FlagSet) tui.OutputMode {
+	if fs != nil && isBoolSet(fs, "json") {
+		return tui.ModeJSON
+	}
+	if fs != nil && isBoolSet(fs, "agent-mode") {
+		return tui.ModeAgent
+	}
+	return resolveCmdOutputMode(fs)
 }
 
 // RunVerify executes the canonical verification quality gates and constructs
 // a tamper-evident, reproducible task verification evidence record.
 func RunVerify(fs *flag.FlagSet) errs.ExitCode {
+	mode := resolveVerifyOutputMode(fs)
+	tui.SetActiveOutputMode(mode)
+
 	dir, err := os.Getwd()
 	if err != nil {
 		return fail(err)
@@ -42,7 +58,6 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 	if agentID == "" {
 		agentID = "krewire-agent"
 	}
-	jsonOutput := flagBool(fs, "json")
 	ledgerPath := flagValue(fs, "ledger")
 	verifyLedgerOnly := flagBool(fs, "verify-ledger")
 
@@ -52,10 +67,24 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 		}
 		l, err := model.LoadLedgerFile(ledgerPath)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: ledger verification failed: %v\n", err)
+			if mode == tui.ModeJSON {
+				_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"verified": false, "ledger": ledgerPath, "error": err.Error()})
+			} else if mode == tui.ModeAgent {
+				fmt.Fprintf(os.Stdout, "verify-ledger status=failed file=%s error=%q\n", ledgerPath, err.Error())
+			} else {
+				fmt.Fprintf(os.Stderr, "Error: ledger verification failed: %v\n", err)
+			}
 			return errs.ExitCodeFailure
 		}
-		fmt.Printf("✓ Verification ledger integrity verified (%d blocks, task: %s, file: %s)\n", len(l.Blocks), l.TaskID, ledgerPath)
+		if mode == tui.ModeJSON {
+			enc := json.NewEncoder(os.Stdout)
+			enc.SetIndent("", "  ")
+			_ = enc.Encode(map[string]any{"verified": true, "blocks": len(l.Blocks), "task_id": l.TaskID, "ledger": ledgerPath})
+		} else if mode == tui.ModeAgent {
+			fmt.Fprintf(os.Stdout, "verify-ledger status=passed blocks=%d task=%s file=%s\n", len(l.Blocks), l.TaskID, ledgerPath)
+		} else {
+			fmt.Printf("✓ Verification ledger integrity verified (%d blocks, task: %s, file: %s)\n", len(l.Blocks), l.TaskID, ledgerPath)
+		}
 		return errs.ExitCodeSuccess
 	}
 
@@ -221,39 +250,7 @@ func RunVerify(fs *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	if jsonOutput {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(record)
-		if record.OverallVerified {
-			return errs.ExitCodeSuccess
-		}
-		return errs.ExitCodeFailure
-	}
-
-	fmt.Printf("\n── Task Verification Evidence Record [%s] ─────────────\n", record.TaskID)
-	fmt.Printf("  • Agent ID:           %s\n", record.AgentID)
-	fmt.Printf("  • Git Commit:         %s\n", record.GitCommit)
-	fmt.Printf("  • Working Tree Clean: %v\n", record.WorkingTreeClean)
-	if ledgerPath != "" {
-		fmt.Printf("  • Evidence Ledger:    Appended to %s\n", ledgerPath)
-	}
-	fmt.Printf("  • Verified Status:    %s\n\n", formatOverallVerified(record.OverallVerified))
-
-	fmt.Printf("  [EVALUATED QUALITY GATES]\n")
-	for _, g := range record.Gates {
-		statusTag := formatGateStatus(g.Status)
-		fmt.Printf("    %s %-10s (%dms) — %s\n", statusTag, g.GateID, g.DurationMs, g.Description)
-		fmt.Printf("      • Command:  %s\n", g.Command)
-		fmt.Printf("      • Exit:     %d\n", g.ExitCode)
-		fmt.Printf("      • Hash:     %s\n", g.EvidenceHash)
-		if g.Status == model.GateFailed && g.Output != "" {
-			firstLine := strings.Split(g.Output, "\n")[0]
-			fmt.Printf("      • Error:    %s\n", firstLine)
-		}
-	}
-
-	fmt.Printf("\n  Summary: %s\n\n", record.Summary)
+	renderVerifyRecord(record, ledgerPath, mode)
 
 	if record.OverallVerified {
 		return errs.ExitCodeSuccess

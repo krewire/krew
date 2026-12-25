@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -10,35 +11,51 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"time"
 
 	kiwconfig "github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/gomod"
 	"pkg.krewire.com/go/config"
 	"pkg.krewire.com/go/core/errors"
+	"pkg.krewire.com/go/core/model"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterVet configures flags for the `krew vet` command.
 func RegisterVet(fs *flag.FlagSet) {
 	fs.Bool("sec", false, "run security posture checks (secrets scan, config hygiene, gitignore)")
 	fs.Bool("vuln", false, "run vulnerability audit (govulncheck / checksum verification)")
+	tui.RegisterOutputFlags(fs)
 }
 
-// RunVet runs `go vet`, validates krewire.yaml against its JSON Schema, lints
-// every .kiw template (kiw.Lint), and runs the
+// RunVet runs `go vet`, lints every .kiw template (kiw.Lint), and runs the
 // optional security posture and vulnerability audits.
 func RunVet(fs *flag.FlagSet) errs.ExitCode {
+	mode := resolveCmdOutputMode(fs)
+	tui.SetActiveOutputMode(mode)
+
 	dir, err := os.Getwd()
 	if err != nil {
 		return fail(err)
 	}
 	mod, err := gomod.Find(dir)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew: not inside a Go module — run 'krew new <project>' first")
+		if mode == tui.ModeJSON || mode == tui.ModeAgent {
+			rep := vetReport{
+				Passed: false,
+				Checks: []vetCheckItem{{Category: "module", Name: "go.mod", Status: "fail", Detail: "not inside a Go module — run 'krew new <project>' first"}},
+			}
+			rep.recount()
+			renderVetReport(rep, mode)
+		} else {
+			fmt.Fprintln(os.Stderr, "krew: not inside a Go module — run 'krew new <project>' first")
+		}
 		return errs.ExitCodeUsage
 	}
 
 	secCheck := flagValue(fs, "sec") == "true"
 	vulnCheck := flagValue(fs, "vuln") == "true"
+	var filtered []string
 	if fs != nil {
 		for _, a := range fs.Args() {
 			switch a {
@@ -46,90 +63,196 @@ func RunVet(fs *flag.FlagSet) errs.ExitCode {
 				secCheck = true
 			case "--vuln", "-vuln", "vuln":
 				vulnCheck = true
-			}
-		}
-	}
-
-	slog.Info("running vet", "module", mod.Path)
-	args := []string{"vet", "./..."}
-	if fs != nil && len(fs.Args()) > 0 {
-		var filtered []string
-		for _, a := range fs.Args() {
-			if a != "--sec" && a != "-sec" && a != "sec" && a != "--vuln" && a != "-vuln" && a != "vuln" {
+			default:
 				filtered = append(filtered, a)
 			}
 		}
-		if len(filtered) > 0 {
-			args = append([]string{"vet"}, filtered...)
-		}
 	}
+
+	start := time.Now()
+	slog.Info("running vet", "module", mod.Path)
+
+	rep := vetReport{Module: mod.Path}
+
+	// 1. go vet
+	args := []string{"vet", "./..."}
+	if len(filtered) > 0 {
+		args = append([]string{"vet"}, filtered...)
+	}
+	var vetOut bytes.Buffer
 	cmd := exec.Command("go", args...) // #nosec G204 — user-invoked devtool
 	cmd.Dir = dir
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stdout = &vetOut
+	cmd.Stderr = &vetOut
 	if err := cmd.Run(); err != nil {
-		return errs.ExitCodeFailure
+		detail := strings.TrimSpace(vetOut.String())
+		if detail == "" {
+			detail = err.Error()
+		}
+		rep.Checks = append(rep.Checks, vetCheckItem{
+			Category: "go-vet",
+			Name:     strings.Join(append([]string{"go"}, args...), " "),
+			Status:   "fail",
+			Detail:   detail,
+		})
+	} else {
+		rep.Checks = append(rep.Checks, vetCheckItem{
+			Category: "go-vet",
+			Name:     strings.Join(append([]string{"go"}, args...), " "),
+			Status:   "pass",
+			Detail:   "zero static analysis diagnostics",
+		})
 	}
 
+	// 2. .kiw template lint
 	if issues := lintKiwFiles(dir); len(issues) > 0 {
-		fmt.Fprintln(os.Stderr, "\n── .kiw Templates ──────────────────────────────────────────")
 		for _, iss := range issues {
-			fmt.Fprintf(os.Stderr, "  ✗ [KIW] %s\n", strings.ReplaceAll(iss, "\n", "\n    "))
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "kiw",
+				Name:     "kiw lint",
+				Status:   "fail",
+				Detail:   iss,
+			})
 		}
-		return errs.ExitCodeFailure
+	} else {
+		rep.Checks = append(rep.Checks, vetCheckItem{
+			Category: "kiw",
+			Name:     "kiw lint",
+			Status:   "pass",
+			Detail:   "all .kiw templates valid",
+		})
 	}
 
+	// 3. Optional security posture checks
 	if secCheck {
-		regressions := renderSecurityAssuranceReport(os.Stdout, dir)
-		if len(regressions) > 0 {
-			fmt.Fprintf(os.Stderr, "\n✗ Security assurance quality gate failed with %d regression(s).\n", len(regressions))
-			return errs.ExitCodeFailure
+		baseline := model.GetSecurityBaseline()
+		rep.SecBaseline = &baseline
+		for _, ctrl := range baseline.Controls {
+			st := "info"
+			switch ctrl.Status {
+			case model.ControlVerified:
+				st = "pass"
+			case model.ControlConfigDependent:
+				st = "warn"
+			}
+			detail := ctrl.Description
+			if ctrl.Responsibility != "" {
+				detail += " (responsibility: " + string(ctrl.Responsibility) + ")"
+			}
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "sec",
+				Name:     ctrl.Name,
+				Status:   st,
+				Detail:   detail,
+			})
 		}
-		fmt.Fprintln(os.Stdout, "\n  ✓ Security assurance baseline: passed (zero regressions)")
+		postureIssues := auditSecurityPosture(dir)
+		if len(postureIssues) > 0 {
+			for _, iss := range postureIssues {
+				rep.Checks = append(rep.Checks, vetCheckItem{
+					Category: "sec",
+					Name:     "regression",
+					Status:   "fail",
+					Detail:   iss,
+				})
+			}
+		} else {
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "sec",
+				Name:     "regression",
+				Status:   "pass",
+				Detail:   "zero plaintext secrets; dynamic env references upheld",
+			})
+		}
 	}
 
+	// 4. Optional vulnerability & supply-chain checks
 	if vulnCheck {
-		fmt.Fprintln(os.Stdout, "\n── Vulnerability & Supply Chain Audit ──────────────────────")
-		// Check 1: go mod verify
 		verifyCmd := exec.Command("go", "mod", "verify")
 		verifyCmd.Dir = dir
 		if out, err := verifyCmd.CombinedOutput(); err != nil {
-			fmt.Fprintf(os.Stderr, "  ✗ [VULN] go mod verify failed: %s\n", strings.TrimSpace(string(out)))
-			return errs.ExitCodeFailure
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "vuln",
+				Name:     "go mod verify",
+				Status:   "fail",
+				Detail:   strings.TrimSpace(string(out)),
+			})
+		} else {
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "vuln",
+				Name:     "go mod verify",
+				Status:   "pass",
+				Detail:   "module checksums verified",
+			})
 		}
-		fmt.Fprintln(os.Stdout, "  ✓ Module checksum integrity: verified (go mod verify)")
 
-		// Check 2: Minimum Go runtime toolchain advisory check
-		if mod != nil && mod.GoVersion != "" {
+		if mod.GoVersion != "" {
 			if err := gomod.CheckGoVersion(runtime.Version(), mod.GoVersion); err != nil {
-				fmt.Fprintf(os.Stderr, "  ✗ [VULN] %s\n", err)
-				return errs.ExitCodeFailure
+				rep.Checks = append(rep.Checks, vetCheckItem{
+					Category: "vuln",
+					Name:     "go toolchain",
+					Status:   "fail",
+					Detail:   err.Error(),
+				})
+			} else {
+				rep.Checks = append(rep.Checks, vetCheckItem{
+					Category: "vuln",
+					Name:     "go toolchain",
+					Status:   "pass",
+					Detail:   fmt.Sprintf("%s satisfies minimum %s", runtime.Version(), mod.GoVersion),
+				})
 			}
-			fmt.Fprintf(os.Stdout, "  ✓ Go toolchain version: %s matches minimum required %s\n", runtime.Version(), mod.GoVersion)
 		}
 
-		// Check 3: govulncheck if available
-		if err := runGovulncheck(dir); err != nil {
-			fmt.Fprintf(os.Stderr, "  ✗ [VULN] %s\n", err)
-			return errs.ExitCodeFailure
+		if out, err := runGovulncheckCapture(dir); err != nil {
+			detail := strings.TrimSpace(out)
+			if detail == "" {
+				detail = err.Error()
+			}
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "vuln",
+				Name:     "govulncheck",
+				Status:   "fail",
+				Detail:   detail,
+			})
+		} else if out == "MISSING" {
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "vuln",
+				Name:     "govulncheck",
+				Status:   "info",
+				Detail:   "govulncheck not found in PATH (install golang.org/x/vuln/cmd/govulncheck@latest for deep CVE scans)",
+			})
+		} else {
+			rep.Checks = append(rep.Checks, vetCheckItem{
+				Category: "vuln",
+				Name:     "govulncheck",
+				Status:   "pass",
+				Detail:   "zero known CVEs",
+			})
 		}
-		fmt.Fprintln(os.Stdout, "  ✓ Vulnerability audit: passed (zero known CVEs)")
 	}
 
+	rep.DurationMS = time.Since(start).Milliseconds()
+	rep.recount()
+	renderVetReport(rep, mode)
+	if !rep.Passed {
+		return errs.ExitCodeFailure
+	}
 	return errs.ExitCodeSuccess
 }
 
-func runGovulncheck(dir string) error {
+func runGovulncheckCapture(dir string) (string, error) {
 	bin, err := exec.LookPath("govulncheck")
 	if err != nil {
-		fmt.Fprintln(os.Stdout, "  ℹ govulncheck not found in PATH (run 'go install golang.org/x/vuln/cmd/govulncheck@latest' for deep AST CVE scans)")
-		return nil
+		return "MISSING", nil
 	}
+	var buf bytes.Buffer
 	cmd := exec.Command(bin, "./...")
 	cmd.Dir = dir
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	return cmd.Run()
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	err = cmd.Run()
+	return buf.String(), err
 }
 
 func auditSecurityPosture(dir string) []string {
