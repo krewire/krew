@@ -66,7 +66,6 @@ func DefaultToolPolicies(allowAnon bool) map[string]mcpserver.Policy {
 		"krew_inspect_project":    readPolicy,
 		"krew_list_routes":        readPolicy,
 		"krew_get_metrics":        readPolicy,
-		"krew_check_guard":        readPolicy,
 		"krew_ecosystem_topology": readPolicy,
 		"krew_make_scaffold":      writePolicy,
 	}

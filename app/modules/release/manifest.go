@@ -25,7 +25,7 @@ type Manifest struct {
 // Modules lists the ecosystem modules in dependency order (dependencies first).
 var Modules = []Manifest{
 	{Name: "krewire", Dir: "go", VersionFile: "core/version/version.go", Tier: model.TierFree},
-	{Name: "krew", Dir: "krew", VersionFile: "version/version.go", Tier: model.TierEnterprise},
+	{Name: "krew", Dir: "krew", VersionFile: "app/modules/version/version.go", Tier: model.TierEnterprise},
 	{Name: "auth", Dir: "auth", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "cloud", Dir: "cloud", VersionFile: "version/version.go", Tier: model.TierFree},
 	{Name: "dash", Dir: "dash", VersionFile: "version/version.go", Tier: model.TierFree},
@@ -65,8 +65,8 @@ var DefaultRequirements = map[string]map[string]version.Version{
 }
 
 var (
-	versionDeclRe = regexp.MustCompile(`var\s+(?:Current)?Version\s*=\s*(?:version\.)?MustParseVersion\("([^"]+)"\)`)
-	reqItemRe     = regexp.MustCompile(`"([a-zA-Z0-9_-]+)"\s*:\s*(?:version\.)?MustParseVersion\("([^"]+)"\)`)
+	versionDeclRe = regexp.MustCompile(`var\s+(?:Current)?Version\s*=\s*(?:[A-Za-z_][A-Za-z0-9_]*\.)?MustParseVersion\("([^"]+)"\)`)
+	reqItemRe     = regexp.MustCompile(`"([a-zA-Z0-9_-]+)"\s*:\s*(?:[A-Za-z_][A-Za-z0-9_]*\.)?MustParseVersion\("([^"]+)"\)`)
 )
 
 // FindWorkspaceRoot walks up from working directory or executable location to locate the ecosystem workspace root.
