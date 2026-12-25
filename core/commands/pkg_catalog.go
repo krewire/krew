@@ -121,7 +121,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "cache",
-			ImportPath:           "pkg.krewire.com/go/data/cache",
+			ImportPath:           "pkg.krewire.com/go/cache",
 			Layer:                2,
 			Purpose:              "Multi-driver caching interface (Memory, File, Redis) with TTL eviction",
 			License:              "MIT",
@@ -143,7 +143,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "storage",
-			ImportPath:           "pkg.krewire.com/go/data/storage",
+			ImportPath:           "pkg.krewire.com/go/storage",
 			Layer:                2,
 			Purpose:              "Backend-independent object storage abstraction (disk, memory)",
 			License:              "MIT",
