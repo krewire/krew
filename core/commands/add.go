@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/devtools/resolver"
+	"github.com/krewire/krew/core/resolver"
 	"pkg.krewire.com/go/ui/components"
 	kiwdsl "pkg.krewire.com/go/ui/kiw"
 )

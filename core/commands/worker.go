@@ -12,7 +12,7 @@ import (
 	"syscall"
 
 	"github.com/krewire/krew/core/config"
-	"pkg.krewire.com/go/cloud/worker"
+	"pkg.krewire.com/go/async/worker"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/data/storage"
 )

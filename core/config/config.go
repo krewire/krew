@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"pkg.krewire.com/go/cloud/infra/provider"
+	"pkg.krewire.com/go/infra/provider"
 	"pkg.krewire.com/go/web/server/ssg"
 )
 

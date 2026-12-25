@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/devtools/resolver"
+	"github.com/krewire/krew/core/resolver"
 	"pkg.krewire.com/go/web/svelte"
 	"pkg.krewire.com/go/web/tailwind"
 	"pkg.krewire.com/go/web/vue"

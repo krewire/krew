@@ -13,7 +13,7 @@ import (
 	"github.com/krewire/krew/core/buildinfo"
 	"github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/shape"
-	"pkg.krewire.com/go/cloud/deploy"
+	"pkg.krewire.com/go/infra/deploy"
 	"pkg.krewire.com/go/core/errors"
 )
 

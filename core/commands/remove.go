@@ -8,7 +8,7 @@ import (
 
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
-	"pkg.krewire.com/go/devtools/resolver"
+	"github.com/krewire/krew/core/resolver"
 )
 
 func RegisterRemove(fs *flag.FlagSet) {}

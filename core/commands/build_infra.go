@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/core/config"
-	"pkg.krewire.com/go/cloud/infra/provider"
-	"pkg.krewire.com/go/cloud/infra/schema"
+	"pkg.krewire.com/go/infra/provider"
+	"pkg.krewire.com/go/infra/schema"
 	"pkg.krewire.com/go/core/errors"
 )
 

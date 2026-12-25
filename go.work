@@ -15,8 +15,7 @@ use (
 	../go/web
 	../go/security
 	../go/messaging
-	../go/cloud
-	../go/devtools
+	../go/infra
 	../go/testing
 	../go/async
 	../go/observability
