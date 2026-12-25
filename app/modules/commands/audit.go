@@ -75,7 +75,7 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		rows := make([][]string, 0, len(rules))
 		for _, r := range rules {
 			sev := string(r.Severity)
-			if mode != tui.ModeAgent {
+			if mode != tui.ModePlain && mode != tui.ModeAgent {
 				sev = ui.out.Badge(sev, sev)
 			}
 			rows = append(rows, []string{r.ID, sev, string(r.Category), r.Title})

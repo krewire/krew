@@ -40,6 +40,9 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 		if isBoolSet(set, "ui") {
 			return tui.ModeUI
 		}
+		if isBoolSet(set, "plain") {
+			return tui.ModePlain
+		}
 		if isBoolSet(set, "text") {
 			return tui.ModeText
 		}
@@ -49,7 +52,7 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 
 func newCmdTUI() cmdTUI {
 	mode := tui.ActiveOutputMode()
-	plain := mode == tui.ModeAgent || mode == tui.ModeJSON
+	plain := mode == tui.ModePlain || mode == tui.ModeAgent || mode == tui.ModeJSON
 	outW := promptOut
 	if outW == nil {
 		outW = os.Stdout
