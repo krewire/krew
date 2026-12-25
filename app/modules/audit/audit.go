@@ -37,7 +37,7 @@ var (
 	}
 
 	secretRe    = regexp.MustCompile(`(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{24,})`)
-	sqlFmtRe    = regexp.MustCompile(`(?i)fmt\.Sprintf\(\s*["'\x60][^"'\x60]*\b(SELECT|INSERT|UPDATE|DELETE)\b[^"'\x60]*%[svqd]`)
+	sqlFmtRe    = regexp.MustCompile(`(?i)fmt\.Sprintf\(\s*["'\x60][^"'\x60]*\b(SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b[^"'\x60]*%[svqd]`)
 	shellExecRe = regexp.MustCompile(`exec\.Command(Context)?\([^)]*"(sh|bash)"\s*,\s*"-c"`)
 	tlsSkipRe   = regexp.MustCompile(`InsecureSkipVerify\s*:\s*true`)
 	permRe      = regexp.MustCompile(`\b0o?(777|666)\b`)
