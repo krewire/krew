@@ -16,6 +16,7 @@ import (
 // RegisterAudit registers flags for `krew audit`.
 func RegisterAudit(fs *flag.FlagSet) {
 	fs.Bool("json", false, "emit audit report or rules as JSON to stdout")
+	fs.Bool("ui", false, "launch full-screen interactive TrueColor TUI audit dashboard")
 	fs.String("out", "", "custom JSON output file path (default: .krewire/audit/audit-<timestamp>.json + latest.json)")
 	fs.Bool("no-write", false, "do not write JSON report files to .krewire/audit/")
 	fs.String("fail-on", "high", "exit non-zero on findings at or above severity: critical, high, medium, low, info, none")
@@ -119,7 +120,12 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	if asJSON {
+	useUI := flagBool(subFs, "ui") || flagBool(fs, "ui")
+	if useUI && !asJSON && term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) {
+		if err := runAuditUI(rep); err != nil {
+			ui.err.Error(fmt.Sprintf("audit ui: %v", err))
+		}
+	} else if asJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
