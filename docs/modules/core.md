@@ -32,7 +32,7 @@
 
 ### Developer Server, MCP & Diagnostics (`dashboard`, `mcp`, `bench`)
 - `core/dashboard`: `NewServer(root, cfg, env, host, port)` (`DefaultDashboardHost = "127.0.0.1"`, `DefaultDashboardPort = "4000"`). Exposes `Handler()` with `/`, `/api/info`, `/api/metrics`, `/api/health`, SSE telemetry (`DefaultDashboardPulseInterval = 2 * time.Second`), and mounted MCP endpoints.
-- `core/mcp`: Native JSON-RPC 2.0 Model Context Protocol server (`ProtocolVersion = "2024-11-05"`, `NewServer(root, config)`, `HandleRequest(ctx, req)`) over stdio and HTTP.
+- `core/mcp`: Native JSON-RPC 2.0 Model Context Protocol server (`ProtocolVersion = "2024-11-05"`, `NewServer(root, config)`, `HandleRequest(ctx, req)`) over stdio and HTTP/SSE, with optional `SecurityConfig` (`BuildSecurityConfigFromEnv`) integrating JWT/PAT/OIDC/SAML authentication, SSO endpoints (`/mcp/sso/oidc/*`, `/mcp/sso/saml/*`), license tiering, RBAC tool gating, per-tier rate limiting, and audit logging (`--jwt-secret`, `--require-auth`, `KREW_MCP_*`).
 - `core/bench`: `CanonicalInventory`, `CurrentEnvironment`, `FormatReportSummary`, `DefaultPolicy()`, and `CompareReports()` for benchmark regression tracking.
 
 ### Build Provenance, Versioning & Release (`buildinfo`, `release`, `version`)

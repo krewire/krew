@@ -23,6 +23,9 @@ import (
 	"github.com/krewire/krew/core/shape"
 	"pkg.krewire.com/go/app/scaffold"
 	"pkg.krewire.com/go/core/model"
+	mcpauth "pkg.krewire.com/go/mcp/auth"
+	mcpserver "pkg.krewire.com/go/mcp/server"
+	"pkg.krewire.com/go/security/auth/rbac"
 	"pkg.krewire.com/go/security/http"
 )
 
@@ -66,6 +69,7 @@ type Server struct {
 	root      string
 	config    *kiwconfig.Config
 	startTime time.Time
+	security  *SecurityConfig
 }
 
 // NewServer initializes a new MCP Server for the given project root and config.
@@ -77,11 +81,41 @@ func NewServer(root string, config *kiwconfig.Config) *Server {
 	}
 }
 
+// SetSecurity attaches an optional SecurityConfig for authentication, SSO,
+// license tiering, RBAC, and audit logging.
+func (s *Server) SetSecurity(cfg *SecurityConfig) {
+	s.security = cfg.withDefaults()
+}
+
 // HandleRequest processes an incoming JSON-RPC request and returns a response,
 // or nil if the request was a notification.
 func (s *Server) HandleRequest(ctx context.Context, req Request) *Response {
 	if req.ID == nil && strings.HasPrefix(req.Method, "notifications/") {
 		return nil // Notifications do not receive a response
+	}
+
+	if s.security != nil && s.security.EnforcePolicy && req.Method != "initialize" && req.Method != "ping" {
+		p := mcpauth.PrincipalFromContext(ctx)
+		if p == nil && !s.security.AllowAnonymous {
+			return &Response{JSONRPC: "2.0", ID: req.ID, Error: &Error{Code: CodeUnauthenticated, Message: "authentication required"}}
+		}
+		if p != nil && s.security.TierLimiter != nil {
+			key := "user:" + p.UserID
+			if p.TenantID != "" {
+				key = "tenant:" + p.TenantID
+			}
+			if ok, retryAfter, _ := s.security.TierLimiter.Allow(key, p.EffectiveTier()); !ok {
+				s.security.recordAudit(ctx, p, "mcp.quota.exceeded", "mcp", req.Method, "denied", map[string]any{
+					"tier":        p.EffectiveTier(),
+					"retry_after": retryAfter.Seconds(),
+				})
+				return &Response{JSONRPC: "2.0", ID: req.ID, Error: &Error{
+					Code:    CodeRateLimited,
+					Message: mcpserver.ErrRateLimited.Error(),
+					Data:    map[string]any{"retry_after_seconds": int(retryAfter.Seconds()), "tier": p.EffectiveTier()},
+				}}
+			}
+		}
 	}
 
 	res, err := s.dispatch(ctx, req.Method, req.Params)
@@ -342,9 +376,23 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 		var p struct {
 			Name      string          `json:"name"`
 			Arguments json.RawMessage `json:"arguments"`
+			TenantID  string          `json:"tenant_id,omitempty"`
 		}
 		if err := json.Unmarshal(paramsRaw, &p); err != nil {
 			return nil, &Error{Code: CodeInvalidParams, Message: "invalid tool call parameters"}
+		}
+		if s.security != nil && s.security.EnforcePolicy {
+			principal := mcpauth.PrincipalFromContext(ctx)
+			pol, hasPol := s.security.ToolPolicies[p.Name]
+			if !hasPol {
+				pol = mcpserver.Policy{AllowAnonymous: s.security.AllowAnonymous}
+			}
+			defaultPerm := rbac.Permission{Resource: "tools", Action: p.Name}
+			if err := mcpserver.Authorize(s.security.RBAC, principal, p.TenantID, pol, defaultPerm); err != nil {
+				s.security.recordAudit(ctx, principal, "mcp.tool.denied", "tools", p.Name, "denied", map[string]any{"reason": err.Error()})
+				return nil, mapPolicyError(err)
+			}
+			s.security.recordAudit(ctx, principal, "mcp.tool.call", "tools", p.Name, "success", nil)
 		}
 		resultText, structured, isErr := s.callTool(ctx, p.Name, p.Arguments)
 		resp := map[string]any{
@@ -520,6 +568,7 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 			workingTreeClean = false
 		}
 
+		pkgPatterns := goVerifyTargets(s.root)
 		gateDefs := []struct {
 			ID          string
 			Type        model.QualityGateType
@@ -529,9 +578,9 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 			Required    bool
 		}{
 			{ID: "fmt", Type: model.GateTypeFormat, Description: "Go code formatting check (gofmt -l .)", Command: "gofmt", Args: []string{"-l", "."}, Required: true},
-			{ID: "vet", Type: model.GateTypeStatic, Description: "Go static analysis and vet checks (go vet ./...)", Command: "go", Args: []string{"vet", "./..."}, Required: true},
-			{ID: "test", Type: model.GateTypeTest, Description: "Automated unit and integration test suite (go test ./...)", Command: "go", Args: []string{"test", "./..."}, Required: true},
-			{ID: "build", Type: model.GateTypeBuild, Description: "Go-First static compilation check (go build ./...)", Command: "go", Args: []string{"build", "./..."}, Required: true},
+			{ID: "vet", Type: model.GateTypeStatic, Description: "Go static analysis and vet checks (go vet ./...)", Command: "go", Args: append([]string{"vet"}, pkgPatterns...), Required: true},
+			{ID: "test", Type: model.GateTypeTest, Description: "Automated unit and integration test suite (go test ./...)", Command: "go", Args: append([]string{"test"}, pkgPatterns...), Required: true},
+			{ID: "build", Type: model.GateTypeBuild, Description: "Go-First static compilation check (go build ./...)", Command: "go", Args: append([]string{"build"}, pkgPatterns...), Required: true},
 		}
 
 		if _, err := os.Stat(filepath.Join(s.root, "layering_test.go")); err == nil {
@@ -769,4 +818,50 @@ func (s *Server) collectRoutes() []map[string]string {
 		return nil
 	})
 	return routes
+}
+
+// goVerifyTargets returns "./..." for single-module directories or expands
+// go.work module entries (e.g. "./ai/...") when no root go.mod exists.
+func goVerifyTargets(root string) []string {
+	if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil {
+		return []string{"./..."}
+	}
+	data, err := os.ReadFile(filepath.Join(root, "go.work"))
+	if err != nil {
+		return []string{"./..."}
+	}
+	var targets []string
+	inUse := false
+	for _, raw := range strings.Split(string(data), "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		if strings.HasPrefix(line, "use (") {
+			inUse = true
+			continue
+		}
+		if inUse && line == ")" {
+			inUse = false
+			continue
+		}
+		if strings.HasPrefix(line, "use ") {
+			mod := strings.TrimSpace(strings.TrimPrefix(line, "use "))
+			mod = strings.Trim(mod, `"`)
+			if mod != "" {
+				targets = append(targets, strings.TrimRight(mod, "/")+"/...")
+			}
+			continue
+		}
+		if inUse {
+			mod := strings.Trim(line, `"`)
+			if mod != "" {
+				targets = append(targets, strings.TrimRight(mod, "/")+"/...")
+			}
+		}
+	}
+	if len(targets) == 0 {
+		return []string{"./..."}
+	}
+	return targets
 }

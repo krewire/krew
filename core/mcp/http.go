@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -47,6 +48,9 @@ type SecurityOptions struct {
 
 	// QueueSize limits the buffered responses per SSE session (default: 32).
 	QueueSize int
+
+	// Security configures JWT/PAT/OIDC/SAML authentication, tiering, RBAC, and audit logging.
+	Security *SecurityConfig
 }
 
 // ipRateLimiter implements an in-memory sliding window rate limiter per client IP.
@@ -135,6 +139,9 @@ func NewHTTPTransport(srv *Server, opts ...SecurityOptions) *HTTPTransport {
 	if sec.QueueSize <= 0 {
 		sec.QueueSize = 32
 	}
+	if sec.Security != nil {
+		srv.SetSecurity(sec.Security.withDefaults())
+	}
 	return &HTTPTransport{
 		srv:      srv,
 		sec:      sec,
@@ -166,6 +173,17 @@ func (h *HTTPTransport) Mount(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc(prefix+"/", h.handleRoot)
 	mux.HandleFunc(ssePath, h.handleSSE)
 	mux.HandleFunc(msgPath, h.handleMessage)
+
+	if sec := h.srv.security; sec != nil {
+		if sec.OIDCSSO != nil {
+			mux.HandleFunc(prefix+"/sso/oidc/login", sec.OIDCSSO.HandleLogin)
+			mux.HandleFunc(prefix+"/sso/oidc/callback", sec.OIDCSSO.HandleCallback)
+		}
+		if sec.SAMLSSO != nil {
+			mux.HandleFunc(prefix+"/sso/saml/metadata", sec.SAMLSSO.HandleMetadata)
+			mux.HandleFunc(prefix+"/sso/saml/acs", sec.SAMLSSO.HandleACS)
+		}
+	}
 }
 
 // wantsEventStream reports whether the client asked for an SSE stream, either
@@ -228,6 +246,16 @@ func (h *HTTPTransport) handleRoot(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("WWW-Authenticate", `Bearer realm="krew-mcp"`)
 		http.Error(w, "unauthorized: valid authentication token required", http.StatusUnauthorized)
 		return
+	}
+
+	if sec := h.srv.security; sec != nil {
+		ctx, _, code, err := sec.authenticateRequest(r)
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="krew-mcp"`)
+			http.Error(w, "unauthorized: "+err.Error(), code)
+			return
+		}
+		r = r.WithContext(ctx)
 	}
 
 	if !h.checkRateLimit(w, r) {
@@ -470,6 +498,16 @@ func (h *HTTPTransport) handleSSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if sec := h.srv.security; sec != nil {
+		ctx, _, code, err := sec.authenticateRequest(r)
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="krew-mcp"`)
+			http.Error(w, "unauthorized: "+err.Error(), code)
+			return
+		}
+		r = r.WithContext(ctx)
+	}
+
 	if !h.checkRateLimit(w, r) {
 		return
 	}
@@ -567,6 +605,16 @@ func (h *HTTPTransport) handleMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if sec := h.srv.security; sec != nil {
+		ctx, _, code, err := sec.authenticateRequest(r)
+		if err != nil {
+			w.Header().Set("WWW-Authenticate", `Bearer realm="krew-mcp"`)
+			http.Error(w, "unauthorized: "+err.Error(), code)
+			return
+		}
+		r = r.WithContext(ctx)
+	}
+
 	if !h.checkRateLimit(w, r) {
 		return
 	}
@@ -635,7 +683,25 @@ func (h *HTTPTransport) handleMessage(w http.ResponseWriter, r *http.Request) {
 	// Direct synchronous HTTP response
 	w.Header().Set("Content-Type", "application/json")
 	if resp != nil {
-		w.WriteHeader(http.StatusOK)
+		status := http.StatusOK
+		if resp.Error != nil {
+			switch resp.Error.Code {
+			case CodeUnauthenticated:
+				status = http.StatusUnauthorized
+			case CodeTierRequired:
+				status = http.StatusPaymentRequired
+			case CodeForbidden:
+				status = http.StatusForbidden
+			case CodeRateLimited:
+				status = http.StatusTooManyRequests
+				if data, ok := resp.Error.Data.(map[string]any); ok {
+					if secVal, ok := data["retry_after_seconds"].(int); ok && secVal > 0 {
+						w.Header().Set("Retry-After", strconv.Itoa(secVal))
+					}
+				}
+			}
+		}
+		w.WriteHeader(status)
 		_ = json.NewEncoder(w).Encode(resp)
 	} else {
 		w.WriteHeader(http.StatusNoContent)

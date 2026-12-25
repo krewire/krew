@@ -25,6 +25,8 @@ func RegisterMCP(fs *flag.FlagSet) {
 	fs.String("host", "127.0.0.1", "host address for HTTP/SSE MCP server (loopback default)")
 	fs.String("auth-token", "", "authentication token required for HTTP/SSE MCP requests (mandatory for non-loopback binds)")
 	fs.String("token", "", "alias for --auth-token")
+	fs.String("jwt-secret", "", "HS256 JWT secret for Bearer token authentication and SSO session issuance")
+	fs.Bool("require-auth", false, "require authentication (JWT, PAT, OIDC, or --auth-token) on all MCP requests")
 	fs.String("allowed-origins", "", "comma-separated list of additional allowed HTTP Origin values")
 	fs.String("allowed-hosts", "", "comma-separated list of additional allowed Host header values")
 }
@@ -115,6 +117,7 @@ func RunMCP(fs *flag.FlagSet) errs.ExitCode {
 			AllowedOrigins: allowedOrigins,
 			AllowedHosts:   allowedHosts,
 			AuthToken:      authToken,
+			Security:       mcp.BuildSecurityConfigFromEnv(flagValue(fs, "jwt-secret"), flagProvided(fs, "require-auth")),
 		}
 
 		addr := net.JoinHostPort(host, port)

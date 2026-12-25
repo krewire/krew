@@ -6,12 +6,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"sync"
 )
 
 // RunStdio reads newline-delimited JSON-RPC 2.0 messages from in, dispatches them
 // to the MCP server, and writes responses to out.
 func RunStdio(ctx context.Context, srv *Server, in io.Reader, out io.Writer) error {
+	if out == os.Stdout {
+		realOut := os.Stdout
+		os.Stdout = os.Stderr
+		defer func() { os.Stdout = realOut }()
+		out = realOut
+	}
 	scanner := bufio.NewScanner(in)
 	const maxCapacity = 10 * 1024 * 1024 // 10MB max buffer for large project structures
 	buf := make([]byte, 64*1024)
