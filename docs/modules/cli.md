@@ -16,6 +16,18 @@
   1. Calls `cli.BuildApp("krew")` to assemble the command tree, flags, hints, and registered database drivers.
   2. Invokes `app.Run(os.Args[1:])` and passes the exit code to `os.Exit`.
 
+## Database Inspection (`krew db`)
+
+`krew db` inspects and queries SQLite, PostgreSQL (`pgx`), and MySQL/MariaDB databases using `APP_DATABASE_DSN`, `DATABASE_URL`, `krewire.yaml`, or `--dsn`:
+
+- `krew db tables` (`list`, `ls`) — list tables and views
+- `krew db show <table>` (`select`, `rows`) — display rows (`--limit`, `--offset`, `--where`, `--order`, `--columns`, `--json`)
+- `krew db schema <table>` (`desc`, `describe`) — inspect columns, types, nullability, defaults, and primary keys
+- `krew db count <table>` — count rows (supports `--where`, `--json`)
+- `krew db query "<sql>"` (`sql`) — run read-only SQL (pass `--write` for mutations)
+- `krew db ping` (`status`) — verify connectivity, dialect, and latency (passwords redacted)
+- `krew db seed [flags]` — delegate to `krew seed`
+
 ## Build & Install
 
 ```bash
