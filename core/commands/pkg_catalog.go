@@ -143,7 +143,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "storage",
-			ImportPath:           "pkg.krewire.com/go/storage",
+			ImportPath:           "pkg.krewire.com/go/data/storage",
 			Layer:                2,
 			Purpose:              "Backend-independent object storage abstraction (disk, memory)",
 			License:              "MIT",
