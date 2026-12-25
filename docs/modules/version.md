@@ -12,8 +12,8 @@
 
 ## Key Declarations (`app/modules/version/version.go`)
 
-- `Version`: Semantic release version (`0.2.3`).
-- `EcosystemRequires`: Minimum compatible dependency map (`"krewire": 0.4.3`).
+- `Version`: Semantic release version (`0.3.0`).
+- `EcosystemRequires`: Minimum compatible dependency map (`"krewire": 0.6.0`).
 - `VersionString() string`: Returns the active version string (honoring build-time `rawVersion` override when set).
 
 ## Verification

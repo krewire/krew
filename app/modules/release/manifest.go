@@ -49,18 +49,18 @@ var DefaultRequirements = map[string]map[string]version.Version{
 	"krewire": {},
 	"krew":    kiwver.EcosystemRequires,
 	"auth": {
-		"krewire": ver.MustParseVersion("0.4.3"),
+		"krewire": ver.MustParseVersion("0.6.0"),
 	},
 	"cloud": {
-		"krewire": ver.MustParseVersion("0.4.3"),
-		"auth":    ver.MustParseVersion("0.2.0"),
+		"krewire": ver.MustParseVersion("0.6.0"),
+		"auth":    ver.MustParseVersion("0.3.0"),
 	},
 	"dash": {
-		"krewire": ver.MustParseVersion("0.4.3"),
-		"auth":    ver.MustParseVersion("0.2.0"),
+		"krewire": ver.MustParseVersion("0.6.0"),
+		"auth":    ver.MustParseVersion("0.3.0"),
 	},
 	"agent": {
-		"krewire": ver.MustParseVersion("0.4.3"),
+		"krewire": ver.MustParseVersion("0.6.0"),
 	},
 }
 

@@ -6,7 +6,7 @@ import (
 
 var rawVersion = ""
 
-var Version = ver.MustParseVersion("0.2.3")
+var Version = ver.MustParseVersion("0.3.0")
 
 func VersionString() string {
 	if rawVersion != "" {
@@ -19,5 +19,5 @@ func VersionString() string {
 // (version/version.go), which is the file release tooling reads and edits; a
 // test keeps the two declarations identical.
 var EcosystemRequires = map[string]ver.Version{
-	"krewire": ver.MustParseVersion("0.4.3"),
+	"krewire": ver.MustParseVersion("0.6.0"),
 }
