@@ -11,7 +11,7 @@ import (
 )
 
 func TestBuildDist_SingleTargetAndChecksums(t *testing.T) {
-	krewDir, err := filepath.Abs(filepath.Join("..", ".."))
+	krewDir, err := filepath.Abs(filepath.Join("..", "..", ".."))
 	if err != nil {
 		t.Fatal(err)
 	}

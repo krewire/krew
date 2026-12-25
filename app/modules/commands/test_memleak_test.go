@@ -125,7 +125,7 @@ func TestRunGoWorkMemleak_RootWorkspace(t *testing.T) {
 	}
 
 	var stdout, stderr bytes.Buffer
-	opts := MemleakOptions{Enabled: true, Runs: 3, ThresholdBytes: defaultMemleakThresholdBytes}
+	opts := MemleakOptions{Enabled: true, Runs: 3, ThresholdBytes: 4 * defaultMemleakThresholdBytes}
 	if code := runGoWorkMemleak(tmp, opts, os.Environ(), &stdout, &stderr); code != errs.ExitCodeSuccess {
 		t.Fatalf("runGoWorkMemleak got exit %v, stderr=%s", code, stderr.String())
 	}

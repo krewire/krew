@@ -131,10 +131,10 @@ func TestMake_Handler(t *testing.T) {
 		t.Fatalf("RunMake handler failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "internal", "handlers", "create_user.go")
+	target := filepath.Join(root, "app", "modules", "create_users", "handler.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected internal/handlers/create_user.go to exist: %v", err)
+		t.Fatalf("expected app/modules/create_users/handler.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, `func CreateUserHandler`) {
@@ -157,9 +157,9 @@ func TestMake_Migration(t *testing.T) {
 		t.Fatalf("RunMake migration failed with code %v", code)
 	}
 
-	entries, err := os.ReadDir(filepath.Join(root, "data", "migrations"))
+	entries, err := os.ReadDir(filepath.Join(root, "database", "migrations"))
 	if err != nil || len(entries) == 0 {
-		t.Fatalf("expected data/migrations/ directory with created file: %v", err)
+		t.Fatalf("expected database/migrations/ directory with created file: %v", err)
 	}
 
 	var foundGo string
@@ -173,7 +173,7 @@ func TestMake_Migration(t *testing.T) {
 		t.Fatalf("expected migration filename suffix _create_teams.go in %v", entries)
 	}
 
-	b, _ := os.ReadFile(filepath.Join(root, "data", "migrations", foundGo))
+	b, _ := os.ReadFile(filepath.Join(root, "database", "migrations", foundGo))
 	content := string(b)
 	if !strings.Contains(content, "s.Create(\"teams\"") || !strings.Contains(content, "s.DropIfExists(\"teams\")") {
 		t.Errorf("expected Laravel-style schema builder syntax in: %s", content)
@@ -195,9 +195,9 @@ func TestMake_MigrationSQL(t *testing.T) {
 		t.Fatalf("RunMake migration failed with code %v", code)
 	}
 
-	entries, err := os.ReadDir(filepath.Join(root, "data", "migrations"))
+	entries, err := os.ReadDir(filepath.Join(root, "database", "migrations"))
 	if err != nil || len(entries) == 0 {
-		t.Fatalf("expected data/migrations/ directory with created file: %v", err)
+		t.Fatalf("expected database/migrations/ directory with created file: %v", err)
 	}
 
 	var foundSQL string
@@ -211,7 +211,7 @@ func TestMake_MigrationSQL(t *testing.T) {
 		t.Fatalf("expected migration filename suffix _create_items.sql in %v", entries)
 	}
 
-	b, _ := os.ReadFile(filepath.Join(root, "data", "migrations", foundSQL))
+	b, _ := os.ReadFile(filepath.Join(root, "database", "migrations", foundSQL))
 	content := string(b)
 	if !strings.Contains(content, "-- +up") || !strings.Contains(content, "-- +down") {
 		t.Errorf("expected SQL migration markers in: %s", content)
@@ -233,10 +233,10 @@ func TestMake_Model(t *testing.T) {
 		t.Fatalf("RunMake model failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "internal", "models", "account.go")
+	target := filepath.Join(root, "app", "modules", "accounts", "model.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected internal/models/account.go to exist: %v", err)
+		t.Fatalf("expected app/modules/accounts/model.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, "type Account struct") || (!strings.Contains(content, "orm.BaseModel") && !strings.Contains(content, `json:"created_at"`)) {
@@ -259,10 +259,10 @@ func TestMake_Seeder(t *testing.T) {
 		t.Fatalf("RunMake seeder failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "seeds", "user_seeder.go")
+	target := filepath.Join(root, "database", "seeds", "user_seeder.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected seeds/user_seeder.go to exist: %v", err)
+		t.Fatalf("expected database/seeds/user_seeder.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, "seeder.Register") || !strings.Contains(content, "UserSeeder") {
@@ -285,10 +285,10 @@ func TestMake_Factory(t *testing.T) {
 		t.Fatalf("RunMake factory failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "factories", "user_factory.go")
+	target := filepath.Join(root, "database", "factories", "user_factory.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected factories/user_factory.go to exist: %v", err)
+		t.Fatalf("expected database/factories/user_factory.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, "UserFactory") || !strings.Contains(content, "seeder.NewFactory") {
@@ -311,14 +311,14 @@ func TestMake_Repository(t *testing.T) {
 		t.Fatalf("RunMake repository failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "internal", "repositories", "user_repository.go")
+	target := filepath.Join(root, "app", "modules", "users", "repository.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected internal/repositories/user_repository.go to exist: %v", err)
+		t.Fatalf("expected app/modules/users/repository.go to exist: %v", err)
 	}
 	content := string(b)
-	if !strings.Contains(content, "UserRepository") || !strings.Contains(content, "repository.Repository") {
-		t.Errorf("expected UserRepository content, got: %s", content)
+	if !strings.Contains(content, "NewRepository") || !strings.Contains(content, "repository.New") {
+		t.Errorf("expected domain repository content, got: %s", content)
 	}
 }
 
@@ -337,10 +337,10 @@ func TestMake_Middleware(t *testing.T) {
 		t.Fatalf("RunMake middleware failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "internal", "middleware", "auth.go")
+	target := filepath.Join(root, "app", "middleware", "auth.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected internal/middleware/auth.go to exist: %v", err)
+		t.Fatalf("expected app/middleware/auth.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, "func Auth(next http.Handler) http.Handler") {
@@ -363,10 +363,10 @@ func TestMake_Service(t *testing.T) {
 		t.Fatalf("RunMake service failed with code %v", code)
 	}
 
-	target := filepath.Join(root, "internal", "services", "billing.go")
+	target := filepath.Join(root, "app", "modules", "billings", "service.go")
 	b, err := os.ReadFile(target)
 	if err != nil {
-		t.Fatalf("expected internal/services/billing.go to exist: %v", err)
+		t.Fatalf("expected app/modules/billings/service.go to exist: %v", err)
 	}
 	content := string(b)
 	if !strings.Contains(content, "type BillingService interface") || !strings.Contains(content, "NewBillingService()") {

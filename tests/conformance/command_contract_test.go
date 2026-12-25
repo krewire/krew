@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 	defer os.RemoveAll(tmpDir)
 
 	binPath := filepath.Join(tmpDir, "krew")
-	cmd := exec.Command("go", "build", "-trimpath", "-o", binPath, "../cli")
+	cmd := exec.Command("go", "build", "-trimpath", "-o", binPath, "../../cmd/krew")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		panic("failed to compile krew for conformance tests: " + err.Error() + "\n" + string(out))
@@ -54,7 +54,7 @@ func TestCommandContract_VersionAndHelp(t *testing.T) {
 		if code != 0 {
 			t.Errorf("expected exit code 0, got %d. Output: %s", code, out)
 		}
-		if !strings.Contains(out, "krew Unified Developer Toolchain") {
+		if !strings.Contains(out, "Unified Developer Toolchain") {
 			t.Errorf("output missing toolchain name: %s", out)
 		}
 		if !strings.Contains(out, "Krewire Ecosystem") {

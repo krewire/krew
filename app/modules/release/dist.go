@@ -99,7 +99,7 @@ func BuildDist(opts DistOptions) (*DistReport, error) {
 	var checksumLines []string
 	for _, t := range targets {
 		outPath := filepath.Join(outDir, t.AssetName)
-		cmd := exec.Command("go", "build", "-trimpath", "-ldflags", ldflags, "-o", outPath, "./cli")
+		cmd := exec.Command("go", "build", "-trimpath", "-ldflags", ldflags, "-o", outPath, "./cmd/krew")
 		cmd.Dir = opts.KrewDir
 		cmd.Env = append(os.Environ(),
 			"CGO_ENABLED=0",
