@@ -17,7 +17,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("version", "print CLI and framework versions", nil, commands.RunVersion).WithGroup("inspect").WithExample("krew version")).
 		Command(tui.NewCommand("info", "print environment and project information", nil, commands.RunInfo).WithGroup("inspect").WithExample("krew info")).
 		Command(tui.NewCommand("compat", "check version compatibility, deprecation, and EOL status across all modules", commands.RegisterCompat, commands.RunCompat).WithGroup("inspect").WithExample("krew compat --deprecations --strict")).
-		Command(tui.NewCommand("audit", "scan code health, dead code, and security issues and emit JSON reports to .krewire/audit/", commands.RegisterAudit, commands.RunAudit).WithGroup("inspect").WithExample("krew audit --fail-on high")).
+		Command(tui.NewCommand("audit", "scan code health, SRP, dead code, and security issues and emit JSON reports to .krewire/audit/", commands.RegisterAudit, commands.RunAudit).WithGroup("inspect").WithExample("krew audit decompose")).
 		Command(tui.NewCommand("context", "inspect, validate, and lint authoritative project context for humans and AI agents", commands.RegisterContext, commands.RunContext).WithGroup("inspect").WithExample("krew context --lint")).
 		Command(tui.NewCommand("bench", "run performance benchmarks and evaluate baselines", commands.RegisterBench, commands.RunBench).WithGroup("inspect").WithExample("krew bench --json")).
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).
@@ -37,7 +37,7 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("test", "run the tests of the current project", commands.RegisterTest, commands.RunTest).WithGroup("develop").WithCore().WithExample("krew test")).
 		Command(tui.NewCommand("verify", "run reproducible quality gates and produce evidence-backed task verification record", commands.RegisterVerify, commands.RunVerify).WithGroup("develop").WithCore().WithExample("krew verify --json")).
 		Command(tui.NewCommand("vet", "run go vet, security posture audit, and vulnerability checks", commands.RegisterVet, commands.RunVet).WithGroup("develop").WithExample("krew vet --sec --vuln")).
-		Command(tui.NewCommand("lint", "lint .kiw templates for syntax errors and deprecated directives", commands.RegisterLint, commands.RunLint).WithGroup("develop").WithExample("krew lint --strict")).
+		Command(tui.NewCommand("lint", "lint .go and .kiw code for formatting, syntax, deprecations, and authoring style", commands.RegisterLint, commands.RunLint).WithGroup("develop").WithExample("krew lint --strict")).
 		Command(tui.NewCommand("fmt", "check formatting with gofmt/go fmt", commands.RegisterFmt, commands.RunFmt).WithGroup("develop").WithExample("krew fmt --write")).
 		Command(tui.NewCommand("add", "add a package or plugin (package@version), or copy kui components into ./components (ui/<name>, ui:<pack>)", commands.RegisterAdd, commands.RunAdd).WithGroup("project").WithCore().WithExample("krew add ui/button ui:minimal")).
 		Command(tui.NewCommand("remove", "remove a package or plugin", commands.RegisterRemove, commands.RunRemove).WithGroup("project").WithExample("krew remove twcss")).

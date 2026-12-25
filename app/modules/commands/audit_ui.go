@@ -97,7 +97,7 @@ func runAuditUI(rep *audit.Report) error {
 		}
 	}()
 
-	tabs := []string{"ALL", "SECURITY", "DEAD-CODE", "HEALTH"}
+	tabs := []string{"ALL", "SECURITY", "DEAD-CODE", "HEALTH", "SRP"}
 	activeTab := 0
 	selected := 0
 	scroll := 0

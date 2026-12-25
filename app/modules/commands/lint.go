@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	errs "pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
 	"pkg.krewire.com/go/tui/core/prompt"
 	"pkg.krewire.com/go/tui/term"
 	"pkg.krewire.com/go/ui/kiw"
@@ -18,41 +19,84 @@ import (
 
 // RegisterLint registers flags for the `krew lint` command.
 func RegisterLint(fs *flag.FlagSet) {
+	tui.RegisterOutputFlags(fs)
+	fs.Bool("go", true, "lint Go source files for formatting and authoring style")
+	fs.Bool("kiw", true, "lint .kiw templates for syntax, balance, deprecations, and authoring style")
 	fs.Bool("deprecated", true, "report deprecated .kiw template syntax ({{if}}, {{range}}, {#if}, {#each})")
-	fs.Bool("strict", false, "exit with non-zero status on deprecation warnings")
-	fs.Bool("json", false, "emit diagnostics as JSON")
+	fs.Bool("quality", true, "report .kiw authoring and accessibility style issues (alt, button type, duplicate id)")
+	fs.Bool("strict", false, "exit with non-zero status on warnings")
 }
 
 // LintResult summarizes findings from `krew lint`.
 type LintResult struct {
-	FilesChecked int              `json:"files_checked"`
-	Errors       []kiw.Diagnostic `json:"errors,omitempty"`
-	Warnings     []kiw.Diagnostic `json:"warnings,omitempty"`
+	FilesChecked    int              `json:"files_checked"`
+	GoFilesChecked  int              `json:"go_files_checked"`
+	KiwFilesChecked int              `json:"kiw_files_checked"`
+	Errors          []kiw.Diagnostic `json:"errors,omitempty"`
+	Warnings        []kiw.Diagnostic `json:"warnings,omitempty"`
 }
 
-// RunLint validates .kiw templates for syntax errors and deprecated directives.
+// RunLint validates .go and .kiw code formatting, syntax, and authoring style.
+// Security and architectural health checks (dead code, SRP) live in `krew audit`.
 func RunLint(fs *flag.FlagSet) errs.ExitCode {
+	mode := resolveCmdOutputMode(fs, nil)
+	tui.SetActiveOutputMode(mode)
+
+	checkGo := flagValue(fs, "go") != "false"
+	checkKiw := flagValue(fs, "kiw") != "false"
 	checkDeprecated := flagValue(fs, "deprecated") != "false"
+	checkQuality := flagValue(fs, "quality") != "false"
 	strict := flagValue(fs, "strict") == "true"
-	asJSON := flagValue(fs, "json") == "true"
 
 	roots := fs.Args()
 	if len(roots) == 0 {
 		roots = []string{"."}
 	}
 
-	res, err := lintKiwRoots(roots, checkDeprecated)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "krew lint:", err)
-		return errs.ExitCodeUsage
+	var res LintResult
+	if checkKiw {
+		kiwRes, err := lintKiwRootsOpts(roots, checkDeprecated, checkQuality)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "krew lint:", err)
+			return errs.ExitCodeUsage
+		}
+		res.KiwFilesChecked = kiwRes.FilesChecked
+		res.FilesChecked += kiwRes.FilesChecked
+		res.Errors = append(res.Errors, kiwRes.Errors...)
+		res.Warnings = append(res.Warnings, kiwRes.Warnings...)
+	}
+	if checkGo {
+		goCount, goErrs, goWarns, err := lintGoRoots(roots)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "krew lint:", err)
+			return errs.ExitCodeUsage
+		}
+		res.GoFilesChecked = goCount
+		res.FilesChecked += goCount
+		res.Errors = append(res.Errors, goErrs...)
+		res.Warnings = append(res.Warnings, goWarns...)
 	}
 
-	if asJSON {
+	switch mode {
+	case tui.ModeJSON:
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(res)
-	} else {
-		renderLintTUI(res)
+	case tui.ModeAgent:
+		status := "passed"
+		if len(res.Errors) > 0 || (strict && len(res.Warnings) > 0) {
+			status = "failed"
+		}
+		fmt.Fprintf(os.Stdout, "lint status=%s files=%d go=%d kiw=%d errors=%d warnings=%d\n",
+			status, res.FilesChecked, res.GoFilesChecked, res.KiwFilesChecked, len(res.Errors), len(res.Warnings))
+		for _, d := range res.Errors {
+			fmt.Fprintf(os.Stdout, "ERROR %s:%d:%d %s\n", d.File, d.Line, d.Col, d.Message)
+		}
+		for _, d := range res.Warnings {
+			fmt.Fprintf(os.Stdout, "WARN %s:%d:%d %s\n", d.File, d.Line, d.Col, d.Message)
+		}
+	default:
+		renderLintTUI(res, mode)
 	}
 
 	if len(res.Errors) > 0 || (strict && len(res.Warnings) > 0) {
@@ -61,49 +105,56 @@ func RunLint(fs *flag.FlagSet) errs.ExitCode {
 	return errs.ExitCodeSuccess
 }
 
-func renderLintTUI(res LintResult) {
-	tm := term.NewTerminalFor(os.Stdout)
-	p := &prompt.IO{
-		In:   os.Stdin,
-		Out:  os.Stdout,
-		Term: tm,
-	}
-	errIO := &prompt.IO{
-		In:   os.Stdin,
-		Out:  os.Stderr,
-		Term: term.NewTerminalFor(os.Stderr),
-	}
+func renderLintTUI(res LintResult, mode tui.OutputMode) {
+	ui := newCmdTUI()
+	ui.out.Intro("krew lint — Go & .kiw Format and Style Checker")
+	ui.out.Cards([]prompt.Card{
+		{Label: "Files", Value: fmt.Sprintf("%d", res.FilesChecked), Color: term.ColorBrightCyan},
+		{Label: "Go", Value: fmt.Sprintf("%d", res.GoFilesChecked), Color: term.ColorBrightBlue},
+		{Label: ".kiw", Value: fmt.Sprintf("%d", res.KiwFilesChecked), Color: term.ColorBrightCyan},
+		{Label: "Errors", Value: fmt.Sprintf("%d", len(res.Errors)), Color: term.ColorBrightRed},
+		{Label: "Warnings", Value: fmt.Sprintf("%d", len(res.Warnings)), Color: term.ColorBrightYellow},
+	})
 
-	p.Intro("krew lint — .kiw Template & Deprecation Checker")
-
-	for _, d := range res.Errors {
-		errIO.Error(fmt.Sprintf("%s:%d:%d: %s", d.File, d.Line, d.Col, d.Message))
-		if d.Hint != "" {
-			errIO.Info("Hint: " + d.Hint)
+	if len(res.Errors) > 0 || len(res.Warnings) > 0 {
+		limit := 40
+		rows := make([][]string, 0, min(limit, len(res.Errors)+len(res.Warnings)))
+		addRows := func(level string, list []kiw.Diagnostic) {
+			for _, d := range list {
+				if len(rows) >= limit {
+					return
+				}
+				lbl := level
+				if mode != tui.ModePlain && mode != tui.ModeAgent {
+					badgeKind := "medium"
+					if level == "ERROR" {
+						badgeKind = "critical"
+					}
+					lbl = ui.out.Badge(level, badgeKind)
+				}
+				loc := fmt.Sprintf("%s:%d:%d", d.File, d.Line, d.Col)
+				rows = append(rows, []string{lbl, loc, d.Message})
+			}
+		}
+		addRows("ERROR", res.Errors)
+		addRows("WARN", res.Warnings)
+		ui.out.Divider("Diagnostics")
+		ui.out.StyledTable([]string{"Level", "Location", "Message"}, rows)
+		if total := len(res.Errors) + len(res.Warnings); total > limit {
+			ui.out.Info(fmt.Sprintf("Showing %d of %d diagnostics. Use --json for full output.", limit, total))
 		}
 	}
-	for _, d := range res.Warnings {
-		p.Warn(fmt.Sprintf("%s:%d:%d: %s", d.File, d.Line, d.Col, d.Message))
-		if d.Hint != "" {
-			p.Info("Hint: " + d.Hint)
-		}
-	}
-
-	p.Table(
-		[]string{"Files Checked", "Errors", "Warnings"},
-		[][]string{{
-			fmt.Sprintf("%d", res.FilesChecked),
-			fmt.Sprintf("%d", len(res.Errors)),
-			fmt.Sprintf("%d", len(res.Warnings)),
-		}},
-	)
 
 	if len(res.Errors) == 0 && len(res.Warnings) == 0 {
-		p.Success("All .kiw templates are clean.")
+		ui.out.Success("All .go and .kiw files pass formatting and style checks.")
 	}
 }
 
 func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
+	return lintKiwRootsOpts(roots, checkDeprecated, true)
+}
+
+func lintKiwRootsOpts(roots []string, checkDeprecated, checkQuality bool) (LintResult, error) {
 	var res LintResult
 	var files []string
 	seen := make(map[string]bool)
@@ -126,7 +177,7 @@ func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
 			}
 			if d.IsDir() {
 				switch d.Name() {
-				case ".git", "node_modules", ".krewire", "vendor", "testdata":
+				case ".git", "node_modules", ".krewire", "vendor", "testdata", "data":
 					return filepath.SkipDir
 				}
 				return nil
@@ -144,6 +195,7 @@ func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
 
 	sort.Strings(files)
 	res.FilesChecked = len(files)
+	res.KiwFilesChecked = len(files)
 	for _, p := range files {
 		raw, err := os.ReadFile(p)
 		if err != nil {
@@ -153,6 +205,9 @@ func lintKiwRoots(roots []string, checkDeprecated bool) (LintResult, error) {
 		res.Errors = append(res.Errors, kiw.Lint(p, src)...)
 		if checkDeprecated {
 			res.Warnings = append(res.Warnings, kiw.LintDeprecations(p, src)...)
+		}
+		if checkQuality {
+			res.Warnings = append(res.Warnings, kiw.LintQuality(p, src)...)
 		}
 	}
 	return res, nil

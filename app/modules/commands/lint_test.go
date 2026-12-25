@@ -60,3 +60,62 @@ func TestRunLint_DetectsDeprecatedAndCleanFiles(t *testing.T) {
 		t.Fatalf("expected ExitCodeFailure under --strict, got %v", code)
 	}
 }
+
+func TestLintGoRoots_DetectsFormatAndAuthoringIssues(t *testing.T) {
+	dir := t.TempDir()
+	badGo := filepath.Join(dir, "bad.go")
+	src := `package demo
+import (
+"context"
+"errors"
+"fmt"
+)
+func DoWork(id string, ctx context.Context) error {
+	_ = context.Background()
+	for i := 0; i < 2; i++ {
+		defer fmt.Println(i)
+	}
+	err := errors.New(fmt.Sprintf("plain"))
+	if err != nil {
+	}
+	return err
+}
+`
+	if err := os.WriteFile(badGo, []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	checked, goErrs, goWarns, err := lintGoRoots([]string{dir})
+	if err != nil {
+		t.Fatalf("lintGoRoots: %v", err)
+	}
+	if checked != 1 || len(goErrs) != 0 {
+		t.Fatalf("checked=%d errs=%v", checked, goErrs)
+	}
+	want := []string{"GO-FMT-001", "GO-CTX-001", "GO-CTX-002", "GO-LOOP-001", "GO-STR-001", "GO-STR-002", "GO-ERR-001"}
+	for _, code := range want {
+		found := false
+		for _, w := range goWarns {
+			if contains(w.Message, code) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("expected %s in Go lint warnings, got %+v", code, goWarns)
+		}
+	}
+}
+
+func contains(s, sub string) bool {
+	return len(s) >= len(sub) && (s == sub || len(sub) == 0 || indexString(s, sub) >= 0)
+}
+
+func indexString(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}

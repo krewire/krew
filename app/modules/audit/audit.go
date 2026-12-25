@@ -127,6 +127,9 @@ func Run(root string, opts Options) (*Report, error) {
 			dir := filepath.Dir(path)
 			pkgFiles[dir] = append(pkgFiles[dir], path)
 			scanGoText(path, relSlash, emit)
+		} else if strings.HasSuffix(name, ".kiw") {
+			filesScanned++
+			scanKiwSecurity(path, relSlash, emit)
 		}
 		return nil
 	})
@@ -134,12 +137,19 @@ func Run(root string, opts Options) (*Report, error) {
 		return nil, err
 	}
 
-	// Package-level AST analysis (dead code, unreachable code, weak hashes, func size, missing tests)
+	// Package-level AST analysis (dead code, unreachable code, weak hashes, func size, missing tests, SRP)
 	pkgsScanned := 0
+	var decomp []DecompositionHint
 	for dir, files := range pkgFiles {
 		pkgsScanned++
-		analyzeGoPackage(absRoot, dir, files, opts.MaxFuncLen, emit)
+		decomp = append(decomp, analyzeGoPackage(absRoot, dir, files, opts, emit)...)
 	}
+	sort.Slice(decomp, func(i, j int) bool {
+		if decomp[i].Score != decomp[j].Score {
+			return decomp[i].Score > decomp[j].Score
+		}
+		return decomp[i].File < decomp[j].File
+	})
 
 	sort.Slice(findings, func(i, j int) bool {
 		ri, rj := findings[i].Severity.Rank(), findings[j].Severity.Rank()
@@ -166,6 +176,7 @@ func Run(root string, opts Options) (*Report, error) {
 		CategorySecurity: 0,
 		CategoryDeadCode: 0,
 		CategoryHealth:   0,
+		CategorySRP:      0,
 	}
 	passed := true
 	for _, f := range findings {
@@ -194,7 +205,8 @@ func Run(root string, opts Options) (*Report, error) {
 			FailOn:          opts.FailOn,
 			Passed:          passed,
 		},
-		Findings: findings,
+		Findings:      findings,
+		Decomposition: decomp,
 	}, nil
 }
 
@@ -299,7 +311,8 @@ type declInfo struct {
 	line int
 }
 
-func analyzeGoPackage(absRoot, dir string, files []string, maxFuncLen int, emit func(id, file string, line int, symbol, msg string)) {
+func analyzeGoPackage(absRoot, dir string, files []string, opts Options, emit func(id, file string, line int, symbol, msg string)) []DecompositionHint {
+	maxFuncLen := opts.MaxFuncLen
 	fset := token.NewFileSet()
 	var parsed []*ast.File
 	var rels []string
@@ -426,6 +439,8 @@ func analyzeGoPackage(absRoot, dir string, files []string, maxFuncLen int, emit 
 			emit("DEAD-003", info.file, info.line, name, "unexported symbol "+name+" appears unused")
 		}
 	}
+
+	return analyzePackageSRP(fset, parsed, rels, opts, emit)
 }
 
 func checkUnreachable(fset *token.FileSet, rel string, stmts []ast.Stmt, emit func(id, file string, line int, symbol, msg string)) {

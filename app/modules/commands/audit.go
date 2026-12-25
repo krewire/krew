@@ -21,10 +21,14 @@ func RegisterAudit(fs *flag.FlagSet) {
 	fs.Bool("no-write", false, "do not write JSON report files to .krewire/audit/")
 	fs.String("fail-on", "high", "exit non-zero on findings at or above severity: critical, high, medium, low, info, none")
 	fs.String("disable", "", "comma-separated rule IDs to skip")
-	fs.String("category", "", "comma-separated categories to scan: security, dead-code, health")
+	fs.String("category", "", "comma-separated categories to scan: security, dead-code, health, srp")
+	fs.Int("max-file-lines", 450, "SRP threshold for Go source file line count")
+	fs.Int("max-func-lines", 150, "health threshold for Go function line count")
+	fs.Int("max-complexity", 15, "SRP threshold for function cyclomatic complexity")
+	fs.Int("max-imports", 15, "SRP threshold for Go file import fan-out")
 }
 
-// RunAudit executes `krew audit [run|rules|help] [target]`.
+// RunAudit executes `krew audit [run|decompose|rules|help] [target]`.
 func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 	ui := newCmdTUI()
 	args := fs.Args()
@@ -33,16 +37,17 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 	rest := args
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		switch args[0] {
-		case "run", "check", "rules", "help":
+		case "run", "check", "decompose", "srp", "rules", "help":
 			sub = args[0]
 			rest = args[1:]
 		}
 	}
 	if sub == "help" || flagBool(fs, "help") {
-		ui.out.Intro("krew audit — Code Health, Dead Code & Security Scanner")
+		ui.out.Intro("krew audit — Code Health, SRP, Dead Code & Security Scanner")
 		ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
 			{"run", "Scan project and write JSON report to .krewire/audit/*.json (default)"},
-			{"rules", "List all built-in security, dead-code, and health rules"},
+			{"decompose", "Focus on SRP violations and emit module split suggestions"},
+			{"rules", "List all built-in security, dead-code, health, and SRP rules"},
 		})
 		return errs.ExitCodeSuccess
 	}
@@ -107,16 +112,35 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		}
 	}
 	var cats []audit.Category
+	if sub == "decompose" || sub == "srp" {
+		cats = []audit.Category{audit.CategorySRP}
+	}
 	for _, part := range strings.Split(firstNonEmpty(flagValue(subFs, "category"), flagValue(fs, "category")), ",") {
 		if t := strings.ToLower(strings.TrimSpace(part)); t != "" {
 			cats = append(cats, audit.Category(t))
 		}
 	}
 
+	intFlag := func(name, def string) int {
+		raw := def
+		if flagProvided(subFs, name) {
+			raw = flagValue(subFs, name)
+		} else if flagProvided(fs, name) {
+			raw = flagValue(fs, name)
+		}
+		var n int
+		_, _ = fmt.Sscanf(raw, "%d", &n)
+		return n
+	}
+
 	rep, err := audit.Run(target, audit.Options{
-		Disable:    disable,
-		Categories: cats,
-		FailOn:     failOn,
+		Disable:       disable,
+		Categories:    cats,
+		FailOn:        failOn,
+		MaxFileLines:  intFlag("max-file-lines", "450"),
+		MaxFuncLen:    intFlag("max-func-lines", "150"),
+		MaxComplexity: intFlag("max-complexity", "15"),
+		MaxImports:    intFlag("max-imports", "15"),
 	})
 	if err != nil {
 		ui.err.Error(fmt.Sprintf("audit failed: %v", err))
@@ -163,6 +187,10 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 			}
 			fmt.Fprintf(os.Stdout, "%s %s %s %s\n", strings.ToUpper(string(f.Severity)), f.RuleID, loc, f.Message)
 		}
+		for _, d := range rep.Decomposition {
+			fmt.Fprintf(os.Stdout, "DECOMPOSE %s score=%d lines=%d splits=%s\n",
+				d.File, d.Score, d.Lines, strings.Join(d.SuggestedSplits, ","))
+		}
 	} else {
 		ui.out.Intro("krew audit — Code Health & Security")
 		ui.out.Cards([]prompt.Card{
@@ -207,6 +235,34 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 			if len(rep.Findings) > limit {
 				ui.out.Info(fmt.Sprintf("Showing %d of %d findings. Full report saved in JSON.", limit, len(rep.Findings)))
 			}
+		}
+		if len(rep.Decomposition) > 0 {
+			ui.out.Divider("SRP Decomposition Suggestions")
+			limit := len(rep.Decomposition)
+			if limit > 15 {
+				limit = 15
+			}
+			drows := make([][]string, 0, limit)
+			for _, d := range rep.Decomposition[:limit] {
+				details := ""
+				if len(d.Concerns) > 0 {
+					details = "concerns: " + strings.Join(d.Concerns, ", ")
+				}
+				if len(d.SymbolGroups) > 0 {
+					if details != "" {
+						details += " | "
+					}
+					details += "groups: " + strings.Join(d.SymbolGroups, ", ")
+				}
+				splits := strings.Join(d.SuggestedSplits, ", ")
+				drows = append(drows, []string{
+					fmt.Sprintf("%d", d.Score),
+					fmt.Sprintf("%s (%dL)", d.File, d.Lines),
+					details,
+					splits,
+				})
+			}
+			ui.out.StyledTable([]string{"Score", "File", "Coupling Signals", "Suggested Splits"}, drows)
 		}
 		verdict := ui.out.Badge("PASSED", "ok")
 		if !rep.Summary.Passed {

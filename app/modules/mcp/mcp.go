@@ -345,7 +345,7 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 				},
 				{
 					"name":        "krew_audit",
-					"description": "Run code health, dead-code, and security audit checks and write JSON reports to .krewire/audit/.",
+					"description": "Run code health, SRP, dead-code, and security audit checks and write JSON reports to .krewire/audit/.",
 					"inputSchema": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
@@ -358,12 +358,17 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 								"type":        "string",
 								"description": "Severity threshold: critical, high, medium, low, info, none",
 							},
+							"category": map[string]any{
+								"type":        "array",
+								"items":       map[string]any{"type": "string"},
+								"description": "Filter categories: security, dead-code, health, srp",
+							},
 						},
 					},
 				},
 				{
 					"name":        "krew_audit_rules",
-					"description": "List all built-in audit rules (security, dead-code, health) with severities.",
+					"description": "List all built-in audit rules (security, dead-code, health, srp) with severities.",
 					"inputSchema": map[string]any{
 						"type":       "object",
 						"properties": map[string]any{},
@@ -715,8 +720,9 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 
 	case "krew_audit":
 		var params struct {
-			Disable []string `json:"disable"`
-			FailOn  string   `json:"fail_on"`
+			Disable  []string `json:"disable"`
+			FailOn   string   `json:"fail_on"`
+			Category []string `json:"category"`
 		}
 		if len(argsRaw) > 0 {
 			_ = json.Unmarshal(argsRaw, &params)
@@ -725,7 +731,13 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		if err != nil {
 			return fmt.Sprintf("audit failed: %v", err), nil, true
 		}
-		rep, err := audit.Run(s.root, audit.Options{Disable: params.Disable, FailOn: failOn})
+		var cats []audit.Category
+		for _, c := range params.Category {
+			if t := strings.ToLower(strings.TrimSpace(c)); t != "" {
+				cats = append(cats, audit.Category(t))
+			}
+		}
+		rep, err := audit.Run(s.root, audit.Options{Disable: params.Disable, Categories: cats, FailOn: failOn})
 		if err != nil {
 			return fmt.Sprintf("audit failed: %v", err), nil, true
 		}

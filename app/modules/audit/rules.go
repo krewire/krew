@@ -66,6 +66,30 @@ var builtinRules = []Rule{
 		Description: "Detects .env, .pem, or .key files inside the scanned project tree.",
 		FixHint:     "Gitignore local secret files and keep only sanitized .env.example templates.",
 	},
+	{
+		ID:          "SEC-009",
+		Category:    CategorySecurity,
+		Severity:    SeverityMedium,
+		Title:       "External target=_blank link missing rel=\"noopener\"",
+		Description: "Detects anchor tags with target=\"_blank\" that omit rel=\"noopener\" in .kiw templates.",
+		FixHint:     "Add rel=\"noopener noreferrer\" to prevent reverse tabnabbing.",
+	},
+	{
+		ID:          "SEC-010",
+		Category:    CategorySecurity,
+		Severity:    SeverityHigh,
+		Title:       "Inline HTML event handler in .kiw template",
+		Description: "Detects inline on*= event handler attributes (onclick, onerror, onload) that weaken CSP.",
+		FixHint:     "Bind events via data-* attributes and compiled TypeScript modules instead.",
+	},
+	{
+		ID:          "SEC-011",
+		Category:    CategorySecurity,
+		Severity:    SeverityHigh,
+		Title:       "Unsafe javascript: URL in .kiw template",
+		Description: "Detects javascript: scheme inside href or src attributes.",
+		FixHint:     "Use an https:// or relative URL, or handle interactions in TypeScript.",
+	},
 
 	// Dead-code rules
 	{
@@ -133,6 +157,48 @@ var builtinRules = []Rule{
 		Title:       "Not-implemented panic stub",
 		Description: "Detects panic(\"not implemented\") or panic(\"TODO\") placeholders in production code.",
 		FixHint:     "Implement the behavior or return an explicit error instead of panicking.",
+	},
+
+	// Single Responsibility Principle (SRP) rules
+	{
+		ID:          "SRP-001",
+		Category:    CategorySRP,
+		Severity:    SeverityMedium,
+		Title:       "Oversized source file (god file)",
+		Description: "Non-test Go file exceeds the recommended line limit (default: 450 lines), signaling too many responsibilities.",
+		FixHint:     "Split the file by cohesive concern or symbol cluster (see decomposition hints).",
+	},
+	{
+		ID:          "SRP-002",
+		Category:    CategorySRP,
+		Severity:    SeverityMedium,
+		Title:       "Overloaded struct type (god struct)",
+		Description: "Struct declares too many fields (>12) or attached methods (>12), violating single responsibility.",
+		FixHint:     "Group related fields and methods into focused collaborating types or services.",
+	},
+	{
+		ID:          "SRP-003",
+		Category:    CategorySRP,
+		Severity:    SeverityMedium,
+		Title:       "Mixed architectural concerns in one file",
+		Description: "Single Go file imports packages spanning 3 or more distinct layers (HTTP, database, template/render, shell/exec, mail, crypto/auth).",
+		FixHint:     "Separate transport handlers, persistence stores, rendering, and domain services into dedicated files or modules.",
+	},
+	{
+		ID:          "SRP-004",
+		Category:    CategorySRP,
+		Severity:    SeverityLow,
+		Title:       "High import fan-out",
+		Description: "Go file imports more packages than recommended (default: 15), indicating high coupling and low cohesion.",
+		FixHint:     "Extract unrelated orchestration into smaller cohesive modules with narrower dependency sets.",
+	},
+	{
+		ID:          "SRP-005",
+		Category:    CategorySRP,
+		Severity:    SeverityLow,
+		Title:       "High-complexity or long-parameter function",
+		Description: "Function exceeds cyclomatic complexity (>15 decision points) or parameter count (>6 parameters).",
+		FixHint:     "Extract cohesive helper functions or introduce an options/input struct.",
 	},
 }
 

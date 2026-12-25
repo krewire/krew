@@ -64,7 +64,19 @@ const (
 	CategorySecurity Category = "security"
 	CategoryDeadCode Category = "dead-code"
 	CategoryHealth   Category = "health"
+	CategorySRP      Category = "srp"
 )
+
+// DecompositionHint summarizes why a Go file or type violates SRP and proposes
+// concrete module splits based on concern imports and symbol prefix clusters.
+type DecompositionHint struct {
+	File            string   `json:"file"`
+	Score           int      `json:"score"`
+	Lines           int      `json:"lines"`
+	Concerns        []string `json:"concerns,omitempty"`
+	SymbolGroups    []string `json:"symbol_groups,omitempty"`
+	SuggestedSplits []string `json:"suggested_splits,omitempty"`
+}
 
 // Rule describes a built-in audit check.
 type Rule struct {
@@ -101,20 +113,24 @@ type Summary struct {
 
 // Report is the JSON document written to .krewire/audit/*.json.
 type Report struct {
-	SchemaVersion string    `json:"schema_version"`
-	GeneratedAt   string    `json:"generated_at"`
-	Root          string    `json:"root"`
-	DurationMS    int64     `json:"duration_ms"`
-	Summary       Summary   `json:"summary"`
-	Findings      []Finding `json:"findings"`
-	ReportPath    string    `json:"report_path,omitempty"`
-	LatestPath    string    `json:"latest_path,omitempty"`
+	SchemaVersion string              `json:"schema_version"`
+	GeneratedAt   string              `json:"generated_at"`
+	Root          string              `json:"root"`
+	DurationMS    int64               `json:"duration_ms"`
+	Summary       Summary             `json:"summary"`
+	Findings      []Finding           `json:"findings"`
+	Decomposition []DecompositionHint `json:"decomposition,omitempty"`
+	ReportPath    string              `json:"report_path,omitempty"`
+	LatestPath    string              `json:"latest_path,omitempty"`
 }
 
 // Options configures an audit scan.
 type Options struct {
-	Disable    []string
-	Categories []Category
-	FailOn     Severity
-	MaxFuncLen int
+	Disable       []string
+	Categories    []Category
+	FailOn        Severity
+	MaxFuncLen    int
+	MaxFileLines  int
+	MaxComplexity int
+	MaxImports    int
 }
