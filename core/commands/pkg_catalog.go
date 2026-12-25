@@ -110,7 +110,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "orm",
-			ImportPath:           "pkg.krewire.com/go/data/orm",
+			ImportPath:           "pkg.krewire.com/go/data",
 			Layer:                2,
 			Purpose:              "Go-First multi-driver ORM, SQL query builder, and migration runner",
 			License:              "MIT",

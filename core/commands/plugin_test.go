@@ -36,8 +36,8 @@ func TestPluginSearch_FiltersLocalRegistry(t *testing.T) {
 	regJSON := `{
   "schema_version": 1,
   "packages": [
-    {"name": "postgres", "kind": "adapter", "module": "pkg.krewire.com/go/data/postgres", "description": "PostgreSQL driver", "tier": "official", "conformance": true},
-    {"name": "redis", "kind": "adapter", "module": "pkg.krewire.com/go/data/redis", "description": "Redis cache", "tier": "official", "conformance": true}
+    {"name": "postgres", "kind": "adapter", "module": "pkg.krewire.com/go/data/db/postgres", "description": "PostgreSQL driver", "tier": "official", "conformance": true},
+    {"name": "redis", "kind": "adapter", "module": "pkg.krewire.com/go/data/db/redis", "description": "Redis cache", "tier": "official", "conformance": true}
   ]
 }`
 	if err := os.WriteFile(regPath, []byte(regJSON), 0o644); err != nil {

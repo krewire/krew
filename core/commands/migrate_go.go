@@ -88,11 +88,11 @@ import (
 
 	_ %q
 
-	"pkg.krewire.com/go/data/orm"
-	"pkg.krewire.com/go/data/orm/migrate"
-	_ "pkg.krewire.com/go/data/mysql"
-	_ "pkg.krewire.com/go/data/postgres"
-	"pkg.krewire.com/go/data/sqlite"
+	"pkg.krewire.com/go/data"
+	"pkg.krewire.com/go/data/migrate"
+	_ "pkg.krewire.com/go/data/db/mysql"
+	_ "pkg.krewire.com/go/data/db/postgres"
+	"pkg.krewire.com/go/data/db/sqlite"
 )
 
 func main() {
@@ -106,13 +106,13 @@ func main() {
 	}
 	timeout := time.Duration(timeoutMs) * time.Millisecond
 
-	var conn *orm.DB
+	var conn *data.DB
 	var err error
 	switch {
 	case driver == "" || driver == "sqlite" || driver == "sqlite3":
 		conn, err = sqlite.Open(dsn)
 	default:
-		conn, err = orm.Open(driver, dsn)
+		conn, err = data.Open(driver, dsn)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "krew migrate: failed to connect to database: %%v\n", err)

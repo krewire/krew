@@ -66,8 +66,8 @@ package migrations
 import (
 	"context"
 
-	"pkg.krewire.com/go/data/orm/migrate"
-	"pkg.krewire.com/go/data/orm/schema"
+	"pkg.krewire.com/go/data/migrate"
+	"pkg.krewire.com/go/data/schema"
 )
 
 func init() {

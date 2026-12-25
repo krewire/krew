@@ -15,9 +15,9 @@ import (
 
 	"github.com/krewire/krew/core/config"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/data/orm"
-	"pkg.krewire.com/go/data/orm/migrate"
-	"pkg.krewire.com/go/data/sqlite"
+	"pkg.krewire.com/go/data"
+	"pkg.krewire.com/go/data/db/sqlite"
+	"pkg.krewire.com/go/data/migrate"
 )
 
 // openMigrator opens the database and loads the migrations directory. kiw
@@ -37,13 +37,13 @@ func openMigrator(root string, db config.DatabaseConfig, timeout time.Duration) 
 			"create a migration first: krew migrate create <name>")
 	}
 
-	var conn *orm.DB
+	var conn *data.DB
 	var err error
 	switch {
 	case db.IsSQLite():
 		conn, err = sqlite.Open(db.SQLitePath(root))
 	case slices.Contains(sql.Drivers(), db.Driver):
-		conn, err = orm.Open(db.Driver, db.DSN)
+		conn, err = data.Open(db.Driver, db.DSN)
 	default:
 		return nil, nil, errs.WithHint(fmt.Errorf("database driver %q is not built into kiw", db.Driver),
 			"krew bundles only the SQLite driver; for "+db.Driver+", import your driver and call migrate.Up from pkg/orm/migrate in your app")

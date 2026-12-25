@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/data/sqlite"
+	"pkg.krewire.com/go/data/db/sqlite"
 )
 
 func runMigrate(t *testing.T, args ...string) (string, errs.ExitCode) {

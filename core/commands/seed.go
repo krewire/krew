@@ -125,11 +125,11 @@ import (
 
 	_ %q
 
-	"pkg.krewire.com/go/data/orm"
-	_ "pkg.krewire.com/go/data/mysql"
-	_ "pkg.krewire.com/go/data/postgres"
-	"pkg.krewire.com/go/data/orm/seeder"
-	"pkg.krewire.com/go/data/sqlite"
+	"pkg.krewire.com/go/data"
+	_ "pkg.krewire.com/go/data/db/mysql"
+	_ "pkg.krewire.com/go/data/db/postgres"
+	"pkg.krewire.com/go/data/seeder"
+	"pkg.krewire.com/go/data/db/sqlite"
 )
 
 func main() {
@@ -140,13 +140,13 @@ func main() {
 		class = "DatabaseSeeder"
 	}
 
-	var conn *orm.DB
+	var conn *data.DB
 	var err error
 	switch {
 	case driver == "" || driver == "sqlite" || driver == "sqlite3":
 		conn, err = sqlite.Open(dsn)
 	default:
-		conn, err = orm.Open(driver, dsn)
+		conn, err = data.Open(driver, dsn)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "krew seed: failed to connect to database: %%v\n", err)
