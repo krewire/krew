@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"strings"
 
 	"pkg.krewire.com/go/app/scaffold"
 	"pkg.krewire.com/go/core/errors"
@@ -22,6 +23,12 @@ func RegisterNew(fs *flag.FlagSet) {
 	fs.Bool("service", false, "equip a standalone microservice (cloud/service)")
 	fs.Bool("gateway", false, "equip an API gateway (pkg/web/gateway)")
 	fs.Bool("infra", false, "equip a cloud infrastructure blueprint (cloud/infra)")
+	fs.Bool("orm", false, "equip Krewire ORM (SQLite local, PostgreSQL prod, migrations, seeder)")
+	fs.Bool("auth", false, "equip Krewire Auth SSO and API key middleware")
+	fs.Bool("mcp", false, "equip authenticated MCP server")
+	fs.Bool("docker", false, "equip 3-container split Docker setup (app, api, db) and .env.example")
+	fs.String("preset", "", "curated stack preset: fullstack, api, platform, static")
+	fs.Bool("dry-run", false, "preview planned capabilities without writing to disk")
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
 	fs.String("title", "", "site title for the site and book variants")
 	fs.Bool("no-input", false, "never prompt; fail with usage when the project name is missing")
@@ -43,6 +50,11 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 	}
 
 	templateURL := flagValue(fs, "template")
+	preset := flagValue(fs, "preset")
+	if err := applyPresetFlags(fs, preset); err != nil {
+		ui.err.Error("krew new: " + err.Error())
+		return errs.ExitCodeUsage
+	}
 
 	parentDir := flagValue(fs, "dir")
 	cleanedPath := filepath.Clean(name)
@@ -63,6 +75,14 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		targetDir = filepath.Join(parentDir, cleanedPath)
 	} else {
 		targetDir = cleanedPath
+	}
+
+	if flagBool(fs, "dry-run") {
+		ui.out.Intro(fmt.Sprintf("krew new --dry-run — %s", name))
+		ui.out.Info("target: " + targetDir)
+		ui.out.Info("module: " + modulePath)
+		ui.out.Info("capabilities: " + strings.Join(selectedCapabilityNames(fs, true), ", "))
+		return errs.ExitCodeSuccess
 	}
 
 	// 1. Run minimal Init (git init, .gitignore, krewire.yaml) in the target directory
@@ -88,7 +108,14 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 	for _, path := range eqCreated {
 		ui.out.Info("created " + filepath.Join(name, path))
 	}
-	ui.out.Note(fmt.Sprintf("cd %s\nkrew dev", name), "Next steps")
+	next := fmt.Sprintf("cd %s\nkrew dev", name)
+	if flagBool(fs, "orm") {
+		next += "\nkrew migrate up"
+	}
+	if flagBool(fs, "docker") {
+		next += "\ndocker compose up -d --build"
+	}
+	ui.out.Note(next, "Next steps")
 	ui.out.Success("Project ready.")
 	return errs.ExitCodeSuccess
 }

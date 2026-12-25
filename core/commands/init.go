@@ -26,6 +26,12 @@ func RegisterInit(fs *flag.FlagSet) {
 	fs.Bool("service", false, "equip a standalone microservice (cloud/service)")
 	fs.Bool("gateway", false, "equip an API gateway (pkg/web/gateway)")
 	fs.Bool("infra", false, "equip a cloud infrastructure blueprint (cloud/infra)")
+	fs.Bool("orm", false, "equip Krewire ORM (SQLite local, PostgreSQL prod, migrations, seeder)")
+	fs.Bool("auth", false, "equip Krewire Auth SSO and API key middleware")
+	fs.Bool("mcp", false, "equip authenticated MCP server")
+	fs.Bool("docker", false, "equip 3-container split Docker setup (app, api, db) and .env.example")
+	fs.String("preset", "", "curated stack preset: fullstack, api, platform, static")
+	fs.Bool("dry-run", false, "preview planned capabilities without writing to disk")
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
 	fs.String("title", "", "site title for the site and book variants")
 	fs.Bool("no-input", false, "never prompt; without a variant flag only write krewire.yaml, .gitignore and git")
@@ -54,6 +60,20 @@ func RunInit(fs *flag.FlagSet) errs.ExitCode {
 	force := flagBool(fs, "force") || flagBool(fs, "f")
 
 	ui := newCmdTUI()
+	if err := applyPresetFlags(fs, flagValue(fs, "preset")); err != nil {
+		ui.err.Error("krew init: " + err.Error())
+		return errs.ExitCodeUsage
+	}
+	if flagBool(fs, "dry-run") {
+		ui.out.Intro("krew init --dry-run")
+		ui.out.Info("target: " + dir)
+		caps := selectedCapabilityNames(fs, false)
+		if len(caps) == 0 {
+			caps = []string{"minimal (krewire.yaml, .gitignore, git)"}
+		}
+		ui.out.Info("capabilities: " + strings.Join(caps, ", "))
+		return errs.ExitCodeSuccess
+	}
 	// 1. Run minimal Krewire Ecosystem initialization (git init, .gitignore, krewire.yaml)
 	initCreated, err := scaffold.Init(scaffold.InitOptions{
 		Dir:   dir,
@@ -123,6 +143,47 @@ var capabilityFlags = []struct {
 	{"site", scaffold.VariantStatic},
 	{"book", scaffold.VariantBook},
 	{"infra", scaffold.VariantInfra},
+	{"orm", scaffold.VariantORM},
+	{"auth", scaffold.VariantAuth},
+	{"mcp", scaffold.VariantMCP},
+	{"docker", scaffold.VariantDocker},
+}
+
+var presetCapabilities = map[string][]string{
+	"fullstack": {"app", "orm", "auth", "docker"},
+	"api":       {"service", "orm", "docker"},
+	"platform":  {"app", "orm", "auth", "mcp", "docker"},
+	"static":    {"site"},
+}
+
+func applyPresetFlags(fs *flag.FlagSet, preset string) error {
+	p := strings.ToLower(strings.TrimSpace(preset))
+	if p == "" {
+		return nil
+	}
+	flags, ok := presetCapabilities[p]
+	if !ok {
+		return fmt.Errorf("unknown preset %q (supported: fullstack, api, platform, static)", preset)
+	}
+	for _, name := range flags {
+		if f := fs.Lookup(name); f != nil {
+			_ = f.Value.Set("true")
+		}
+	}
+	return nil
+}
+
+func selectedCapabilityNames(fs *flag.FlagSet, defaultApp bool) []string {
+	var names []string
+	for _, c := range capabilityFlags {
+		if flagBool(fs, c.flag) {
+			names = append(names, c.flag)
+		}
+	}
+	if len(names) == 0 && defaultApp && flagValue(fs, "template") == "" {
+		names = append(names, "app")
+	}
+	return names
 }
 
 func hasAnyCapabilityFlag(fs *flag.FlagSet) bool {
