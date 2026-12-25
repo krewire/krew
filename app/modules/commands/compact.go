@@ -24,11 +24,11 @@ func RegisterCompact(fs *flag.FlagSet) {
 }
 
 // RunCompact executes token-efficient wrappers around common dev commands.
-// Supported subcommands: go-test, go-vet, git-status, git-diff, map, slice, guard, stats, run.
+// Supported subcommands: go-test, go-vet, git-status, git-diff, map, slice, audit, stats, run.
 func RunCompact(fs *flag.FlagSet) errs.ExitCode {
 	args := fs.Args()
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: krew compact <go-test|go-vet|git-status|git-diff|map|slice|guard|stats|run> [args...]")
+		fmt.Fprintln(os.Stderr, "usage: krew compact <go-test|go-vet|git-status|git-diff|map|slice|audit|stats|run> [args...]")
 		return errs.ExitCodeFailure
 	}
 	dir := "."
@@ -56,9 +56,9 @@ func RunCompact(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeSuccess
 	case "slice":
 		return runCompactSlice(rest)
-	case "guard":
+	case "audit":
 		raw, _ := io.ReadAll(os.Stdin)
-		for _, tip := range evaluateCompactGuard(raw) {
+		for _, tip := range evaluateCompactAudit(raw) {
 			fmt.Fprintln(os.Stderr, tip)
 		}
 		return errs.ExitCodeSuccess
@@ -340,7 +340,7 @@ var (
 	reGitDiffCmd = regexp.MustCompile(`\bgit\s+diff\b`)
 )
 
-func evaluateCompactGuard(raw []byte) []string {
+func evaluateCompactAudit(raw []byte) []string {
 	if len(bytes.TrimSpace(raw)) == 0 {
 		return nil
 	}

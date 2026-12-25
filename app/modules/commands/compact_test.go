@@ -26,7 +26,7 @@ func TestFormatCompactGoTest_Fail(t *testing.T) {
 	}
 }
 
-func TestEvaluateCompactGuard(t *testing.T) {
+func TestEvaluateCompactAudit(t *testing.T) {
 	cases := []struct {
 		cmd  string
 		want string
@@ -39,10 +39,10 @@ func TestEvaluateCompactGuard(t *testing.T) {
 		{`{"tool_input":{"CommandLine":"docker build ."}}`, "--quiet"},
 	}
 	for _, tc := range cases {
-		tips := evaluateCompactGuard([]byte(tc.cmd))
+		tips := evaluateCompactAudit([]byte(tc.cmd))
 		joined := strings.Join(tips, "\n")
 		if !strings.Contains(joined, tc.want) {
-			t.Errorf("guard(%s) = %q, want substring %q", tc.cmd, joined, tc.want)
+			t.Errorf("audit(%s) = %q, want substring %q", tc.cmd, joined, tc.want)
 		}
 	}
 }
