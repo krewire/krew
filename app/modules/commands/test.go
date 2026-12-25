@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -13,12 +14,14 @@ import (
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/gomod"
 	"pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterTest configures flags for the `krew test` command.
 func RegisterTest(fs *flag.FlagSet) {
-	fs.String("filter", "", "filter tests by name or file pattern (like vitest --filter, pest --filter)")
-	fs.Bool("watch", false, "watch files and rerun tests on change (like vitest --watch)")
+	tui.RegisterOutputFlags(fs)
+	fs.String("filter", "", "filter tests by name or package path pattern")
+	fs.Bool("watch", false, "watch files and rerun tests on change")
 	fs.Bool("w", false, "alias for --watch")
 	fs.Bool("coverage", false, "run with coverage (go test -cover)")
 	fs.Bool("cover", false, "alias for --coverage")
@@ -29,15 +32,14 @@ func RegisterTest(fs *flag.FlagSet) {
 	fs.Float64("min", 0, "alias for --threshold")
 	fs.Bool("summary", false, "display detailed per-package coverage summary table")
 	fs.Bool("breakdown", false, "alias for --summary")
-	fs.Bool("verbose", false, "verbose output (go test -v)")
+	fs.Bool("verbose", false, "verbose streaming output (go test -v)")
 	fs.Bool("v", false, "alias for --verbose")
-	fs.Bool("json", false, "json output (go test -json)")
 	fs.Bool("update", false, "update snapshots/golden files (UPDATE_GOLDEN=1)")
 	fs.Bool("u", false, "alias for --update")
 	fs.String("run", "", "run only tests matching regexp (go test -run)")
 	fs.String("count", "", "go test -count value (e.g., 1 to disable cache)")
 	fs.Bool("list", false, "list tests instead of running (go test -list)")
-	fs.String("reporter", "", "reporter: verbose, dot, json (like vitest --reporter)")
+	fs.String("reporter", "", "reporter: verbose, dot, json (raw go test -json stream)")
 	fs.Bool("memleak", false, "detect heap memory leaks via differential -memprofile runs")
 	fs.Int("memleak-runs", defaultMemleakRuns, "number of repeated test runs for --memleak (default 5)")
 	fs.String("memleak-threshold", "1MB", "max allowed retained heap growth between 1 and N runs (e.g. 512KB, 1MB)")
@@ -121,15 +123,14 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		}()
 	}
 
+	mode := resolveCmdOutputMode(fs, nil)
+	tui.SetActiveOutputMode(mode)
 	verbose := flagValue(fs, "verbose") == "true" || flagValue(fs, "v") == "true"
-	jsonOut := flagValue(fs, "json") == "true"
+	rawJSONStream := flagValue(fs, "reporter") == "json"
 	update := flagValue(fs, "update") == "true" || flagValue(fs, "u") == "true"
 	count := flagValue(fs, "count")
 	list := flagValue(fs, "list") == "true"
 	reporter := flagValue(fs, "reporter")
-	if reporter == "json" {
-		jsonOut = true
-	}
 	if reporter == "verbose" {
 		verbose = true
 	}
@@ -189,7 +190,7 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 	if verbose {
 		args = append(args, "-v")
 	}
-	if jsonOut {
+	if rawJSONStream {
 		args = append(args, "-json")
 	}
 	if covOpts.Enabled {
@@ -256,12 +257,43 @@ func RunTest(fs *flag.FlagSet) errs.ExitCode {
 		return runTestWatch(dir, args, env, covOpts)
 	}
 
+	if !verbose && !list && !rawJSONStream {
+		code := runTestFormatted(dir, args, env, mode)
+		if code != errs.ExitCodeSuccess {
+			return code
+		}
+		if covOpts.Enabled {
+			return processCoverageResults(covOpts, os.Stdout, os.Stderr)
+		}
+		return errs.ExitCodeSuccess
+	}
+
 	code := runTestOnce(dir, args, env)
 	if code != errs.ExitCodeSuccess {
 		return code
 	}
 	if covOpts.Enabled {
 		return processCoverageResults(covOpts, os.Stdout, os.Stderr)
+	}
+	return errs.ExitCodeSuccess
+}
+
+func runTestFormatted(dir string, args []string, env []string, mode tui.OutputMode) errs.ExitCode {
+	jArgs := make([]string, 0, len(args)+1)
+	jArgs = append(jArgs, args[0], "-json")
+	jArgs = append(jArgs, args[1:]...)
+	start := time.Now()
+	var buf bytes.Buffer
+	cmd := exec.Command("go", jArgs...) // #nosec G204 — user-invoked devtool
+	cmd.Dir = dir
+	cmd.Stdout = &buf
+	cmd.Stderr = &buf
+	cmd.Env = env
+	err := cmd.Run()
+	sum := parseGoTestJSON(buf.Bytes(), time.Since(start).Milliseconds(), err == nil)
+	renderTestSummary(sum, mode)
+	if !sum.Passed {
+		return errs.ExitCodeFailure
 	}
 	return errs.ExitCodeSuccess
 }
@@ -338,6 +370,10 @@ func isKnownTestFlag(a string) bool {
 		"-summary", "--summary",
 		"-breakdown", "--breakdown",
 		"-verbose", "--verbose", "-v",
+		"-text", "--text",
+		"-plain", "--plain",
+		"-ui", "--ui",
+		"-agent", "--agent",
 		"-json", "--json",
 		"-update", "--update", "-u",
 		"-run", "--run",
