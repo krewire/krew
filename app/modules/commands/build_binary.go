@@ -5,16 +5,15 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"github.com/krewire/krew/app/config"
-	"github.com/krewire/krew/app/modules/buildinfo"
 	"pkg.krewire.com/go/core/errors"
 )
 
-// buildAppBinary compiles the project Go binary into .krewire/build/bin/<name> (KWN-BUILD-001).
+// buildAppBinary compiles the project binary into .krewire/build/bin/<name>
+// using the requested --backend (default: go).
 func buildAppBinary(root string, cfg *config.Config, fs *flag.FlagSet) errs.ExitCode {
 	name := firstNonEmpty(cfg.Name, moduleName(root), DefaultBinaryName)
 	outDir := joinRoot(root, firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"), cfg.Output), config.DefaultOutput)
@@ -24,21 +23,25 @@ func buildAppBinary(root string, cfg *config.Config, fs *flag.FlagSet) errs.Exit
 	}
 	binPath := filepath.Join(binDir, name)
 
+	backendRaw := firstNonEmpty(flagValue(fs, "backend"), DefaultBuildBackend)
+	backend, err := normalizeBuildBackend(backendRaw)
+	if err != nil {
+		return fail(fmt.Errorf("build binary: %w", err))
+	}
+
 	entry := resolveEntry(root)
-	if entry == "." && !hasFile(root, "main.go") && !hasGoFiles(root) {
+	if (backend == "go" || backend == "static" || backend == "debug" || backend == "race" || backend == "gccgo" || backend == "tinygo") &&
+		entry == "." && !hasFile(root, "main.go") && !hasGoFiles(root) {
 		return fail(fmt.Errorf("build binary: no main package found in root or cmd/"))
 	}
 
-	slog.Info("building binary", "entry", entry, "output", binPath)
-	cmd := exec.Command("go", "build", "-trimpath", "-ldflags="+buildinfo.LDFlags(true), "-o", binPath, entry)
-	cmd.Dir = root
-	if os.Getenv("CGO_ENABLED") == "" {
-		cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
-	}
-	cmd.Stdout = os.Stderr
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
+	slog.Info("building binary", "backend", backend, "entry", entry, "output", binPath)
+	cmd, err := buildBinaryCommand(backend, root, binPath, entry)
+	if err != nil {
 		return fail(fmt.Errorf("build binary: %w", err))
+	}
+	if err := cmd.Run(); err != nil {
+		return fail(fmt.Errorf("build binary (%s): %w", backend, err))
 	}
 	fmt.Println("created " + binPath)
 	return errs.ExitCodeSuccess

@@ -43,6 +43,8 @@ func RegisterBuild(fs *flag.FlagSet) {
 	fs.String("author", "", "site author")
 	fs.String("theme", "", "theme mode: auto, light, dark, or off (default auto)")
 	fs.String("target", DefaultTarget, "build target: site, book, binary, wasm, or infra (default ssg)")
+	fs.Bool("bin", false, "build executable binary (shorthand for --target=binary)")
+	fs.String("backend", DefaultBuildBackend, "binary compilation backend: go, static, debug, race, gccgo, tinygo, rust, c, or zig (default go)")
 	fs.Bool("skip-deps", false, "skip executing build.depends_on commands")
 	fs.Bool("deps-only", false, "run only build.depends_on commands and skip Krewire build")
 	fs.Bool("bundle", true, "bundle all CSS and JS into assets/krewire.css and assets/krewire.js (default true)")
@@ -104,7 +106,9 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 	pruneStale(outDir)
 
 	target := ""
-	if flagProvided(fs, "target") {
+	if flagBool(fs, "bin") {
+		target = "binary"
+	} else if flagProvided(fs, "target") {
 		target = strings.ToLower(strings.TrimSpace(flagValue(fs, "target")))
 	}
 
