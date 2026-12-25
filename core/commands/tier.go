@@ -156,3 +156,9 @@ func printTierUsage() errs.ExitCode {
 func parseTierName(s string) (model.Tier, error) {
 	return model.ParseTier(strings.TrimSpace(s))
 }
+
+// usageMessage prints a usage line and returns ExitCodeUsage.
+func usageMessage(msg string) errs.ExitCode {
+	fmt.Fprintln(os.Stderr, "krew: "+msg)
+	return errs.ExitCodeUsage
+}
