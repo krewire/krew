@@ -33,6 +33,8 @@ Pass `--compact` or `--agent` to any `krew` command:
 - `--compact`: concise, low-noise output readable by **both humans and AI context windows** (no box borders, banners, or extra padding; e.g., `krew version --compact` → `krew v0.6.0 · go1.27.3`, `krew db show users --compact` → clean TSV rows).
 - `--agent`: deterministic `key=value` output designed specifically for **AI agents and automated parsing** (e.g., `krew version --agent` → `version krewire="..." signature="..." go="..."`).
 
+`krew build` detects project roots with `go.mod`, `krewire.yaml`, `pages/`, `views/pages/`, or `content/`, so static sites using the canonical `views/pages/` layout build directly with `krew build --env production`.
+
 ## Build & Install
 
 ```bash

@@ -412,3 +412,37 @@ func TestBuild_SeparatesOutputByEnv(t *testing.T) {
 		}
 	}
 }
+
+func TestBuild_ViewsPagesWithoutGoMod(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "views", "pages"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "views", "layouts"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "views", "layouts", "Base.kiw"), []byte("<!doctype html><html><body>{content}</body></html>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "views", "pages", "index.kiw"), []byte("---\nlayout: Base\n---\n<h1>ViewsHome</h1>\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	chdir(t, dir)
+	fs := flag.NewFlagSet("build", flag.ContinueOnError)
+	RegisterBuild(fs)
+	if err := fs.Parse([]string{"--env", "production"}); err != nil {
+		t.Fatal(err)
+	}
+	if code := RunBuild(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunBuild(views/pages without go.mod) failed: %v", code)
+	}
+	out := filepath.Join(dir, ".krewire", "build", "production", "index.html")
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatalf("expected built output at %s: %v", out, err)
+	}
+	if !strings.Contains(string(data), "ViewsHome") {
+		t.Fatalf("unexpected output: %s", data)
+	}
+}

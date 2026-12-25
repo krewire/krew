@@ -162,7 +162,7 @@ func buildByTarget(root string, cfg *config.Config, fs *flag.FlagSet, target, ou
 		writeManifest(outDir, collectCreated(outDir), cfg.Build.Outputs)
 		return true, errs.ExitCodeSuccess
 	case "ssg", "site":
-		hasPages := hasDir(root, "pages")
+		hasPages := hasDir(root, "pages") || hasDir(root, "views/pages")
 		hasSSG := cfg.IsSSG()
 		if !hasPages && !hasSSG {
 			fmt.Fprintln(os.Stderr, "krew build: no SSG pages or ssg: config found")
@@ -198,7 +198,7 @@ func buildByTarget(root string, cfg *config.Config, fs *flag.FlagSet, target, ou
 }
 
 func buildProject(root string, cfg *config.Config, fs *flag.FlagSet, res shape.Result) (bool, errs.ExitCode) {
-	hasPages := hasDir(root, "pages")
+	hasPages := hasDir(root, "pages") || hasDir(root, "views/pages")
 	hasSSG := cfg.IsSSG()
 	hasBook := hasDir(root, "content")
 

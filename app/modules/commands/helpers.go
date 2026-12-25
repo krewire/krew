@@ -182,6 +182,12 @@ func findRoot() (string, error) {
 		if info, err := os.Stat(filepath.Join(cur, "pages")); err == nil && info.IsDir() {
 			return cur, nil
 		}
+		if info, err := os.Stat(filepath.Join(cur, "views", "pages")); err == nil && info.IsDir() {
+			return cur, nil
+		}
+		if info, err := os.Stat(filepath.Join(cur, "krewire.yaml")); err == nil && !info.IsDir() {
+			return cur, nil
+		}
 		if info, err := os.Stat(filepath.Join(cur, "content")); err == nil && info.IsDir() {
 			return cur, nil
 		}
