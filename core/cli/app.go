@@ -12,11 +12,7 @@ import (
 // BuildApp builds the unified TUI CLI application with all developer toolchain commands.
 func BuildApp(name string) *tui.App {
 	app := tui.NewApp(name, kiwver.VersionString()).
-		WithDescription("Autonomous AI Agent Engine & Developer Toolchain").
-		// Agent commands
-		Command(tui.NewCommand("daemon", "launch HTTP/REST and Server-Sent Events (SSE) server for remote hosting", registerDaemonFlags, runDaemonCmd).WithGroup("agent").WithExample("krew daemon --port 8080")).
-		Command(tui.NewCommand("sessions", "list past conversation sessions with message and token counts", registerSessionsFlags, runSessionsCmd).WithGroup("agent").WithExample("krew sessions")).
-		Command(tui.NewCommand("export", "export conversation session transcript to markdown", registerExportFlags, runExportCmd).WithGroup("agent").WithExample("krew export <session-id>")).
+		WithDescription("Krewire Developer CLI & Toolchain").
 		// Inspect commands
 		Command(tui.NewCommand("version", "print CLI and framework versions", nil, commands.RunVersion).WithGroup("inspect").WithExample("krew version")).
 		Command(tui.NewCommand("info", "print environment and project information", nil, commands.RunInfo).WithGroup("inspect").WithExample("krew info")).
