@@ -10,7 +10,7 @@ import (
 )
 
 // cmdTUI bundles Krewire TUI prompt.IO writers bound to stdout and stderr,
-// automatically adapting to the active global output mode (--text default, --ui, --json, --agent).
+// automatically adapting to the active global output mode (--colored default, --plain, --ui, --json, --agent).
 type cmdTUI struct {
 	out  *prompt.IO
 	err  *prompt.IO
@@ -43,8 +43,8 @@ func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
 		if isBoolSet(set, "plain") {
 			return tui.ModePlain
 		}
-		if isBoolSet(set, "text") {
-			return tui.ModeText
+		if isBoolSet(set, "colored") {
+			return tui.ModeColored
 		}
 	}
 	return tui.ActiveOutputMode()

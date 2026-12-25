@@ -36,7 +36,7 @@ func TestParseGoTestJSONAndRenderModes(t *testing.T) {
 	}
 
 	// Ensure all non-interactive render modes execute cleanly without panics.
-	renderTestSummary(sum, tui.ModeText)
+	renderTestSummary(sum, tui.ModeColored)
 	renderTestSummary(sum, tui.ModePlain)
 	renderTestSummary(sum, tui.ModeAgent)
 	renderTestSummary(sum, tui.ModeJSON)

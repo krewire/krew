@@ -370,7 +370,7 @@ func isKnownTestFlag(a string) bool {
 		"-summary", "--summary",
 		"-breakdown", "--breakdown",
 		"-verbose", "--verbose", "-v",
-		"-text", "--text",
+		"-colored", "--colored",
 		"-plain", "--plain",
 		"-ui", "--ui",
 		"-agent", "--agent",
