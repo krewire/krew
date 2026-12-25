@@ -40,16 +40,16 @@ func TestRunCloud_CronLifecycleWithToken(t *testing.T) {
 		gotAuth = r.Header.Get("Authorization")
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/cron/jobs":
+		case r.Method == http.MethodGet && r.URL.Path == "/api/cron/jobs":
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"jobs": []map[string]any{
 					{"id": "cron_1", "name": "nightly", "schedule": "@daily", "enabled": true, "last_status": "succeeded"},
 				},
 			})
-		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/cron/jobs":
+		case r.Method == http.MethodPost && r.URL.Path == "/api/cron/jobs":
 			w.WriteHeader(http.StatusCreated)
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": "cron_2"})
-		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/cron/jobs/cron_1/run":
+		case r.Method == http.MethodPost && r.URL.Path == "/api/cron/jobs/cron_1/run":
 			w.WriteHeader(http.StatusAccepted)
 			_ = json.NewEncoder(w).Encode(map[string]any{"id": "crun_1", "status": "running"})
 		default:

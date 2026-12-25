@@ -76,7 +76,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 
 	switch action {
 	case "list":
-		body, code, err := cloudDo(client, creds.Token, http.MethodGet, endpoint+"/api/v1/cron/jobs", nil)
+		body, code, err := cloudDo(client, creds.Token, http.MethodGet, endpoint+"/api/cron/jobs", nil)
 		if err != nil {
 			ui.err.Error(err.Error())
 			return errs.ExitCodeFailure
@@ -128,7 +128,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 			"command":    cmdStr,
 			"project_id": flagValue(subFs, "project"),
 		}
-		body, code, err := cloudDo(client, creds.Token, http.MethodPost, endpoint+"/api/v1/cron/jobs", payload)
+		body, code, err := cloudDo(client, creds.Token, http.MethodPost, endpoint+"/api/cron/jobs", payload)
 		if err != nil || code >= 400 {
 			if err != nil {
 				ui.err.Error(err.Error())
@@ -150,7 +150,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		id := subFs.Arg(0)
-		body, code, err := cloudDo(client, creds.Token, http.MethodPut, endpoint+"/api/v1/cron/jobs/"+id+"/status", map[string]bool{"enabled": action == "enable"})
+		body, code, err := cloudDo(client, creds.Token, http.MethodPut, endpoint+"/api/cron/jobs/"+id+"/status", map[string]bool{"enabled": action == "enable"})
 		if err != nil || code >= 400 {
 			if err != nil {
 				ui.err.Error(err.Error())
@@ -168,7 +168,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		id := subFs.Arg(0)
-		body, code, err := cloudDo(client, creds.Token, http.MethodPost, endpoint+"/api/v1/cron/jobs/"+id+"/run", nil)
+		body, code, err := cloudDo(client, creds.Token, http.MethodPost, endpoint+"/api/cron/jobs/"+id+"/run", nil)
 		if err != nil || code >= 400 {
 			if err != nil {
 				ui.err.Error(err.Error())
@@ -190,7 +190,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		id := subFs.Arg(0)
-		body, code, err := cloudDo(client, creds.Token, http.MethodGet, endpoint+"/api/v1/cron/jobs/"+id+"/runs", nil)
+		body, code, err := cloudDo(client, creds.Token, http.MethodGet, endpoint+"/api/cron/jobs/"+id+"/runs", nil)
 		if err != nil || code >= 400 {
 			if err != nil {
 				ui.err.Error(err.Error())
@@ -208,7 +208,7 @@ func RunCloud(fs *flag.FlagSet) errs.ExitCode {
 			return errs.ExitCodeUsage
 		}
 		id := subFs.Arg(0)
-		body, code, err := cloudDo(client, creds.Token, http.MethodDelete, endpoint+"/api/v1/cron/jobs/"+id, nil)
+		body, code, err := cloudDo(client, creds.Token, http.MethodDelete, endpoint+"/api/cron/jobs/"+id, nil)
 		if err != nil || code >= 400 {
 			if err != nil {
 				ui.err.Error(err.Error())
