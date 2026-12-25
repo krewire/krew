@@ -40,3 +40,18 @@ func Demo() { _ = md5.New() }
 		t.Fatalf("expected ExitCodeSuccess with fail-on=critical, got %v", code)
 	}
 }
+
+func TestRunAuditCompactAlias(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\nfunc main() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fs := flag.NewFlagSet("audit", flag.ContinueOnError)
+	RegisterAudit(fs)
+	if err := fs.Parse([]string{"--compact", "map", dir}); err != nil {
+		t.Fatal(err)
+	}
+	if code := RunAudit(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("expected ExitCodeSuccess for krew audit --compact map, got %v", code)
+	}
+}

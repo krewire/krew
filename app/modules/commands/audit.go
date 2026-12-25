@@ -18,6 +18,7 @@ import (
 func RegisterAudit(fs *flag.FlagSet) {
 	tui.RegisterOutputFlags(fs)
 	fs.String("out", "", "custom JSON output file path (default: .krewire/audit/audit-<timestamp>.json + latest.json)")
+	fs.Bool("compact", false, "alias for `krew compact audit` (or `krew compact <subcommand>` when given args)")
 	fs.Bool("no-write", false, "do not write JSON report files to .krewire/audit/")
 	fs.String("fail-on", "high", "exit non-zero on findings at or above severity: critical, high, medium, low, info, none")
 	fs.String("disable", "", "comma-separated rule IDs to skip")
@@ -33,6 +34,20 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 	ui := newCmdTUI()
 	args := fs.Args()
 
+	if flagBool(fs, "compact") {
+		cargs := append([]string(nil), args...)
+		if len(cargs) == 0 {
+			cargs = []string{"audit"}
+		}
+		cfs := flag.NewFlagSet("compact", flag.ContinueOnError)
+		RegisterCompact(cfs)
+		if err := cfs.Parse(cargs); err != nil {
+			ui.err.Error(err.Error())
+			return errs.ExitCodeUsage
+		}
+		return RunCompact(cfs)
+	}
+
 	sub := "run"
 	rest := args
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
@@ -46,6 +61,7 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		ui.out.Intro("krew audit — Code Health, SRP, Dead Code & Security Scanner")
 		ui.out.Table([]string{"Subcommand", "Description"}, [][]string{
 			{"run", "Scan project and write JSON report to .krewire/audit/*.json (default)"},
+			{"--compact", "Alias for `krew compact audit` (or pass a compact subcommand)"},
 			{"decompose", "Focus on SRP violations and emit module split suggestions"},
 			{"rules", "List all built-in security, dead-code, health, and SRP rules"},
 		})
