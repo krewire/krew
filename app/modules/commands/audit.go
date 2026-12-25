@@ -9,14 +9,14 @@ import (
 
 	"github.com/krewire/krew/app/modules/audit"
 	errs "pkg.krewire.com/go/core/errors"
+	tui "pkg.krewire.com/go/tui/core"
 	"pkg.krewire.com/go/tui/core/prompt"
 	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterAudit registers flags for `krew audit`.
 func RegisterAudit(fs *flag.FlagSet) {
-	fs.Bool("json", false, "emit audit report or rules as JSON to stdout")
-	fs.Bool("ui", false, "launch full-screen interactive TrueColor TUI audit dashboard")
+	tui.RegisterOutputFlags(fs)
 	fs.String("out", "", "custom JSON output file path (default: .krewire/audit/audit-<timestamp>.json + latest.json)")
 	fs.Bool("no-write", false, "do not write JSON report files to .krewire/audit/")
 	fs.String("fail-on", "high", "exit non-zero on findings at or above severity: critical, high, medium, low, info, none")
@@ -54,19 +54,31 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeUsage
 	}
 
-	asJSON := flagBool(subFs, "json") || flagBool(fs, "json")
+	mode := resolveCmdOutputMode(subFs, fs)
+	tui.SetActiveOutputMode(mode)
+	ui = newCmdTUI()
 	if sub == "rules" {
 		rules := audit.Rules()
-		if asJSON {
+		switch mode {
+		case tui.ModeJSON:
 			enc := json.NewEncoder(os.Stdout)
 			enc.SetIndent("", "  ")
 			_ = enc.Encode(map[string]any{"rules": rules})
+			return errs.ExitCodeSuccess
+		case tui.ModeAgent:
+			for _, r := range rules {
+				fmt.Fprintf(os.Stdout, "%s sev=%s cat=%s title=%q\n", r.ID, r.Severity, r.Category, r.Title)
+			}
 			return errs.ExitCodeSuccess
 		}
 		ui.out.Intro("krew audit — Built-in Rules")
 		rows := make([][]string, 0, len(rules))
 		for _, r := range rules {
-			rows = append(rows, []string{r.ID, ui.out.Badge(string(r.Severity), string(r.Severity)), string(r.Category), r.Title})
+			sev := string(r.Severity)
+			if mode == tui.ModeUI {
+				sev = ui.out.Badge(sev, sev)
+			}
+			rows = append(rows, []string{r.ID, sev, string(r.Category), r.Title})
 		}
 		ui.out.StyledTable([]string{"ID", "Severity", "Category", "Title"}, rows)
 		return errs.ExitCodeSuccess
@@ -120,15 +132,37 @@ func RunAudit(fs *flag.FlagSet) errs.ExitCode {
 		}
 	}
 
-	useUI := flagBool(subFs, "ui") || flagBool(fs, "ui")
-	if useUI && !asJSON && term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) {
+	tui.SetActiveOutputMode(mode)
+	ui = newCmdTUI()
+	if mode == tui.ModeUI && term.IsTerminal(os.Stdin) && term.IsTerminal(os.Stdout) {
 		if err := runAuditUI(rep); err != nil {
 			ui.err.Error(fmt.Sprintf("audit ui: %v", err))
 		}
-	} else if asJSON {
+	} else if mode == tui.ModeJSON {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(rep)
+	} else if mode == tui.ModeAgent {
+		status := "passed"
+		if !rep.Summary.Passed {
+			status = "failed"
+		}
+		fmt.Fprintf(os.Stdout, "audit status=%s files=%d pkgs=%d total=%d critical=%d high=%d medium=%d low=%d info=%d fail_on=%s ms=%d",
+			status, rep.Summary.FilesScanned, rep.Summary.PackagesScanned, rep.Summary.Total,
+			rep.Summary.BySeverity[audit.SeverityCritical], rep.Summary.BySeverity[audit.SeverityHigh],
+			rep.Summary.BySeverity[audit.SeverityMedium], rep.Summary.BySeverity[audit.SeverityLow],
+			rep.Summary.BySeverity[audit.SeverityInfo], firstNonEmpty(string(rep.Summary.FailOn), "none"), rep.DurationMS)
+		if rep.LatestPath != "" {
+			fmt.Fprintf(os.Stdout, " report=%q", rep.LatestPath)
+		}
+		fmt.Fprintln(os.Stdout)
+		for _, f := range rep.Findings {
+			loc := f.File
+			if f.Line > 0 {
+				loc = fmt.Sprintf("%s:%d", f.File, f.Line)
+			}
+			fmt.Fprintf(os.Stdout, "%s %s %s %s\n", strings.ToUpper(string(f.Severity)), f.RuleID, loc, f.Message)
+		}
 	} else {
 		ui.out.Intro("krew audit — Code Health & Security")
 		ui.out.Cards([]prompt.Card{

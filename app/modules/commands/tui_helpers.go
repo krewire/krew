@@ -1,37 +1,75 @@
 package commands
 
 import (
+	"flag"
 	"os"
 
+	tui "pkg.krewire.com/go/tui/core"
 	"pkg.krewire.com/go/tui/core/prompt"
 	"pkg.krewire.com/go/tui/term"
 )
 
-// cmdTUI bundles Krewire TUI prompt.IO writers bound to stdout and stderr.
+// cmdTUI bundles Krewire TUI prompt.IO writers bound to stdout and stderr,
+// automatically adapting to the active global output mode (--text default, --ui, --json, --agent).
 type cmdTUI struct {
-	out *prompt.IO
-	err *prompt.IO
+	out  *prompt.IO
+	err  *prompt.IO
+	mode tui.OutputMode
+}
+
+func resolveCmdOutputMode(fs ...*flag.FlagSet) tui.OutputMode {
+	for _, set := range fs {
+		if set == nil {
+			continue
+		}
+		if flagProvided(set, "json") && flagBool(set, "json") {
+			return tui.ModeJSON
+		}
+		if flagProvided(set, "agent") && flagBool(set, "agent") {
+			return tui.ModeAgent
+		}
+		if flagProvided(set, "ui") && flagBool(set, "ui") {
+			return tui.ModeUI
+		}
+		if flagProvided(set, "text") && flagBool(set, "text") {
+			return tui.ModeText
+		}
+	}
+	return tui.ActiveOutputMode()
 }
 
 func newCmdTUI() cmdTUI {
+	mode := tui.ActiveOutputMode()
+	plain := mode != tui.ModeUI
 	outW := promptOut
 	if outW == nil {
 		outW = os.Stdout
 	}
 	var outTerm *term.Terminal
-	if f, ok := outW.(*os.File); ok {
+	if plain {
+		outTerm = &term.Terminal{Out: outW, ColorSupported: false}
+	} else if f, ok := outW.(*os.File); ok {
 		outTerm = term.NewTerminalFor(f)
 	}
+	var errTerm *term.Terminal
+	if plain {
+		errTerm = &term.Terminal{Out: os.Stderr, ColorSupported: false}
+	} else {
+		errTerm = term.NewTerminalFor(os.Stderr)
+	}
 	return cmdTUI{
+		mode: mode,
 		out: &prompt.IO{
-			In:   promptIn,
-			Out:  outW,
-			Term: outTerm,
+			In:    promptIn,
+			Out:   outW,
+			Term:  outTerm,
+			Plain: plain,
 		},
 		err: &prompt.IO{
-			In:   promptIn,
-			Out:  os.Stderr,
-			Term: term.NewTerminalFor(os.Stderr),
+			In:    promptIn,
+			Out:   os.Stderr,
+			Term:  errTerm,
+			Plain: plain,
 		},
 	}
 }

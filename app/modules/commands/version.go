@@ -1,34 +1,67 @@
 package commands
 
 import (
+	"encoding/json"
 	"flag"
+	"fmt"
+	"os"
 	"runtime"
 	"strings"
 
 	"github.com/krewire/krew/app/modules/buildinfo"
-	"pkg.krewire.com/go/core/errors"
+	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
+	tui "pkg.krewire.com/go/tui/core"
 )
 
-func RunVersion(_ *flag.FlagSet) errs.ExitCode {
-	ui := newCmdTUI()
-	ui.out.Intro("krew — Unified Developer Toolchain")
-
+func RunVersion(fs *flag.FlagSet) errs.ExitCode {
+	mode := resolveCmdOutputMode(fs)
 	ver := qualifiedVersion(buildinfo.ModKrewire)
-	rows := [][]string{
-		{"Krewire Ecosystem", ver},
-		{"Signature", version.BuildSignature()},
-		{"Go", runtime.Version() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"},
-	}
+	sig := version.BuildSignature()
+	goVer := runtime.Version() + " (" + runtime.GOOS + "/" + runtime.GOARCH + ")"
+	commit := ""
 	if prov, ok := buildinfo.ReadProvenance(); ok && prov.Revision != "" {
-		rev := prov.Revision
-		if len(rev) > 8 {
-			rev = rev[:8]
+		commit = prov.Revision
+		if len(commit) > 8 {
+			commit = commit[:8]
 		}
 		if prov.Modified {
-			rev += "-dirty"
+			commit += "-dirty"
 		}
-		rows = append(rows, []string{"Commit", rev})
+	}
+
+	switch mode {
+	case tui.ModeJSON:
+		payload := map[string]string{
+			"krewire":   ver,
+			"signature": sig,
+			"go":        goVer,
+		}
+		if commit != "" {
+			payload["commit"] = commit
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(payload)
+		return errs.ExitCodeSuccess
+	case tui.ModeAgent:
+		line := fmt.Sprintf("version krewire=%q signature=%q go=%q", ver, sig, goVer)
+		if commit != "" {
+			line += fmt.Sprintf(" commit=%q", commit)
+		}
+		fmt.Fprintln(os.Stdout, line)
+		return errs.ExitCodeSuccess
+	}
+
+	ui := newCmdTUI()
+	ui.out.Intro("krew — Unified Developer Toolchain")
+	rows := [][]string{
+		{"Krewire Ecosystem", ver},
+		{"Signature", sig},
+		{"Go", goVer},
+	}
+	if commit != "" {
+		rows = append(rows, []string{"Commit", commit})
 	}
 	ui.out.Table([]string{"Component", "Value"}, rows)
 	return errs.ExitCodeSuccess
