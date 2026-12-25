@@ -17,6 +17,7 @@ func TestRegisterNew(t *testing.T) {
 	expectedFlags := []string{
 		"module", "dir", "site", "book", "cli",
 		"app", "worker", "service", "gateway", "infra",
+		"monorepo", "apps",
 		"template", "title", "no-input",
 	}
 	for _, name := range expectedFlags {
@@ -52,7 +53,7 @@ func TestRunNew_DefaultAndExplicitApp(t *testing.T) {
 			}
 
 			projectDir := filepath.Join(dir, tc.projectName)
-			for _, file := range []string{"go.mod", "main.go"} {
+			for _, file := range []string{"go.mod", "krewire.yaml", filepath.Join("cmd", tc.projectName, "main.go"), "app/config/config.go", "app/modules/home/module.go"} {
 				if _, err := os.Stat(filepath.Join(projectDir, file)); err != nil {
 					t.Errorf("expected %s to exist: %v", file, err)
 				}
@@ -135,8 +136,8 @@ func TestRunNew_CLIAndGateway(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(projectDir, "go.mod")); err != nil {
 				t.Fatalf("go.mod missing: %v", err)
 			}
-			if _, err := os.Stat(filepath.Join(projectDir, "main.go")); err != nil {
-				t.Fatalf("main.go missing: %v", err)
+			if _, err := os.Stat(filepath.Join(projectDir, "cmd", projectName, "main.go")); err != nil {
+				t.Fatalf("cmd/%s/main.go missing: %v", projectName, err)
 			}
 		})
 	}
@@ -153,7 +154,7 @@ func TestRunNew_ComposableCapabilities(t *testing.T) {
 		},
 		{
 			flags: []string{"--cli", "--book"},
-			want:  []string{"main.go", "content/docs/01-introduction.md"},
+			want:  []string{"cmd/combo-proj/main.go", "content/docs/01-introduction.md"},
 		},
 	}
 	for _, tc := range combos {
@@ -248,6 +249,38 @@ func TestRunNew_DotName(t *testing.T) {
 	}
 	if !stringContains(string(data), "module ") {
 		t.Errorf("expected module directive in go.mod, got %s", string(data))
+	}
+}
+
+func TestRunNew_Monorepo(t *testing.T) {
+	dir := t.TempDir()
+	chdir(t, dir)
+
+	fs := flag.NewFlagSet("new", flag.ContinueOnError)
+	RegisterNew(fs)
+	if err := fs.Parse([]string{"--monorepo", "--apps", "web,api", "my-suite"}); err != nil {
+		t.Fatal(err)
+	}
+	if code := RunNew(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunNew(--monorepo) failed with code %v", code)
+	}
+	root := filepath.Join(dir, "my-suite")
+	if _, err := os.Stat(filepath.Join(root, "go.mod")); !os.IsNotExist(err) {
+		t.Error("monorepo root must not contain go.mod")
+	}
+	for _, rel := range []string{
+		"go.work",
+		"krewire.yaml",
+		"apps/web/go.mod",
+		"apps/web/cmd/web/main.go",
+		"apps/api/go.mod",
+		"apps/api/cmd/api/main.go",
+		"packages/shared/go.mod",
+		"deploy/docker/docker-compose.yml",
+	} {
+		if _, err := os.Stat(filepath.Join(root, rel)); err != nil {
+			t.Errorf("expected %s to exist: %v", rel, err)
+		}
 	}
 }
 

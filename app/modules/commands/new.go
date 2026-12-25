@@ -27,6 +27,8 @@ func RegisterNew(fs *flag.FlagSet) {
 	fs.Bool("auth", false, "equip Krewire Auth SSO and API key middleware")
 	fs.Bool("mcp", false, "equip authenticated MCP server")
 	fs.Bool("docker", false, "equip 3-container split Docker setup (app, api, db) and .env.example")
+	fs.Bool("monorepo", false, "equip a multi-app monorepo workspace under apps/ and packages/ with root go.work")
+	fs.String("apps", "web,api", "comma-separated app names for --monorepo (e.g. web,api,admin)")
 	fs.String("preset", "", "curated stack preset: fullstack, api, platform, static")
 	fs.Bool("dry-run", false, "preview planned capabilities without writing to disk")
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
@@ -85,13 +87,23 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		return errs.ExitCodeSuccess
 	}
 
-	// 1. Run minimal Init (git init, .gitignore, krewire.yaml) in the target directory
-	if _, err := scaffold.New(scaffold.Options{
-		Name:   name,
-		Dir:    parentDir,
-		Module: modulePath,
-	}); err != nil {
-		return commandError(err)
+	// 1. Run minimal Init (git init, .gitignore, krewire.yaml) in the target directory.
+	// For --monorepo, avoid creating a root go.mod or root main.go (go.work coordinates apps/ & packages/).
+	if flagBool(fs, "monorepo") {
+		if _, err := scaffold.Init(scaffold.InitOptions{
+			Dir:  targetDir,
+			Name: projectName,
+		}); err != nil {
+			return commandError(err)
+		}
+	} else {
+		if _, err := scaffold.New(scaffold.Options{
+			Name:   name,
+			Dir:    parentDir,
+			Module: modulePath,
+		}); err != nil {
+			return commandError(err)
+		}
 	}
 
 	// 2. Equip requested capabilities (default is fullstack monolith VariantApp).
@@ -109,11 +121,15 @@ func RunNew(fs *flag.FlagSet) errs.ExitCode {
 		ui.out.Info("created " + filepath.Join(name, path))
 	}
 	next := fmt.Sprintf("cd %s\nkrew dev", name)
-	if flagBool(fs, "orm") {
-		next += "\nkrew migrate up"
-	}
-	if flagBool(fs, "docker") {
-		next += "\ndocker compose up -d --build"
+	if flagBool(fs, "monorepo") {
+		next = fmt.Sprintf("cd %s\nsh scripts/verify.sh", name)
+	} else {
+		if flagBool(fs, "orm") {
+			next += "\nkrew migrate up"
+		}
+		if flagBool(fs, "docker") {
+			next += "\ndocker compose up -d --build"
+		}
 	}
 	ui.out.Note(next, "Next steps")
 	ui.out.Success("Project ready.")

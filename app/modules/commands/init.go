@@ -30,6 +30,8 @@ func RegisterInit(fs *flag.FlagSet) {
 	fs.Bool("auth", false, "equip Krewire Auth SSO and API key middleware")
 	fs.Bool("mcp", false, "equip authenticated MCP server")
 	fs.Bool("docker", false, "equip 3-container split Docker setup (app, api, db) and .env.example")
+	fs.Bool("monorepo", false, "equip a multi-app monorepo workspace under apps/ and packages/ with root go.work")
+	fs.String("apps", "web,api", "comma-separated app names for --monorepo (e.g. web,api,admin)")
 	fs.String("preset", "", "curated stack preset: fullstack, api, platform, static")
 	fs.Bool("dry-run", false, "preview planned capabilities without writing to disk")
 	fs.String("template", "", "bootstrap from a remote git template (git URL)")
@@ -147,6 +149,7 @@ var capabilityFlags = []struct {
 	{"auth", scaffold.VariantAuth},
 	{"mcp", scaffold.VariantMCP},
 	{"docker", scaffold.VariantDocker},
+	{"monorepo", scaffold.VariantMonorepo},
 }
 
 var presetCapabilities = map[string][]string{
@@ -215,6 +218,10 @@ func equipSelectedCapabilities(fs *flag.FlagSet, dir, name, modulePath, template
 	}
 
 	equipped := 0
+	var apps []string
+	if raw := strings.TrimSpace(flagValue(fs, "apps")); raw != "" {
+		apps = strings.Split(raw, ",")
+	}
 	for _, c := range capabilityFlags {
 		if !flagBool(fs, c.flag) {
 			continue
@@ -226,6 +233,7 @@ func equipSelectedCapabilities(fs *flag.FlagSet, dir, name, modulePath, template
 			Title:   firstNonEmpty(title, name),
 			Version: ver,
 			Variant: c.variant,
+			Apps:    apps,
 		})
 		if err != nil {
 			return nil, err
