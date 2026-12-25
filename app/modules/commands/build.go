@@ -83,6 +83,7 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
+	_ = cfg.LoadDotEnv(root)
 
 	skipDeps := flagValue(fs, "skip-deps") == "true"
 	depsOnly := flagValue(fs, "deps-only") == "true"
@@ -91,12 +92,10 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 		if len(cfg.Build.DependsOn) == 0 {
 			return errs.ExitCodeSuccess
 		}
-		_ = cfg.LoadDotEnv(root)
 		return executeBuildDeps(root, cfg.Build.DependsOn, os.Environ())
 	}
 
 	if !skipDeps && len(cfg.Build.DependsOn) > 0 {
-		_ = cfg.LoadDotEnv(root)
 		if code := executeBuildDeps(root, cfg.Build.DependsOn, os.Environ()); code != errs.ExitCodeSuccess {
 			return code
 		}
