@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/krewire/krew/core/audit"
 	"github.com/krewire/krew/core/buildinfo"
 	kiwconfig "github.com/krewire/krew/core/config"
 	kiwcontext "github.com/krewire/krew/core/context"
-	"github.com/krewire/krew/core/guard"
 	"github.com/krewire/krew/core/multirepo"
 	"github.com/krewire/krew/core/shape"
 	"pkg.krewire.com/go/app/scaffold"
@@ -344,8 +344,8 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 					},
 				},
 				{
-					"name":        "krew_guard",
-					"description": "Run built-in and project-custom guard rules (.krewire/guard.yaml), supporting rule disabling and strict mode.",
+					"name":        "krew_audit",
+					"description": "Run code health, dead-code, and security audit checks and write JSON reports to .krewire/audit/.",
 					"inputSchema": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
@@ -354,16 +354,16 @@ func (s *Server) dispatch(ctx context.Context, method string, paramsRaw json.Raw
 								"items":       map[string]any{"type": "string"},
 								"description": "Optional rule IDs to disable for this run",
 							},
-							"strict": map[string]any{
-								"type":        "boolean",
-								"description": "Treat warnings as failures",
+							"fail_on": map[string]any{
+								"type":        "string",
+								"description": "Severity threshold: critical, high, medium, low, info, none",
 							},
 						},
 					},
 				},
 				{
-					"name":        "krew_guard_rules",
-					"description": "List all built-in and project-custom guard rules with their enabled/disabled status.",
+					"name":        "krew_audit_rules",
+					"description": "List all built-in audit rules (security, dead-code, health) with severities.",
 					"inputSchema": map[string]any{
 						"type":       "object",
 						"properties": map[string]any{},
@@ -713,27 +713,29 @@ func (s *Server) callTool(ctx context.Context, name string, argsRaw json.RawMess
 		b, _ := json.MarshalIndent(report, "", "  ")
 		return string(b), report, !report.Clean
 
-	case "krew_guard":
+	case "krew_audit":
 		var params struct {
 			Disable []string `json:"disable"`
-			Strict  bool     `json:"strict"`
+			FailOn  string   `json:"fail_on"`
 		}
 		if len(argsRaw) > 0 {
 			_ = json.Unmarshal(argsRaw, &params)
 		}
-		rep, err := guard.Run(s.root, guard.RunOptions{Disable: params.Disable, Strict: params.Strict})
+		failOn, err := audit.ParseSeverity(params.FailOn)
 		if err != nil {
-			return fmt.Sprintf("guard failed: %v", err), nil, true
+			return fmt.Sprintf("audit failed: %v", err), nil, true
 		}
+		rep, err := audit.Run(s.root, audit.Options{Disable: params.Disable, FailOn: failOn})
+		if err != nil {
+			return fmt.Sprintf("audit failed: %v", err), nil, true
+		}
+		_, _, _ = audit.WriteReport(s.root, rep, "")
 		b, _ := json.MarshalIndent(rep, "", "  ")
-		return string(b), rep, !rep.Passed
+		return string(b), rep, !rep.Summary.Passed
 
-	case "krew_guard_rules":
-		rules, cfgPath, err := guard.LoadRules(s.root, nil)
-		if err != nil {
-			return fmt.Sprintf("load guard rules failed: %v", err), nil, true
-		}
-		out := map[string]any{"config_path": cfgPath, "rules": rules}
+	case "krew_audit_rules":
+		rules := audit.Rules()
+		out := map[string]any{"rules": rules}
 		b, _ := json.MarshalIndent(out, "", "  ")
 		return string(b), out, false
 

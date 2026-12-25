@@ -53,7 +53,7 @@ func TestInitialize(t *testing.T) {
 	}
 }
 
-func TestMCPGuardTools(t *testing.T) {
+func TestMCPAuditTools(t *testing.T) {
 	srv, _ := setupTestServer(t)
 	ctx := context.Background()
 
@@ -61,20 +61,20 @@ func TestMCPGuardTools(t *testing.T) {
 		JSONRPC: "2.0",
 		ID:      90,
 		Method:  "tools/call",
-		Params:  json.RawMessage(`{"name":"krew_guard_rules","arguments":{}}`),
+		Params:  json.RawMessage(`{"name":"krew_audit_rules","arguments":{}}`),
 	})
 	if resRules == nil || resRules.Error != nil {
-		t.Fatalf("krew_guard_rules failed: %+v", resRules)
+		t.Fatalf("krew_audit_rules failed: %+v", resRules)
 	}
 
 	resRun := srv.HandleRequest(ctx, Request{
 		JSONRPC: "2.0",
 		ID:      91,
 		Method:  "tools/call",
-		Params:  json.RawMessage(`{"name":"krew_guard","arguments":{"disable":["SLOP-002"]}}`),
+		Params:  json.RawMessage(`{"name":"krew_audit","arguments":{"fail_on":"critical"}}`),
 	})
 	if resRun == nil || resRun.Error != nil {
-		t.Fatalf("krew_guard failed: %+v", resRun)
+		t.Fatalf("krew_audit failed: %+v", resRun)
 	}
 }
 
