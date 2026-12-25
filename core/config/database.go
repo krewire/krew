@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	pkgconfig "pkg.krewire.com/go/core/config"
+	pkgconfig "pkg.krewire.com/go/config"
 )
 
 // DefaultDatabaseDriver is the driver `krew migrate` assumes when none is set;

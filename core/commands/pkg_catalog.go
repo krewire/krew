@@ -99,7 +99,7 @@ func CanonicalPackageCatalog() []model.PackageMetadata {
 		},
 		{
 			Name:                 "config",
-			ImportPath:           "pkg.krewire.com/go/core/config",
+			ImportPath:           "pkg.krewire.com/go/config",
 			Layer:                2,
 			Purpose:              "Declarative krewire.yaml parser, .env loader, and environment variable overlays",
 			License:              "MIT",

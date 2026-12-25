@@ -9,9 +9,10 @@ use (
 	../go/ai
 	../go/mcp
 	../go/data
+	../go/cache
+	../go/config
 	../go/core
 	../go/web
-	../go/api
 	../go/security
 	../go/messaging
 	../go/cloud

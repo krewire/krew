@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pkg.krewire.com/go/core/config"
+	"pkg.krewire.com/go/config"
 	"pkg.krewire.com/go/core/env"
 )
 

@@ -13,7 +13,7 @@ import (
 
 	kiwconfig "github.com/krewire/krew/core/config"
 	"github.com/krewire/krew/core/gomod"
-	"pkg.krewire.com/go/core/config"
+	"pkg.krewire.com/go/config"
 	"pkg.krewire.com/go/core/errors"
 )
 
