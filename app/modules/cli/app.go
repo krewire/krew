@@ -18,6 +18,8 @@ func BuildApp(name string) *tui.App {
 		Command(tui.NewCommand("info", "print environment and project information", nil, commands.RunInfo).WithGroup("inspect").WithExample("krew info")).
 		Command(tui.NewCommand("compat", "check version compatibility, deprecation, and EOL status across all modules", commands.RegisterCompat, commands.RunCompat).WithGroup("inspect").WithExample("krew compat --deprecations --strict")).
 		Command(tui.NewCommand("audit", "scan code health, SRP, dead code, and security issues and emit JSON reports to .krewire/audit/", commands.RegisterAudit, commands.RunAudit).WithGroup("inspect").WithExample("krew audit decompose")).
+		Command(tui.NewCommand("log", "inspect application logs from data/logs/*.log or Docker containers (view, list, show, tail, clear)", commands.RegisterLog, commands.RunLog).WithGroup("inspect").WithExample("krew log --service dash-api --tail 50")).
+		Command(tui.NewCommand("logs", "alias for krew log", commands.RegisterLog, commands.RunLog).WithGroup("inspect").WithHidden(true).WithExample("krew logs --level error")).
 		Command(tui.NewCommand("context", "inspect, validate, and lint authoritative project context for humans and AI agents", commands.RegisterContext, commands.RunContext).WithGroup("inspect").WithExample("krew context --lint")).
 		Command(tui.NewCommand("bench", "run performance benchmarks and evaluate baselines", commands.RegisterBench, commands.RunBench).WithGroup("inspect").WithExample("krew bench --json")).
 		Command(tui.NewCommand("tier", "inspect open-core tier posture and validate boundary rules", commands.RegisterTier, commands.RunTier).WithGroup("inspect").WithExample("krew tier --check free")).
