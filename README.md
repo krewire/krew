@@ -2,23 +2,25 @@
 
 Unified developer toolchain, CLI driver, scaffolding engine, dev server, build orchestrator, and Model Context Protocol (MCP) server for the [Krewire](https://krewire.com) digital SDLC ecosystem.
 
-The repository operates as a **Pure Multi-Module Monorepo** comprising **4 independent Go modules** linked via `go.work`, with zero `go.mod` at the repository root.
+The repository operates as a **unified single-module CLI application** built on the platform-agnostic `pkg.krewire.com/go/app` runtime (`TargetCLI`, `AppProvider`, `Plugin`, `Container`, `AppPhase`, and `Runner`).
 
 ## Architecture & Modules
 
 ```text
 krew/
-├── go.work       # Go workspace linking 4 local modules and sibling checkouts (go)
-├── cli/          # Primary binary entrypoint (main.go -> core/cli.BuildApp("krew"))
-├── core/         # Core developer toolchain commands, scaffolding, dev server, builds, MCP (built on pkg.krewire.com/go/tui)
-│   ├── cli/      # App builder & command registration (45 registered commands: 43 primary, 2 hidden aliases across 6 groups: agent, inspect, project, develop, build, ship)
-│   ├── commands/ # CLI subcommands (init, dev, build, test, verify, migrate, ws, boost, dash, etc.)
-│   ├── dashboard/# Embedded HTTP/SSE developer dashboard & /mcp endpoint
-│   ├── scaffold/ # Project templates and variants (app, site, book, cli, worker, service, gateway, infra, template)
-│   ├── mcp/      # Model Context Protocol (2024-11-05) stdio & HTTP/SSE devtools server
-│   └── release/  # Ecosystem qualification and release planner
-├── conformance/  # CLI command-contract and cross-platform conformance tests
-└── version/      # Semantic versioning and toolchain watermark signature
+├── cmd/krew/main.go        # Thin composition root -> app/providers.NewKrew("krew", os.Args[1:])
+├── app/
+│   ├── config/             # Typed configuration (defaults < krewire.yaml < ENV)
+│   ├── providers/          # AppProvider & Plugin assembly on app.New(TargetCLI)
+│   └── modules/
+│       ├── cli/            # Command group registration & external krew-* plugin dispatch
+│       ├── commands/       # CLI subcommands (new, init, dev, build, test, verify, migrate, ws, dash, mcp, etc.)
+│       ├── scaffold/       # Project and vertical-slice generators (app, site, book, cli, worker, service, gateway, infra, monorepo)
+│       ├── dashboard/      # Embedded HTTP/SSE developer dashboard & /mcp endpoint
+│       ├── mcp/            # Model Context Protocol (2024-11-05) stdio & HTTP/SSE devtools server
+│       ├── release/        # Ecosystem qualification and release planner
+│       └── version/        # Semantic versioning and toolchain watermark signature
+└── tests/conformance/      # CLI command-contract and cross-platform conformance tests
 ```
 
 ## Features

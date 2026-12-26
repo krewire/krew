@@ -1,12 +1,13 @@
 package main
 
 import (
+	"context"
 	"os"
 
-	"github.com/krewire/krew/app/modules/cli"
+	"github.com/krewire/krew/app/providers"
 )
 
 func main() {
-	app := cli.BuildApp("krew")
-	os.Exit(int(cli.RunWithPlugins(app, os.Args[1:])))
+	rt := providers.NewKrew("krew", os.Args[1:])
+	os.Exit(int(rt.Run(context.Background())))
 }
