@@ -26,7 +26,7 @@ type runtimeEnv struct {
 }
 
 // bootRuntime resolves the module root, loads krewire.yaml and .env, and
-// resolves env/debug with strict precedence: flag > APP_ENV/KRW_DEBUG >
+// resolves env/debug with strict precedence: flag > APP_ENV/APP_DEBUG >
 // krewire.yaml > default. The returned code is errs.ExitCodeSuccess or a
 // terminal failure/usage code.
 func bootRuntime(fs *flag.FlagSet) (*runtimeEnv, errs.ExitCode) {
@@ -60,5 +60,5 @@ func bootRuntime(fs *flag.FlagSet) (*runtimeEnv, errs.ExitCode) {
 // boots a project locally.
 func registerRuntimeFlags(fs *flag.FlagSet) {
 	fs.String("env", "", "target environment: local, staging, testing, or production (default: local / krewire.yaml)")
-	fs.Bool("debug", false, "enable debug mode (default: krewire.yaml, then KRW_DEBUG)")
+	fs.Bool("debug", false, "enable debug mode (default: krewire.yaml, then APP_DEBUG)")
 }

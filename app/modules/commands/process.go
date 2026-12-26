@@ -12,7 +12,7 @@ import (
 var currentChild *exec.Cmd
 
 // restartApp starts the app binary as a child, streaming its output and
-// exporting APP_ENV/KRW_DEBUG alongside APP_ADDR.
+// exporting APP_ENV/APP_DEBUG alongside APP_ADDR.
 func restartApp(bin, root, addr string, env env.Env, debug bool) {
 	cmd := exec.Command(bin)
 	cmd.Dir = root

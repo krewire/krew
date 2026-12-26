@@ -39,7 +39,7 @@ type Config struct {
 	// Env pins the target environment: "local", "production", or "testing".
 	// Empty resolves to local; APP_ENV and --env override.
 	Env string `yaml:"env"`
-	// Debug enables debug mode. Defaults to false; KRW_DEBUG and --debug
+	// Debug enables debug mode. Defaults to false; APP_DEBUG and --debug
 	// override.
 	Debug bool `yaml:"debug"`
 	// Title is the site title.

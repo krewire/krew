@@ -12,13 +12,13 @@ import (
 func TestChildEnviron_ExportsRVEnvAndDebug(t *testing.T) {
 	base := []string{"PATH=/bin"}
 	got := childEnviron(base, ":8080", env.EnvTesting, true)
-	want := []string{"PATH=/bin", "APP_ADDR=:8080", "APP_ENV=testing", "KRW_DEBUG=1"}
+	want := []string{"PATH=/bin", "APP_ADDR=:8080", "APP_ENV=testing", "APP_DEBUG=1"}
 	if !slices.Equal(got, want) {
 		t.Errorf("childEnviron = %v, want %v", got, want)
 	}
 
 	noAddr := childEnviron(nil, "", env.EnvProduction, false)
-	wantNoAddr := []string{"APP_ENV=production", "KRW_DEBUG=0"}
+	wantNoAddr := []string{"APP_ENV=production", "APP_DEBUG=0"}
 	if !slices.Equal(noAddr, wantNoAddr) {
 		t.Errorf("childEnviron(no addr) = %v, want %v", noAddr, wantNoAddr)
 	}

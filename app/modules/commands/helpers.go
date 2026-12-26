@@ -106,7 +106,7 @@ func flagProvided(fs *flag.FlagSet, name string) bool {
 	return set
 }
 
-// truthStr renders a boolean as the KRW_DEBUG wire value.
+// truthStr renders a boolean as the APP_DEBUG wire value.
 func truthStr(b bool) string {
 	if b {
 		return "1"
@@ -147,14 +147,14 @@ func resolvedAddr(flagAddr string, cfg *config.Config) string {
 }
 
 // childEnviron composes the child-process environment for run and dev,
-// exporting APP_ADDR plus APP_ENV/KRW_DEBUG.
+// exporting APP_ADDR plus APP_ENV/APP_DEBUG.
 // Vein is applied: env via env.Env.
 func childEnviron(base []string, addr string, env env.Env, debug bool) []string {
 	e := append([]string(nil), base...)
 	if addr != "" {
 		e = append(e, "APP_ADDR="+addr)
 	}
-	return append(e, "APP_ENV="+env.String(), "KRW_DEBUG="+truthStr(debug))
+	return append(e, "APP_ENV="+env.String(), "APP_DEBUG="+truthStr(debug))
 }
 
 // firstNonEmpty returns the first non-empty string among the arguments (SSOT delegation).

@@ -53,12 +53,12 @@ func TestResolveDebug_Precedence(t *testing.T) {
 		t.Error("default should resolve false")
 	}
 
-	t.Setenv("KRW_DEBUG", "1")
+	t.Setenv("APP_DEBUG", "1")
 	if !c.ResolveDebug("", false) {
-		t.Error("KRW_DEBUG=1 should resolve true")
+		t.Error("APP_DEBUG=1 should resolve true")
 	}
 	if c.ResolveDebug("false", true) {
-		t.Error("explicit --debug=false should beat KRW_DEBUG")
+		t.Error("explicit --debug=false should beat APP_DEBUG")
 	}
 }
 

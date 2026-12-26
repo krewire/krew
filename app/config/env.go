@@ -23,13 +23,13 @@ func (c *Config) ResolveEnv(override string) (env.Env, error) {
 }
 
 // ResolveDebug resolves the effective debug switch with the same precedence:
-// an explicitly set override wins, then KRW_DEBUG ("1"/"true"/"yes"), then
+// an explicitly set override wins, then APP_DEBUG ("1"/"true"/"yes"), then
 // krewire.yaml, then false.
 func (c *Config) ResolveDebug(override string, overrideSet bool) bool {
 	if overrideSet {
 		return isTruthy(override)
 	}
-	switch strings.ToLower(os.Getenv("KRW_DEBUG")) {
+	switch strings.ToLower(os.Getenv("APP_DEBUG")) {
 	case "1", "true", "yes":
 		return true
 	}
