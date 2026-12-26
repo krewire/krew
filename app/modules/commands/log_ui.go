@@ -6,7 +6,6 @@ import (
 	"os/signal"
 	"sort"
 	"strings"
-	"syscall"
 
 	"pkg.krewire.com/go/tui/screen"
 	"pkg.krewire.com/go/tui/term"
@@ -44,7 +43,7 @@ func runLogUI(source string, entries []LogEntry) error {
 	defer sc.Close()
 
 	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGWINCH)
+	notifyWinch(sigCh)
 	defer signal.Stop(sigCh)
 	go func() {
 		for range sigCh {

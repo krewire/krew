@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-	"syscall"
 
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/tui/screen"
@@ -42,7 +41,7 @@ func runVerifyUI(record model.TaskVerificationRecord, ledgerPath string) error {
 	defer sc.Close()
 
 	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGWINCH)
+	notifyWinch(sigCh)
 	defer signal.Stop(sigCh)
 	go func() {
 		for range sigCh {

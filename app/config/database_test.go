@@ -14,7 +14,7 @@ func TestResolveDatabasePrecedence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != (DatabaseConfig{Driver: "sqlite", DSN: "app.db", Migrations: "data/migrations", Seeds: "seeds"}) {
+	if got != (DatabaseConfig{Driver: "sqlite", DSN: "app.db", Migrations: DefaultMigrationsDir, Seeds: DefaultSeedsDir}) {
 		t.Fatalf("yaml + defaults = %+v", got)
 	}
 

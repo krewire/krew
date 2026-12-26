@@ -15,8 +15,12 @@ func repoDir(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filepath.Base(dir) == "conformance" {
-		return filepath.Dir(dir)
+	cur := dir
+	for i := 0; i < 4; i++ {
+		if _, err := os.Stat(filepath.Join(cur, "go.mod")); err == nil {
+			return cur
+		}
+		cur = filepath.Dir(cur)
 	}
 	return dir
 }
@@ -26,7 +30,7 @@ func TestPlatform_PureGo(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping Go-first check in short mode")
 	}
-	cmd := exec.Command("go", "build", "-o", filepath.Join(t.TempDir(), "krew"), "./cli")
+	cmd := exec.Command("go", "build", "-o", filepath.Join(t.TempDir(), "krew"), "./cmd/krew")
 	cmd.Dir = repoDir(t)
 	cmd.Env = append(cmd.Environ(), "CGO_ENABLED=0")
 	if out, err := cmd.CombinedOutput(); err != nil {
@@ -51,7 +55,7 @@ func TestPlatform_CrossCompileCLI(t *testing.T) {
 	for _, tgt := range targets {
 		t.Run(tgt.goos+"_"+tgt.goarch, func(t *testing.T) {
 			outBin := filepath.Join(t.TempDir(), "krew-"+tgt.goos+"-"+tgt.goarch)
-			cmd := exec.Command("go", "build", "-o", outBin, "./cli")
+			cmd := exec.Command("go", "build", "-o", outBin, "./cmd/krew")
 			cmd.Dir = repoDir(t)
 			cmd.Env = append(cmd.Environ(), "CGO_ENABLED=0", "GOOS="+tgt.goos, "GOARCH="+tgt.goarch)
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -71,7 +75,7 @@ func TestPlatform_BitwiseReproducibility(t *testing.T) {
 	bin2 := filepath.Join(tmpDir, "krew-2")
 
 	build := func(out string) []byte {
-		cmd := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", out, "./cli")
+		cmd := exec.Command("go", "build", "-trimpath", "-ldflags=-s -w", "-o", out, "./cmd/krew")
 		cmd.Dir = repoDir(t)
 		cmd.Env = append(cmd.Environ(), "CGO_ENABLED=0")
 		if outLog, err := cmd.CombinedOutput(); err != nil {

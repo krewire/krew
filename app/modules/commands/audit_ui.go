@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-	"syscall"
 
 	"github.com/krewire/krew/app/modules/audit"
 	"pkg.krewire.com/go/tui/screen"
@@ -89,7 +88,7 @@ func runAuditUI(rep *audit.Report) error {
 
 	// Handle terminal resize cleanly.
 	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGWINCH)
+	notifyWinch(sigCh)
 	defer signal.Stop(sigCh)
 	go func() {
 		for range sigCh {
