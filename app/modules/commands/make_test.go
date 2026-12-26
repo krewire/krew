@@ -251,6 +251,48 @@ func TestMake_Model(t *testing.T) {
 	if !strings.Contains(string(eb), "type AccountEntity struct") {
 		t.Errorf("expected AccountEntity struct in entity.go, got: %s", string(eb))
 	}
+
+	dtoPath := filepath.Join(root, "app", "modules", "accounts", "dto.go")
+	db, err := os.ReadFile(dtoPath)
+	if err != nil {
+		t.Fatalf("expected app/modules/accounts/dto.go to exist: %v", err)
+	}
+	if !strings.Contains(string(db), "type AccountDTO struct") {
+		t.Errorf("expected AccountDTO struct in dto.go, got: %s", string(db))
+	}
+}
+
+func TestMake_DTO(t *testing.T) {
+	root := setupTestRoot(t)
+	oldWd, _ := os.Getwd()
+	defer os.Chdir(oldWd)
+	_ = os.Chdir(root)
+
+	fs := flag.NewFlagSet("make", flag.ContinueOnError)
+	RegisterMake(fs)
+	_ = fs.Parse([]string{"dto", "invoice"})
+
+	if code := RunMake(fs); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunMake dto failed with code %v", code)
+	}
+	target := filepath.Join(root, "app", "modules", "invoices", "dto.go")
+	b, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("expected app/modules/invoices/dto.go to exist: %v", err)
+	}
+	if !strings.Contains(string(b), "type InvoiceDTO struct") || !strings.Contains(string(b), "type CreateInvoiceRequest struct") {
+		t.Errorf("expected InvoiceDTO and CreateInvoiceRequest in dto.go, got: %s", string(b))
+	}
+
+	fsData := flag.NewFlagSet("make", flag.ContinueOnError)
+	RegisterMake(fsData)
+	_ = fsData.Parse([]string{"data", "payment"})
+	if code := RunMake(fsData); code != errs.ExitCodeSuccess {
+		t.Fatalf("RunMake data failed with code %v", code)
+	}
+	if _, err := os.Stat(filepath.Join(root, "app", "modules", "payments", "dto.go")); err != nil {
+		t.Fatalf("expected app/modules/payments/dto.go to exist: %v", err)
+	}
 }
 
 func TestMake_Entity(t *testing.T) {
