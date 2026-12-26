@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/krewire/krew/app/config"
-	"pkg.krewire.com/go/app/scaffold"
+	"github.com/krewire/krew/app/modules/scaffold"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/data/migrate"
 )

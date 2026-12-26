@@ -15,8 +15,8 @@ import (
 	"github.com/krewire/krew/app/modules/buildinfo"
 	kiwcontext "github.com/krewire/krew/app/modules/context"
 	"github.com/krewire/krew/app/modules/multirepo"
+	"github.com/krewire/krew/app/modules/scaffold"
 	"github.com/krewire/krew/app/modules/shape"
-	"pkg.krewire.com/go/app/scaffold"
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/security/http"
 )
