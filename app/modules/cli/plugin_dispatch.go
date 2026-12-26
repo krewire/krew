@@ -7,9 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 
+	"github.com/krewire/krew/app/modules/commands"
 	fwapp "pkg.krewire.com/go/app"
 	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/tui/core"
@@ -18,47 +18,13 @@ import (
 // PluginBinDir returns the managed user plugin binary directory
 // ($KREW_PLUGIN_DIR, or ~/.krew/plugins).
 func PluginBinDir() string {
-	if dir := strings.TrimSpace(os.Getenv("KREW_PLUGIN_DIR")); dir != "" {
-		return dir
-	}
-	home, err := os.UserHomeDir()
-	if err != nil || home == "" {
-		return ""
-	}
-	return filepath.Join(home, ".krew", "plugins")
+	return commands.ExternalPluginBinDir()
 }
 
 // DiscoverPlugins scans dir for executable krew-<name> binaries whose names
 // pass validation and returns the sorted list of plugin command names.
 func DiscoverPlugins(dir string) []string {
-	if strings.TrimSpace(dir) == "" {
-		return nil
-	}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
-	var names []string
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		fileName := entry.Name()
-		if !strings.HasPrefix(fileName, "krew-") {
-			continue
-		}
-		name := strings.TrimPrefix(fileName, "krew-")
-		if !isValidExternalPluginName(name) {
-			continue
-		}
-		info, err := os.Stat(filepath.Join(dir, fileName))
-		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
+	return commands.DiscoverExternalPlugins(dir)
 }
 
 // ExternalPlugin implements fwapp.Plugin to discover managed krew-<name>
@@ -101,6 +67,7 @@ func (p *ExternalPlugin) Register(ap *fwapp.Application) error {
 		dir = PluginBinDir()
 	}
 	p.found = DiscoverPlugins(dir)
+	commands.SetExternalPlugins(dir, p.found)
 	if ap != nil {
 		ap.Bind("plugin_dir", dir)
 		ap.Bind("external_plugins", p.Discovered())
@@ -128,7 +95,8 @@ func (p *ExternalPlugin) Discovered() []string {
 
 // RunWithPlugins dispatches built-in commands through app.Run and falls back
 // to external `krew-<name>` binaries in PluginBinDir or on PATH when an
-// unknown subcommand is invoked.
+// unknown subcommand is invoked. When displaying top-level help, discovered
+// managed plugins are listed in a concise footer.
 func RunWithPlugins(app *tui.App, args []string) errs.ExitCode {
 	if len(args) > 0 && shouldTryExternalPlugin(app, args[0]) {
 		binName := "krew-" + args[0]
@@ -142,7 +110,36 @@ func RunWithPlugins(app *tui.App, args []string) errs.ExitCode {
 			return runExternalPlugin(binPath, args[1:])
 		}
 	}
-	return app.Run(args)
+	code := app.Run(args)
+	if isTopLevelHelpArgs(args) {
+		printExternalPluginsFooter()
+	}
+	return code
+}
+
+func isTopLevelHelpArgs(args []string) bool {
+	if len(args) == 0 {
+		return true
+	}
+	if len(args) == 1 {
+		switch args[0] {
+		case "help", "--help", "-h", "-help":
+			return true
+		}
+	}
+	return false
+}
+
+func printExternalPluginsFooter() {
+	dir, names := commands.ExternalPlugins()
+	if len(names) == 0 {
+		return
+	}
+	prefixed := make([]string, len(names))
+	for i, n := range names {
+		prefixed[i] = "krew-" + n
+	}
+	fmt.Printf("\nExternal plugins (%s):\n  %s\n", dir, strings.Join(prefixed, ", "))
 }
 
 func shouldTryExternalPlugin(app *tui.App, cmd string) bool {
@@ -158,22 +155,7 @@ func shouldTryExternalPlugin(app *tui.App, cmd string) bool {
 // isValidExternalPluginName restricts plugin names to safe identifier characters,
 // preventing path traversal or shell metacharacter injection.
 func isValidExternalPluginName(name string) bool {
-	if name == "" {
-		return false
-	}
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		isAlpha := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-		isDigit := c >= '0' && c <= '9'
-		isExtra := c == '-' || c == '_'
-		if i == 0 && !(isAlpha || isDigit) {
-			return false
-		}
-		if !(isAlpha || isDigit || isExtra) {
-			return false
-		}
-	}
-	return true
+	return commands.IsValidExternalPluginName(name)
 }
 
 func runExternalPlugin(binPath string, args []string) errs.ExitCode {

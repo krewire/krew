@@ -4,6 +4,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -161,5 +162,30 @@ func TestRunInfo_ReportsProjectCapabilities(t *testing.T) {
 				t.Errorf("expected output to contain kind %q, got:\n%s", tc.wantKind, output)
 			}
 		})
+	}
+}
+
+func TestRunInfo_ShowsExternalPlugins(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("executable bit test requires POSIX")
+	}
+
+	pDir := t.TempDir()
+	for _, name := range []string{"krew-alpha", "krew-beta"} {
+		if err := os.WriteFile(filepath.Join(pDir, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("KREW_PLUGIN_DIR", pDir)
+	SetExternalPlugins(pDir, []string{"alpha", "beta"})
+
+	output, code := captureStdout(t, func() errs.ExitCode {
+		return RunInfo(&flag.FlagSet{})
+	})
+	if code != errs.ExitCodeSuccess {
+		t.Fatalf("expected exit code success, got %d", code)
+	}
+	if !strings.Contains(output, "External Plugins") || !strings.Contains(output, "krew-alpha, krew-beta") {
+		t.Fatalf("expected external plugins section in output:\n%s", output)
 	}
 }

@@ -8,10 +8,107 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
+	"sync"
 
 	"pkg.krewire.com/go/core/errors"
 )
+
+var (
+	externalPluginsMu    sync.RWMutex
+	externalPluginsSet   bool
+	externalPluginsDir   string
+	externalPluginsNames []string
+)
+
+// ExternalPluginBinDir returns the managed directory for installed external
+// plugins ($KREW_PLUGIN_DIR, or ~/.krew/plugins).
+func ExternalPluginBinDir() string {
+	return pluginBinDir()
+}
+
+// IsValidExternalPluginName restricts plugin names to safe identifier
+// characters, preventing path traversal or shell metacharacter injection.
+func IsValidExternalPluginName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		isAlpha := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+		isDigit := c >= '0' && c <= '9'
+		isExtra := c == '-' || c == '_'
+		if i == 0 && !(isAlpha || isDigit) {
+			return false
+		}
+		if !(isAlpha || isDigit || isExtra) {
+			return false
+		}
+	}
+	return true
+}
+
+// DiscoverExternalPlugins scans dir for executable krew-<name> binaries whose
+// names pass validation and returns the sorted list of plugin command names.
+func DiscoverExternalPlugins(dir string) []string {
+	if strings.TrimSpace(dir) == "" {
+		return nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		fileName := entry.Name()
+		if !strings.HasPrefix(fileName, "krew-") {
+			continue
+		}
+		name := strings.TrimPrefix(fileName, "krew-")
+		if !IsValidExternalPluginName(name) {
+			continue
+		}
+		info, err := os.Stat(filepath.Join(dir, fileName))
+		if err != nil || info.IsDir() || info.Mode()&0o111 == 0 {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// SetExternalPlugins stores the discovered plugin list bound by the runtime
+// container so commands such as `krew info` can reuse it without rescanning.
+func SetExternalPlugins(dir string, names []string) {
+	copied := make([]string, len(names))
+	copy(copied, names)
+	externalPluginsMu.Lock()
+	externalPluginsSet = true
+	externalPluginsDir = dir
+	externalPluginsNames = copied
+	externalPluginsMu.Unlock()
+}
+
+// ExternalPlugins returns the active plugin directory and discovered command
+// names, reusing the container-bound snapshot when it matches the active
+// plugin directory or scanning lazily otherwise.
+func ExternalPlugins() (string, []string) {
+	activeDir := pluginBinDir()
+	externalPluginsMu.RLock()
+	if externalPluginsSet && externalPluginsDir == activeDir {
+		out := make([]string, len(externalPluginsNames))
+		copy(out, externalPluginsNames)
+		externalPluginsMu.RUnlock()
+		return activeDir, out
+	}
+	externalPluginsMu.RUnlock()
+	return activeDir, DiscoverExternalPlugins(activeDir)
+}
 
 // pluginBinDir returns the managed directory for installed external plugins
 // ($KREW_PLUGIN_DIR, or ~/.krew/plugins).

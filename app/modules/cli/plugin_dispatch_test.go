@@ -1,11 +1,14 @@
 package cli
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 
 	fwapp "pkg.krewire.com/go/app"
@@ -171,5 +174,40 @@ func TestDiscoverPluginsAndExternalPlugin(t *testing.T) {
 	}
 	if !reflect.DeepEqual(plugin.Discovered(), want) {
 		t.Fatalf("Discovered() = %v, want %v", plugin.Discovered(), want)
+	}
+}
+
+func TestRunWithPlugins_HelpShowsExternalPluginsFooter(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("executable bit test requires POSIX")
+	}
+
+	pDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(pDir, "krew-deploy"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("KREW_PLUGIN_DIR", pDir)
+
+	origStdout := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout = w
+
+	app := BuildApp("krew")
+	code := RunWithPlugins(app, []string{"help"})
+
+	_ = w.Close()
+	os.Stdout = origStdout
+	var buf bytes.Buffer
+	_, _ = io.Copy(&buf, r)
+	_ = r.Close()
+
+	if code != errs.ExitCodeSuccess {
+		t.Fatalf("RunWithPlugins(help) = %d, want 0", code)
+	}
+	if !strings.Contains(buf.String(), "External plugins") || !strings.Contains(buf.String(), "krew-deploy") {
+		t.Fatalf("expected external plugins footer in help output:\n%s", buf.String())
 	}
 }

@@ -35,6 +35,7 @@ func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 		return fail(err)
 	}
 
+	pluginDir, externalPlugins := ExternalPlugins()
 	mode := resolveCmdOutputMode(fs)
 	if mode == tui.ModeJSON || mode == tui.ModeAgent || mode == tui.ModeCompact {
 		modPath := ""
@@ -55,6 +56,8 @@ func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 			"module":           modPath,
 			"built_on_krewire": usesKrewire,
 			"structure":        res.Marker,
+			"plugin_dir":       pluginDir,
+			"external_plugins": externalPlugins,
 		}
 		if mode == tui.ModeJSON {
 			enc := json.NewEncoder(os.Stdout)
@@ -62,8 +65,8 @@ func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 			_ = enc.Encode(payload)
 			return errs.ExitCodeSuccess
 		}
-		fmt.Fprintf(os.Stdout, "info cli=%q ecosystem=%q go=%q env=%q module=%q krewire=%t structure=%q dir=%q\n",
-			payload["cli"], payload["ecosystem"], payload["go"], payload["env"], modPath, usesKrewire, res.Marker, dir)
+		fmt.Fprintf(os.Stdout, "info cli=%q ecosystem=%q go=%q env=%q module=%q krewire=%t structure=%q plugins=%d dir=%q\n",
+			payload["cli"], payload["ecosystem"], payload["go"], payload["env"], modPath, usesKrewire, res.Marker, len(externalPlugins), dir)
 		return errs.ExitCodeSuccess
 	}
 
@@ -181,6 +184,17 @@ func RunInfo(fs *flag.FlagSet) errs.ExitCode {
 		for _, w := range portWarnings {
 			printKV(tm, "Conflict", yellow(w), dim)
 		}
+	}
+
+	if len(externalPlugins) > 0 {
+		fmt.Println()
+		fmt.Println(boldDim("─ External Plugins ───────────────────────────"))
+		printKV(tm, "Plugin dir", dim(pluginDir), dim)
+		prefixed := make([]string, len(externalPlugins))
+		for i, n := range externalPlugins {
+			prefixed[i] = "krew-" + n
+		}
+		printKV(tm, "Discovered", cyan(strings.Join(prefixed, ", ")), dim)
 	}
 
 	return errs.ExitCodeSuccess
