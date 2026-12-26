@@ -26,7 +26,7 @@ type runtimeEnv struct {
 }
 
 // bootRuntime resolves the module root, loads krewire.yaml and .env, and
-// resolves env/debug with strict precedence: flag > KRW_ENV/KRW_DEBUG >
+// resolves env/debug with strict precedence: flag > APP_ENV/KRW_DEBUG >
 // krewire.yaml > default. The returned code is errs.ExitCodeSuccess or a
 // terminal failure/usage code.
 func bootRuntime(fs *flag.FlagSet) (*runtimeEnv, errs.ExitCode) {

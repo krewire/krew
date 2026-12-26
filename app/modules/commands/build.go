@@ -83,7 +83,7 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
-	envFlag := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("KRW_ENV"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"), cfg.Env))
+	envFlag := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"), cfg.Env))
 	_ = cfg.LoadDotEnvFor(root, envFlag)
 	if envFlag != "" && os.Getenv("APP_ENV") == "" {
 		_ = os.Setenv("APP_ENV", envFlag)

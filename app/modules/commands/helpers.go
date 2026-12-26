@@ -147,14 +147,14 @@ func resolvedAddr(flagAddr string, cfg *config.Config) string {
 }
 
 // childEnviron composes the child-process environment for run and dev,
-// exporting APP_ADDR plus KRW_ENV/KRW_DEBUG (KWL-K4T7W KWL-ENVV-006).
+// exporting APP_ADDR plus APP_ENV/KRW_DEBUG.
 // Vein is applied: env via env.Env.
 func childEnviron(base []string, addr string, env env.Env, debug bool) []string {
 	e := append([]string(nil), base...)
 	if addr != "" {
 		e = append(e, "APP_ADDR="+addr)
 	}
-	return append(e, "KRW_ENV="+env.String(), "KRW_DEBUG="+truthStr(debug))
+	return append(e, "APP_ENV="+env.String(), "KRW_DEBUG="+truthStr(debug))
 }
 
 // firstNonEmpty returns the first non-empty string among the arguments (SSOT delegation).

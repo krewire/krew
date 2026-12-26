@@ -37,7 +37,7 @@ type Config struct {
 	// are auto-detected from project structure without rigid project kinds.
 	Project Project `yaml:"project"`
 	// Env pins the target environment: "local", "production", or "testing".
-	// Empty resolves to local; KRW_ENV and --env override (KWL-K4T7W).
+	// Empty resolves to local; APP_ENV and --env override.
 	Env string `yaml:"env"`
 	// Debug enables debug mode. Defaults to false; KRW_DEBUG and --debug
 	// override.

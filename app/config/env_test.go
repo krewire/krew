@@ -29,15 +29,15 @@ func TestResolveEnv_Precedence(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	t.Setenv("KRW_ENV", "production")
+	t.Setenv("APP_ENV", "production")
 	if envVal, _ := c.ResolveEnv(""); envVal != env.EnvProduction {
-		t.Errorf("KRW_ENV should resolve production, got %q", envVal)
+		t.Errorf("APP_ENV should resolve production, got %q", envVal)
 	}
 	if envVal, _ := c.ResolveEnv("local"); envVal != env.EnvLocal {
-		t.Errorf("flag should beat KRW_ENV, got %q", envVal)
+		t.Errorf("flag should beat APP_ENV, got %q", envVal)
 	}
 
-	t.Setenv("KRW_ENV", "")
+	t.Setenv("APP_ENV", "")
 	if envVal, _ := c.ResolveEnv(""); envVal != env.DefaultEnv {
 		t.Errorf("default env should win when no overrides, got %q", envVal)
 	}

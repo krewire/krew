@@ -12,10 +12,10 @@ import (
 )
 
 // ResolveEnv resolves the effective environment with strict precedence:
-// override (--env flag) > KRW_ENV > krewire.yaml > local
-// (KWL-K4T7W KWL-ENVV-004). An invalid resolved value is a usage error.
+// override (--env flag) > APP_ENV > krewire.yaml > local.
+// An invalid resolved value is a usage error.
 func (c *Config) ResolveEnv(override string) (env.Env, error) {
-	v := firstNonEmpty(override, os.Getenv("KRW_ENV"))
+	v := firstNonEmpty(override, os.Getenv("APP_ENV"))
 	if v == "" && c != nil {
 		v = c.Env
 	}
