@@ -36,6 +36,22 @@ func (c *Config) ResolveDebug(override string, overrideSet bool) bool {
 	return c != nil && c.Debug
 }
 
+// LoadDotEnvFor loads .env.<envName> (when envName is non-empty and the file exists),
+// then falls back to LoadDotEnv (.env / runtime.env_file), never overwriting existing
+// OS environment variables.
+func (c *Config) LoadDotEnvFor(root, envName string) error {
+	envName = strings.ToLower(strings.TrimSpace(envName))
+	if envName != "" {
+		envFile := filepath.Join(root, ".env."+envName)
+		if _, err := os.Stat(envFile); err == nil {
+			if err := config.LoadDotEnv(envFile); err != nil {
+				return err
+			}
+		}
+	}
+	return c.LoadDotEnv(root)
+}
+
 // LoadDotEnv parses the project environment file into the process environment
 // without overwriting existing variables (KWN-Q7X4M KWL-CFGV-006).
 // It honors runtime.env_file (FRK-CONF-012), warns if target env file is missing while

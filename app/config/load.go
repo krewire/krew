@@ -50,6 +50,28 @@ func loadNavFromYAML(path string, c *Config) {
 			}
 			if line == "nav:" {
 				inNav = true
+				continue
+			}
+			if k, v, ok := strings.Cut(line, ":"); ok {
+				val := strings.Trim(strings.TrimSpace(v), `"'`)
+				switch strings.TrimSpace(k) {
+				case "env":
+					if val != "" && c.Env == "" {
+						c.Env = val
+					}
+				case "app_url":
+					if val != "" {
+						c.AppURL = val
+					}
+				case "base_domain":
+					if val != "" {
+						c.BaseDomain = val
+					}
+				case "asset_url":
+					if val != "" {
+						c.AssetURL = val
+					}
+				}
 			}
 			continue
 		}

@@ -50,6 +50,12 @@ type Config struct {
 	Author string `yaml:"author"`
 	// Base is the URL base the site is served under, e.g. "/docs/".
 	Base string `yaml:"base"`
+	// AppURL sets the default APP_URL for url() helpers when unset in the environment.
+	AppURL string `yaml:"app_url"`
+	// BaseDomain sets the default APP_BASE_DOMAIN for subdomain url() helpers when unset.
+	BaseDomain string `yaml:"base_domain"`
+	// AssetURL sets the default ASSET_URL prefix for asset() helpers when unset.
+	AssetURL string `yaml:"asset_url"`
 	// Version is the product version injected into page data (.Version) for
 	// both ssg and book pipelines, so web content never hardcodes it.
 	Version string `yaml:"version"`

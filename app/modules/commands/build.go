@@ -83,7 +83,20 @@ func RunBuild(fs *flag.FlagSet) errs.ExitCode {
 	if err != nil {
 		return fail(err)
 	}
-	_ = cfg.LoadDotEnv(root)
+	envFlag := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("KRW_ENV"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"), cfg.Env))
+	_ = cfg.LoadDotEnvFor(root, envFlag)
+	if envFlag != "" && os.Getenv("APP_ENV") == "" {
+		_ = os.Setenv("APP_ENV", envFlag)
+	}
+	if cfg.AppURL != "" && os.Getenv("APP_URL") == "" {
+		_ = os.Setenv("APP_URL", cfg.AppURL)
+	}
+	if cfg.BaseDomain != "" && os.Getenv("APP_BASE_DOMAIN") == "" {
+		_ = os.Setenv("APP_BASE_DOMAIN", cfg.BaseDomain)
+	}
+	if cfg.AssetURL != "" && os.Getenv("ASSET_URL") == "" {
+		_ = os.Setenv("ASSET_URL", cfg.AssetURL)
+	}
 
 	skipDeps := flagValue(fs, "skip-deps") == "true"
 	depsOnly := flagValue(fs, "deps-only") == "true"
