@@ -5,8 +5,8 @@ package providers
 
 import (
 	"context"
-	"os"
 
+	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/cli"
 	kiwver "github.com/krewire/krew/app/modules/version"
 	kapp "pkg.krewire.com/go/app"
@@ -26,15 +26,12 @@ type KrewRuntime struct {
 // NewKrew assembles the krew CLI runtime using kapp.New(TargetCLI), two-phase
 // AppProvider registration, external plugin lifecycle, and a CLI Runner.
 func NewKrew(name string, args []string) *KrewRuntime {
-	logLevel := os.Getenv("LOG_LEVEL")
-	if logLevel == "" {
-		logLevel = "error"
-	}
+	rtCfg := config.LoadCLIRuntime()
 	app := kapp.New(kapp.Config{
 		Name:              name,
 		Target:            string(kapp.TargetCLI),
-		Environment:       os.Getenv("APP_ENV"),
-		LogLevel:          logLevel,
+		Environment:       rtCfg.Environment,
+		LogLevel:          rtCfg.LogLevel,
 		DisableCSRF:       true,
 		DisableErrorFiles: true,
 	})
