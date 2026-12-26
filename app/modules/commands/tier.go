@@ -8,10 +8,10 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/config"
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/security/license"
-	"pkg.krewire.com/go/tui/term"
 )
 
 var (

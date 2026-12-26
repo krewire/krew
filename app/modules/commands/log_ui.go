@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"pkg.krewire.com/go/tui/screen"
-	"pkg.krewire.com/go/tui/term"
+	"github.com/krewire/ui/tui/screen"
+	"github.com/krewire/ui/tui/term"
 )
 
 func logLevelRGB(lvl string) term.RGB {

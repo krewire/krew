@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/krewire/krew/app/modules/multirepo"
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/model"
 	"pkg.krewire.com/go/security/http"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterVerify registers flags for the krew verify command.

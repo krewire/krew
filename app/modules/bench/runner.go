@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/krewire/krew/app/config"
+	"github.com/krewire/ui/kiw"
 	"pkg.krewire.com/go/core/model"
-	"pkg.krewire.com/go/ui/kiw"
 	"pkg.krewire.com/go/web/markdown"
 	"pkg.krewire.com/go/web/server/ssg"
 )

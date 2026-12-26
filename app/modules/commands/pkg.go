@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
+	kiwdsl "github.com/krewire/ui/kiw"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/model"
-	kiwdsl "pkg.krewire.com/go/ui/kiw"
 )
 
 // RegisterPkg registers command-line flags for the pkg command.

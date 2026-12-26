@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"pkg.krewire.com/go/ui/components"
+	"github.com/krewire/ui/web/components"
 )
 
 func actions(rs []Result) map[string]Action {

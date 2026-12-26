@@ -12,8 +12,8 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 var safeIdentRe = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)

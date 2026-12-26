@@ -9,10 +9,10 @@ import (
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/cli"
 	kiwver "github.com/krewire/krew/app/modules/version"
+	tcore "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/app"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/service"
-	tcore "pkg.krewire.com/go/tui/core"
 )
 
 // KrewRuntime wraps the platform-agnostic app.App configured for TargetCLI

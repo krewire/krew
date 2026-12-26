@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/config"
+	"github.com/krewire/ui/css"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/plugin"
-	"pkg.krewire.com/go/ui/styles"
 	"pkg.krewire.com/go/web/assets"
 	"pkg.krewire.com/go/web/server/ssg"
 )

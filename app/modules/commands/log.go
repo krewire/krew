@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
+	tui "github.com/krewire/ui/tui/core"
+	"github.com/krewire/ui/tui/core/prompt"
+	"github.com/krewire/ui/tui/term"
 	errs "pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
-	"pkg.krewire.com/go/tui/core/prompt"
-	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterLog registers flags for `krew log`.

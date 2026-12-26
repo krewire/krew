@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/tui/term"
 )
 
 // AuthCredentials holds stored developer credentials for CLI operations.

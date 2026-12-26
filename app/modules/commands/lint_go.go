@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"pkg.krewire.com/go/ui/kiw"
+	"github.com/krewire/ui/kiw"
 )
 
 // lintGoRoots validates Go source formatting (gofmt) and authoring conventions

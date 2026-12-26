@@ -29,7 +29,7 @@ func TestExpandKrewireShortcut(t *testing.T) {
 		{"krewire", "github.com/krewire/go"},
 		{"KREWIRE", "github.com/krewire/go"},
 		{"core", "github.com/krewire/go"},
-		{"ui", "pkg.krewire.com/go/ui/core"},
+		{"ui", "github.com/krewire/ui/web/core"},
 		{"krew", "github.com/krewire/krew"},
 		{"auth", "github.com/krewire/services"},
 		{"cloud", "github.com/krewire/services"},

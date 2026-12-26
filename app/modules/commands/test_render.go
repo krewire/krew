@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	tui "pkg.krewire.com/go/tui/core"
-	"pkg.krewire.com/go/tui/core/prompt"
-	"pkg.krewire.com/go/tui/term"
+	tui "github.com/krewire/ui/tui/core"
+	"github.com/krewire/ui/tui/core/prompt"
+	"github.com/krewire/ui/tui/term"
 )
 
 type goTestEvent struct {

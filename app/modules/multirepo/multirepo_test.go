@@ -21,7 +21,7 @@ func TestCheckImport_Rules(t *testing.T) {
 		{"model_to_errs_allowed", "krewire", "model", "pkg.krewire.com/go/core/errors", true, ""},
 		{"model_to_web_denied", "krewire", "model", "pkg.krewire.com/go/web/server", false, "layer1_kernel_guard"},
 		{"errs_to_model_denied", "krewire", "errs", "pkg.krewire.com/go/core/model", false, "layer1_kernel_guard"},
-		{"tui_term_to_core_denied", "tui", "term", "pkg.krewire.com/go/tui/core", false, "tui_leaf_guard"},
+		{"tui_term_to_core_denied", "tui", "term", "github.com/krewire/ui/tui/core", false, "tui_leaf_guard"},
 		{"krewire_to_krew_denied", "krewire", "web", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"agent_to_krew_denied", "agent", "core", "github.com/krewire/krew/core", false, "tooling_isolation"},
 		{"krew_to_agent_allowed", "krew", "core", "pkg.krewire.com/go/ai/core", true, ""},

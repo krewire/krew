@@ -4,7 +4,7 @@ import (
 	_ "embed"
 	"html/template"
 
-	"pkg.krewire.com/go/ui/ts"
+	"github.com/krewire/ui/ts"
 )
 
 //go:embed dashboard.kiw

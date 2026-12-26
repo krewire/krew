@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
+	tui "github.com/krewire/ui/tui/core"
+	"github.com/krewire/ui/tui/core/prompt"
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/model"
-	tui "pkg.krewire.com/go/tui/core"
-	"pkg.krewire.com/go/tui/core/prompt"
-	"pkg.krewire.com/go/tui/term"
 )
 
 type vetCheckItem struct {

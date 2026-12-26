@@ -12,9 +12,9 @@ import (
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/release"
 	"github.com/krewire/krew/app/modules/shape"
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
-	"pkg.krewire.com/go/tui/term"
 )
 
 type releaseModuleSlice []string

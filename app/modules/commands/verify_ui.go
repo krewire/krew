@@ -6,9 +6,9 @@ import (
 	"os/signal"
 	"strings"
 
+	"github.com/krewire/ui/tui/screen"
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/model"
-	"pkg.krewire.com/go/tui/screen"
-	"pkg.krewire.com/go/tui/term"
 )
 
 func verifyStatusRGB(status model.VerificationStatus) term.RGB {

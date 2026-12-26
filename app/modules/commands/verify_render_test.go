@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/model"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 func captureRenderStdout(t *testing.T, fn func()) string {

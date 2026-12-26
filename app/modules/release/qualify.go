@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	uicomponents "github.com/krewire/ui/web/components"
 	"pkg.krewire.com/go/core/version"
-	uicomponents "pkg.krewire.com/go/ui/components"
 )
 
 // BoundaryStatus classifies the readiness and enforcement tier of an integration boundary.

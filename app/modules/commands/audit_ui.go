@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/modules/audit"
-	"pkg.krewire.com/go/tui/screen"
-	"pkg.krewire.com/go/tui/term"
+	"github.com/krewire/ui/tui/screen"
+	"github.com/krewire/ui/tui/term"
 )
 
 var (

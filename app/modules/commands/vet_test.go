@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 func TestAuditSecurityPosture(t *testing.T) {

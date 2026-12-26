@@ -14,9 +14,9 @@ import (
 
 	"github.com/krewire/krew/app/modules/release"
 	kiwver "github.com/krewire/krew/app/modules/version"
+	tui "github.com/krewire/ui/tui/core"
 	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/version"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterCompat registers flags for `krew compat`.

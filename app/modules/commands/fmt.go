@@ -12,8 +12,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/modules/gomod"
+	"github.com/krewire/ui/kiw"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/ui/kiw"
 )
 
 // RegisterFmt configures flags for the `krew fmt` command.

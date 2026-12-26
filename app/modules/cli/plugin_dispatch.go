@@ -10,9 +10,9 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/modules/commands"
+	"github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/app"
 	errs "pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/tui/core"
 )
 
 // PluginBinDir returns the managed user plugin binary directory

@@ -13,8 +13,8 @@ import (
 
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/gomod"
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 // RegisterTest configures flags for the `krew test` command.

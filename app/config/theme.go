@@ -1,6 +1,6 @@
 package config
 
-import "pkg.krewire.com/go/ui/core"
+import "github.com/krewire/ui/web/core"
 
 // StylesConfig configures KrewireCSS generation, optional prefixing, and Tailwind CSS compatibility.
 type StylesConfig struct {

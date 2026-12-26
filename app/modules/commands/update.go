@@ -11,8 +11,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/modules/gomod"
+	"github.com/krewire/ui/tui/term"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/tui/term"
 )
 
 // RegisterUpdate registers flags for `krew update`.
@@ -177,7 +177,7 @@ func expandKrewireShortcut(pkg string) string {
 	case "krewire", "core", "@krewire/core":
 		return "github.com/krewire/go"
 	case "ui", "@krewire/ui":
-		return "pkg.krewire.com/go/ui/core"
+		return "github.com/krewire/ui/web/core"
 	case "krew", "@krewire/krew":
 		return "github.com/krewire/krew"
 	case "services", "@krewire/services", "auth", "@krewire/auth", "cloud", "@krewire/cloud":

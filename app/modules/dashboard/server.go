@@ -14,7 +14,7 @@ import (
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/buildinfo"
 	"github.com/krewire/krew/app/modules/mcp"
-	"pkg.krewire.com/go/ui/styles"
+	"github.com/krewire/ui/css"
 )
 
 const (

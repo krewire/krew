@@ -6,8 +6,8 @@ import (
 	"os/signal"
 	"strings"
 
-	"pkg.krewire.com/go/tui/screen"
-	"pkg.krewire.com/go/tui/term"
+	"github.com/krewire/ui/tui/screen"
+	"github.com/krewire/ui/tui/term"
 )
 
 func vetStatusRGB(status string) term.RGB {

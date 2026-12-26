@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
+	tui "github.com/krewire/ui/tui/core"
+	"github.com/krewire/ui/tui/term"
 	errs "pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
-	"pkg.krewire.com/go/tui/term"
 )
 
 var (

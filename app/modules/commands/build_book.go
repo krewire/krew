@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/config"
+	"github.com/krewire/ui/web/core"
 	"pkg.krewire.com/go/core/errors"
-	"pkg.krewire.com/go/ui/core"
 	"pkg.krewire.com/go/web/docs"
 )
 

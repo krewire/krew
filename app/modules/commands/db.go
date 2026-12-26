@@ -12,11 +12,11 @@ import (
 	"time"
 
 	"github.com/krewire/krew/app/config"
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
 	_ "pkg.krewire.com/go/data/db/mysql"    // registers "mysql" driver
 	_ "pkg.krewire.com/go/data/db/postgres" // registers "pgx" driver
 	"pkg.krewire.com/go/data/db/sqlite"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 const dbUsage = `usage: krew db <command> [args] [flags]

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	tui "github.com/krewire/ui/tui/core"
 	"pkg.krewire.com/go/core/errors"
-	tui "pkg.krewire.com/go/tui/core"
 )
 
 func TestParseGoTestJSONAndRenderModes(t *testing.T) {
