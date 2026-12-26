@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	kapp "pkg.krewire.com/go/app"
+	"pkg.krewire.com/go/app"
 	errs "pkg.krewire.com/go/core/errors"
 )
 
@@ -153,9 +153,9 @@ func TestDiscoverPluginsAndExternalPlugin(t *testing.T) {
 		t.Fatalf("unexpected plugin metadata: name=%q version=%q", plugin.Name(), plugin.Version())
 	}
 
-	a := kapp.New(kapp.Config{
+	a := app.New(app.Config{
 		Name:              "krew-test",
-		Target:            string(kapp.TargetCLI),
+		Target:            string(app.TargetCLI),
 		DisableCSRF:       true,
 		DisableErrorFiles: true,
 		LogLevel:          "error",

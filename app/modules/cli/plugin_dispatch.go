@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/krewire/krew/app/modules/commands"
-	kapp "pkg.krewire.com/go/app"
+	"pkg.krewire.com/go/app"
 	errs "pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/tui/core"
 )
@@ -27,11 +27,11 @@ func DiscoverPlugins(dir string) []string {
 	return commands.DiscoverExternalPlugins(dir)
 }
 
-// ExternalPlugin implements kapp.Plugin to discover managed krew-<name>
+// ExternalPlugin implements app.Plugin to discover managed krew-<name>
 // binaries inside PluginBinDir (or an explicit directory) and bind both
 // "plugin_dir" and "external_plugins" into the application container.
 type ExternalPlugin struct {
-	kapp.BasePlugin
+	app.BasePlugin
 	dir     string
 	version string
 	found   []string
@@ -61,24 +61,24 @@ func (p *ExternalPlugin) Version() string { return p.version }
 
 // Register scans the plugin directory and binds plugin_dir and external_plugins
 // into the application container.
-func (p *ExternalPlugin) Register(app *kapp.Application) error {
+func (p *ExternalPlugin) Register(a *app.Application) error {
 	dir := p.dir
 	if dir == "" {
 		dir = PluginBinDir()
 	}
 	p.found = DiscoverPlugins(dir)
 	commands.SetExternalPlugins(dir, p.found)
-	if app != nil {
-		app.Bind("plugin_dir", dir)
-		app.Bind("external_plugins", p.Discovered())
+	if a != nil {
+		a.Bind("plugin_dir", dir)
+		a.Bind("external_plugins", p.Discovered())
 	}
 	return nil
 }
 
 // Boot logs discovered managed plugins at debug level.
-func (p *ExternalPlugin) Boot(_ context.Context, app *kapp.Application) error {
-	if len(p.found) > 0 && app != nil && app.Logger() != nil {
-		app.Logger().Debug("discovered external krew plugins", "count", len(p.found), "plugins", p.found)
+func (p *ExternalPlugin) Boot(_ context.Context, a *app.Application) error {
+	if len(p.found) > 0 && a != nil && a.Logger() != nil {
+		a.Logger().Debug("discovered external krew plugins", "count", len(p.found), "plugins", p.found)
 	}
 	return nil
 }

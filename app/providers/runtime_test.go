@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/krewire/krew/app/providers"
-	kapp "pkg.krewire.com/go/app"
+	"pkg.krewire.com/go/app"
 	errs "pkg.krewire.com/go/core/errors"
 )
 
@@ -24,12 +24,12 @@ func TestNewKrewRuntime_LifecycleAndContainer(t *testing.T) {
 	}
 
 	rt := providers.NewKrew("krew", []string{"version"})
-	if rt.App.Target() != kapp.TargetCLI {
+	if rt.App.Target() != app.TargetCLI {
 		t.Fatalf("Target() = %q, want cli", rt.App.Target())
 	}
 
-	var phases []kapp.AppPhase
-	rt.App.OnPhaseChange(func(_, next kapp.AppPhase) {
+	var phases []app.AppPhase
+	rt.App.OnPhaseChange(func(_, next app.AppPhase) {
 		phases = append(phases, next)
 	})
 
@@ -56,7 +56,7 @@ func TestNewKrewRuntime_LifecycleAndContainer(t *testing.T) {
 	if _, ok := rt.App.Resolve("version"); !ok {
 		t.Fatal("expected version bound in container")
 	}
-	if rt.App.Phase() != kapp.PhaseStopped {
+	if rt.App.Phase() != app.PhaseStopped {
 		t.Fatalf("final Phase() = %q, want stopped", rt.App.Phase())
 	}
 	if len(phases) == 0 {

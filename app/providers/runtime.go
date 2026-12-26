@@ -9,49 +9,49 @@ import (
 	"github.com/krewire/krew/app/config"
 	"github.com/krewire/krew/app/modules/cli"
 	kiwver "github.com/krewire/krew/app/modules/version"
-	kapp "pkg.krewire.com/go/app"
+	"pkg.krewire.com/go/app"
 	"pkg.krewire.com/go/core/errors"
 	"pkg.krewire.com/go/core/service"
 	tcore "pkg.krewire.com/go/tui/core"
 )
 
-// KrewRuntime wraps the platform-agnostic kapp.App configured for TargetCLI
+// KrewRuntime wraps the platform-agnostic app.App configured for TargetCLI
 // together with the resolved *tui/core.App and POSIX exit code.
 type KrewRuntime struct {
-	App      *kapp.App
+	App      *app.App
 	TUI      *tcore.App
 	exitCode errs.ExitCode
 }
 
-// NewKrew assembles the krew CLI runtime using kapp.New(TargetCLI), two-phase
+// NewKrew assembles the krew CLI runtime using app.New(TargetCLI), two-phase
 // AppProvider registration, external plugin lifecycle, and a CLI Runner.
 func NewKrew(name string, args []string) *KrewRuntime {
 	rtCfg := config.LoadCLIRuntime()
-	app := kapp.New(kapp.Config{
+	a := app.New(app.Config{
 		Name:              name,
-		Target:            string(kapp.TargetCLI),
+		Target:            string(app.TargetCLI),
 		Environment:       rtCfg.Environment,
 		LogLevel:          rtCfg.LogLevel,
 		DisableCSRF:       true,
 		DisableErrorFiles: true,
 	})
 
-	rt := &KrewRuntime{App: app}
+	rt := &KrewRuntime{App: a}
 
-	app.Use(kapp.AppProvider{
+	a.Use(app.AppProvider{
 		ProviderName: "krew-cli",
-		OnRegister: func(app *kapp.Application) error {
+		OnRegister: func(a *app.Application) error {
 			rt.TUI = cli.BuildApp(name)
-			app.Bind("cli_app", rt.TUI)
-			app.Bind("version", kiwver.VersionString())
+			a.Bind("cli_app", rt.TUI)
+			a.Bind("version", kiwver.VersionString())
 			return nil
 		},
-		Plugins: []kapp.Plugin{
+		Plugins: []app.Plugin{
 			cli.NewExternalPlugin(kiwver.VersionString()),
 		},
 	})
 
-	app.UseRunner(kapp.RunnerFor(kapp.TargetCLI, "krew-cli", func(_ context.Context, reg service.Registry) error {
+	a.UseRunner(app.RunnerFor(app.TargetCLI, "krew-cli", func(_ context.Context, reg service.Registry) error {
 		v, ok := reg.Get("cli_app")
 		if !ok {
 			rt.exitCode = errs.ExitCodeFailure
