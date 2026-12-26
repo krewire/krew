@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/krewire/ui/kiw"
+	"pkg.krewire.com/go/kiw"
 	tui "github.com/krewire/ui/tui/core"
 	"github.com/krewire/ui/tui/core/prompt"
 	"github.com/krewire/ui/tui/term"
