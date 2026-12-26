@@ -1,136 +1,136 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{.Title}} — Krewire Dev Dashboard</title>
-  <link rel="stylesheet" href="/assets/krewire.css">
-</head>
-<body class="min-h-screen flex flex-col">
-  <header class="sticky top-0 border-b px-6 py-4">
-    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 flex-wrap">
-      <div class="flex items-center gap-3">
-        <span class="badge badge-primary">Krew</span>
-        <span class="font-bold text-lg" id="brand-project">{{.Title}}</span>
-        <span class="text-sm text-muted">Dashboard</span>
-      </div>
-      <div class="flex items-center gap-3">
-        <span class="badge badge-neutral" id="pill-env">env: <strong id="val-env">-</strong></span>
-        <span class="badge badge-neutral flex items-center gap-2">
-          <span class="status-dot status-dot-ok" id="pulse-dot"></span>
-          <span id="stream-status">LIVE STREAM</span>
-        </span>
-      </div>
-    </div>
-  </header>
-
-  <main class="flex-1 max-w-6xl w-full mx-auto px-6 py-8 grid gap-6">
-    <section class="metric-grid">
-      <div class="card p-5">
-        <div class="text-xs uppercase font-semibold text-muted">Active Goroutines</div>
-        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-goroutines">-</div>
-        <div class="text-xs text-muted mt-1">Concurrent workers &amp; handlers</div>
-      </div>
-      <div class="card p-5">
-        <div class="text-xs uppercase font-semibold text-muted">Memory Alloc</div>
-        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-alloc">-</div>
-        <div class="text-xs text-muted mt-1" id="stat-sys">Heap in active use</div>
-      </div>
-      <div class="card p-5">
-        <div class="text-xs uppercase font-semibold text-muted">GC Cycles</div>
-        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-gc">-</div>
-        <div class="text-xs text-muted mt-1">Completed garbage collections</div>
-      </div>
-      <div class="card p-5">
-        <div class="text-xs uppercase font-semibold text-muted">Dashboard Uptime</div>
-        <div class="text-3xl font-bold tabular-nums mt-2" id="stat-uptime">0s</div>
-        <div class="text-xs text-muted mt-1" id="stat-platform">-</div>
-      </div>
-    </section>
-
-    <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Dashboard sections">
-      <button type="button" class="btn btn-outline btn-sm tab-active active" role="tab" aria-selected="true" data-krew-tab="routes">Routes &amp; Endpoints</button>
-      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="services">Services &amp; Workers</button>
-      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="overview">Project &amp; Environment</button>
-      <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="logs">Live Telemetry Feed</button>
-    </nav>
-
-    <section class="grid gap-4" id="panel-routes" data-krew-panel>
-      <div class="card p-5 grid gap-4">
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-          <h2 class="text-lg font-bold m-0">Discovered Routes (<span id="route-count">0</span>)</h2>
-          <input type="text" class="input max-w-xs" id="route-filter" placeholder="Filter routes...">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.Title}} — Krewire Dev Dashboard</title>
+    <link rel="stylesheet" href="/assets/krewire.css">
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <header class="sticky top-0 border-b px-6 py-4">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-3">
+          <span class="badge badge-primary">Krew</span>
+          <span class="font-bold text-lg" id="brand-project">{{.Title}}</span>
+          <span class="text-sm text-muted">Dashboard</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="data-table" id="table-routes">
-            <thead>
-              <tr>
-                <th>Path</th>
-                <th>Kind</th>
-                <th>Source File</th>
-              </tr>
-            </thead>
-            <tbody id="routes-body">
-              <tr><td colspan="3" class="text-center text-muted">No routes detected.</td></tr>
-            </tbody>
-          </table>
+        <div class="flex items-center gap-3">
+          <span class="badge badge-neutral" id="pill-env">env: <strong id="val-env">-</strong></span>
+          <span class="badge badge-neutral flex items-center gap-2">
+            <span class="status-dot status-dot-ok" id="pulse-dot"></span>
+            <span id="stream-status">LIVE STREAM</span>
+          </span>
         </div>
       </div>
-    </section>
+    </header>
 
-    <section class="grid gap-4 hidden" id="panel-services" data-krew-panel>
-      <div class="card p-5 grid gap-4">
-        <h2 class="text-lg font-bold m-0">Configured Services</h2>
-        <div class="overflow-x-auto">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Service Name</th>
-                <th>Port</th>
-                <th>Protocol</th>
-              </tr>
-            </thead>
-            <tbody id="services-body">
-              <tr><td colspan="3" class="text-center text-muted">No extra services declared.</td></tr>
-            </tbody>
-          </table>
+    <main class="flex-1 max-w-6xl w-full mx-auto px-6 py-8 grid gap-6">
+      <section class="metric-grid">
+        <div class="card p-5">
+          <div class="text-xs uppercase font-semibold text-muted">Active Goroutines</div>
+          <div class="text-3xl font-bold tabular-nums mt-2" id="stat-goroutines">-</div>
+          <div class="text-xs text-muted mt-1">Concurrent workers &amp; handlers</div>
         </div>
-      </div>
-      <div class="card p-5 grid gap-3">
-        <h2 class="text-lg font-bold m-0">Background Workers</h2>
-        <div id="workers-body" class="font-mono text-sm text-muted">
-          No active background worker queues detected.
+        <div class="card p-5">
+          <div class="text-xs uppercase font-semibold text-muted">Memory Alloc</div>
+          <div class="text-3xl font-bold tabular-nums mt-2" id="stat-alloc">-</div>
+          <div class="text-xs text-muted mt-1" id="stat-sys">Heap in active use</div>
         </div>
-      </div>
-    </section>
-
-    <section class="grid gap-4 hidden" id="panel-overview" data-krew-panel>
-      <div class="card p-5 grid gap-4">
-        <h2 class="text-lg font-bold m-0">Environment &amp; Runtime</h2>
-        <div class="grid gap-3" id="env-grid"></div>
-      </div>
-      <div class="card p-5 grid gap-4">
-        <h2 class="text-lg font-bold m-0">Configuration Metadata</h2>
-        <div class="grid gap-3" id="cfg-grid"></div>
-      </div>
-    </section>
-
-    <section class="grid gap-4 hidden" id="panel-logs" data-krew-panel>
-      <div class="card p-5 grid gap-4">
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-          <h2 class="text-lg font-bold m-0">Real-time SSE Pulse Stream</h2>
-          <span class="text-xs text-muted font-mono">Endpoint: /api/events</span>
+        <div class="card p-5">
+          <div class="text-xs uppercase font-semibold text-muted">GC Cycles</div>
+          <div class="text-3xl font-bold tabular-nums mt-2" id="stat-gc">-</div>
+          <div class="text-xs text-muted mt-1">Completed garbage collections</div>
         </div>
-        <div class="log-viewer" id="log-feed"></div>
-      </div>
-    </section>
-  </main>
+        <div class="card p-5">
+          <div class="text-xs uppercase font-semibold text-muted">Dashboard Uptime</div>
+          <div class="text-3xl font-bold tabular-nums mt-2" id="stat-uptime">0s</div>
+          <div class="text-xs text-muted mt-1" id="stat-platform">-</div>
+        </div>
+      </section>
 
-  <footer class="footer text-center text-xs text-muted py-5 border-t">
-    Krewire Dev Dashboard &bull; <a href="/api/health" target="_blank" rel="noopener">/api/health</a> &bull; <a href="/api/metrics" target="_blank" rel="noopener">/api/metrics</a> &bull; <a href="/api/info" target="_blank" rel="noopener">/api/info</a>
-  </footer>
+      <nav class="flex flex-wrap gap-2" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="btn btn-outline btn-sm tab-active active" role="tab" aria-selected="true" data-krew-tab="routes">Routes &amp; Endpoints</button>
+        <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="services">Services &amp; Workers</button>
+        <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="overview">Project &amp; Environment</button>
+        <button type="button" class="btn btn-outline btn-sm" role="tab" aria-selected="false" data-krew-tab="logs">Live Telemetry Feed</button>
+      </nav>
 
-  <script type="application/json" id="krew-dashboard-data">{{.InitialJSON}}</script>
-  <script src="/assets/dashboard.js" defer></script>
-</body>
+      <section class="grid gap-4" id="panel-routes" data-krew-panel>
+        <div class="card p-5 grid gap-4">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-bold m-0">Discovered Routes (<span id="route-count">0</span>)</h2>
+            <input type="text" class="input max-w-xs" id="route-filter" placeholder="Filter routes...">
+          </div>
+          <div class="overflow-x-auto">
+            <table class="data-table" id="table-routes">
+              <thead>
+                <tr>
+                  <th>Path</th>
+                  <th>Kind</th>
+                  <th>Source File</th>
+                </tr>
+              </thead>
+              <tbody id="routes-body">
+                <tr><td colspan="3" class="text-center text-muted">No routes detected.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid gap-4 hidden" id="panel-services" data-krew-panel>
+        <div class="card p-5 grid gap-4">
+          <h2 class="text-lg font-bold m-0">Configured Services</h2>
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Service Name</th>
+                  <th>Port</th>
+                  <th>Protocol</th>
+                </tr>
+              </thead>
+              <tbody id="services-body">
+                <tr><td colspan="3" class="text-center text-muted">No extra services declared.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card p-5 grid gap-3">
+          <h2 class="text-lg font-bold m-0">Background Workers</h2>
+          <div id="workers-body" class="font-mono text-sm text-muted">
+            No active background worker queues detected.
+          </div>
+        </div>
+      </section>
+
+      <section class="grid gap-4 hidden" id="panel-overview" data-krew-panel>
+        <div class="card p-5 grid gap-4">
+          <h2 class="text-lg font-bold m-0">Environment &amp; Runtime</h2>
+          <div class="grid gap-3" id="env-grid"></div>
+        </div>
+        <div class="card p-5 grid gap-4">
+          <h2 class="text-lg font-bold m-0">Configuration Metadata</h2>
+          <div class="grid gap-3" id="cfg-grid"></div>
+        </div>
+      </section>
+
+      <section class="grid gap-4 hidden" id="panel-logs" data-krew-panel>
+        <div class="card p-5 grid gap-4">
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <h2 class="text-lg font-bold m-0">Real-time SSE Pulse Stream</h2>
+            <span class="text-xs text-muted font-mono">Endpoint: /api/events</span>
+          </div>
+          <div class="log-viewer" id="log-feed"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer text-center text-xs text-muted py-5 border-t">
+      Krewire Dev Dashboard &bull; <a href="/api/health" target="_blank" rel="noopener">/api/health</a> &bull; <a href="/api/metrics" target="_blank" rel="noopener">/api/metrics</a> &bull; <a href="/api/info" target="_blank" rel="noopener">/api/info</a>
+    </footer>
+
+    <script type="application/json" id="krew-dashboard-data">{{.InitialJSON}}</script>
+    <script src="/assets/dashboard.js" defer></script>
+  </body>
 </html>
