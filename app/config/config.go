@@ -218,9 +218,6 @@ type BookConfig struct {
 	// project it defaults to false (suppressed so the ssg landing page owns
 	// "/"); set `toc: true` to force it on. Standalone books always emit it.
 	TOC *bool `yaml:"toc"`
-	// Mode selects the book chrome style ("course" default, or "docs" to hide
-	// lesson counters and completion toggles on reference documentation sites).
-	Mode string `yaml:"mode"`
 }
 
 // WasmConfig holds WASM build configuration under the `wasm:` key (KWF-T4X9P).
