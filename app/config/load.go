@@ -30,6 +30,7 @@ func loadNavFromYAML(path string, c *Config) {
 		return
 	}
 	inNav := false
+	inBook := false
 	var cur *Link
 	flush := func() {
 		if cur != nil && cur.Text != "" && cur.URL != "" {
@@ -48,8 +49,13 @@ func loadNavFromYAML(path string, c *Config) {
 				flush()
 				inNav = false
 			}
+			inBook = false
 			if line == "nav:" {
 				inNav = true
+				continue
+			}
+			if line == "book:" {
+				inBook = true
 				continue
 			}
 			if k, v, ok := strings.Cut(line, ":"); ok {
@@ -70,6 +76,22 @@ func loadNavFromYAML(path string, c *Config) {
 				case "asset_url":
 					if val != "" {
 						c.AssetURL = val
+					}
+				}
+			}
+			continue
+		}
+		if inBook {
+			if k, v, ok := strings.Cut(line, ":"); ok {
+				val := strings.Trim(strings.TrimSpace(v), `"'`)
+				switch strings.TrimSpace(k) {
+				case "mode":
+					if val != "" {
+						c.Book.Mode = val
+					}
+				case "mount":
+					if val != "" {
+						c.Book.Mount = val
 					}
 				}
 			}

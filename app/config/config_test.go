@@ -71,6 +71,20 @@ func TestLoadZeroConfig_HybridDocsAndI18n(t *testing.T) {
 	}
 }
 
+func TestLoadBookModeDocs(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "krewire.yaml"), []byte("title: Ref\nbook:\n  mode: docs\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if c.Book.Mode != "docs" {
+		t.Fatalf("Book.Mode = %q, want docs", c.Book.Mode)
+	}
+}
+
 func TestValidateRejectsTraversal(t *testing.T) {
 	c := Config{Runtime: RuntimeConfig{EnvFile: "../outside"}}
 	if err := c.Validate(); err == nil {
