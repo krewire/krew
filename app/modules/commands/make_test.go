@@ -242,6 +242,40 @@ func TestMake_Model(t *testing.T) {
 	if !strings.Contains(content, "type Account struct") || (!strings.Contains(content, "orm.BaseModel") && !strings.Contains(content, `json:"created_at"`)) {
 		t.Errorf("expected Account struct with BaseModel or timestamps, got: %s", content)
 	}
+
+	entityPath := filepath.Join(root, "app", "modules", "accounts", "entity.go")
+	eb, err := os.ReadFile(entityPath)
+	if err != nil {
+		t.Fatalf("expected app/modules/accounts/entity.go to exist: %v", err)
+	}
+	if !strings.Contains(string(eb), "type AccountEntity struct") {
+		t.Errorf("expected AccountEntity struct in entity.go, got: %s", string(eb))
+	}
+}
+
+func TestMake_Entity(t *testing.T) {
+	root := setupTestRoot(t)
+	oldWd, _ := os.Getwd()
+	defer os.Chdir(oldWd)
+	_ = os.Chdir(root)
+
+	fs := flag.NewFlagSet("make", flag.ContinueOnError)
+	RegisterMake(fs)
+	_ = fs.Parse([]string{"entity", "invoice"})
+
+	code := RunMake(fs)
+	if code != errs.ExitCodeSuccess {
+		t.Fatalf("RunMake entity failed with code %v", code)
+	}
+
+	target := filepath.Join(root, "app", "modules", "invoices", "entity.go")
+	b, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("expected app/modules/invoices/entity.go to exist: %v", err)
+	}
+	if !strings.Contains(string(b), "type InvoiceEntity struct") || strings.Contains(string(b), "json:") {
+		t.Errorf("expected pure InvoiceEntity struct without json tags, got: %s", string(b))
+	}
 }
 
 func TestMake_Seeder(t *testing.T) {

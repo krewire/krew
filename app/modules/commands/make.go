@@ -14,7 +14,7 @@ import (
 
 // RegisterMake registers flags for the make command.
 func RegisterMake(fs *flag.FlagSet) {
-	fs.String("kind", "", "generator kind: component, page, handler, migration, model, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
+	fs.String("kind", "", "generator kind: component, page, handler, migration, model, entity, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
 	fs.String("name", "", "name for the generated artifact")
 	fs.Bool("m", false, "also generate a migration (e.g. krew make model -m Task)")
 }
@@ -56,7 +56,7 @@ func RunMake(fs *flag.FlagSet) errs.ExitCode {
 	ui := newCmdTUI()
 	if kind == "" || name == "" {
 		ui.err.Error("krew make: usage: krew make <kind> [-m] <name>")
-		ui.err.Info("supported kinds: component, page, handler, migration, model, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
+		ui.err.Info("supported kinds: component, page, handler, migration, model, entity, resource, seeder, factory, repository, middleware, service, job, chapter, doc, module")
 		ui.err.Info("example: krew make model -m Task  |  krew make resource Task")
 		ui.err.Info("hint: to start from a ready-made kui component instead, run 'krew ui list' and 'krew add ui/<name>'")
 		return errs.ExitCodeUsage
