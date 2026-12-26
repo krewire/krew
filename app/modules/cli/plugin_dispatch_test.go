@@ -1,12 +1,15 @@
 package cli
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 
-	"pkg.krewire.com/go/core/errors"
+	fwapp "pkg.krewire.com/go/app"
+	errs "pkg.krewire.com/go/core/errors"
 )
 
 func TestIsValidExternalPluginName(t *testing.T) {
@@ -103,5 +106,70 @@ func TestRunWithPlugins_DispatchesFromPluginDir(t *testing.T) {
 	}
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("managed plugin did not run: %v", err)
+	}
+}
+
+func TestDiscoverPluginsAndExternalPlugin(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("executable bit test requires POSIX")
+	}
+
+	dir := t.TempDir()
+	// Valid executable plugins.
+	for _, name := range []string{"krew-zeta", "krew-alpha"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Ignored entries: non-executable, wrong prefix, invalid name, directory.
+	if err := os.WriteFile(filepath.Join(dir, "krew-noexec"), []byte("#!/bin/sh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "other-tool"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "krew--bad"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "krew-adir"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	got := DiscoverPlugins(dir)
+	want := []string{"alpha", "zeta"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("DiscoverPlugins = %v, want %v", got, want)
+	}
+
+	if gotMissing := DiscoverPlugins(filepath.Join(dir, "missing")); len(gotMissing) != 0 {
+		t.Fatalf("DiscoverPlugins(missing) = %v, want empty", gotMissing)
+	}
+
+	plugin := NewExternalPluginWithDir(dir, "1.2.3")
+	if plugin.Name() != "krew-external-plugins" || plugin.Version() != "1.2.3" {
+		t.Fatalf("unexpected plugin metadata: name=%q version=%q", plugin.Name(), plugin.Version())
+	}
+
+	a := fwapp.New(fwapp.Config{
+		Name:              "krew-test",
+		Target:            string(fwapp.TargetCLI),
+		DisableCSRF:       true,
+		DisableErrorFiles: true,
+		LogLevel:          "error",
+	})
+	if err := plugin.Register(a); err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if err := plugin.Boot(context.Background(), a); err != nil {
+		t.Fatalf("Boot: %v", err)
+	}
+	if gotDir, ok := a.Resolve("plugin_dir"); !ok || gotDir != dir {
+		t.Fatalf("plugin_dir = (%v, %v), want (%q, true)", gotDir, ok, dir)
+	}
+	if gotList, ok := a.Resolve("external_plugins"); !ok || !reflect.DeepEqual(gotList, want) {
+		t.Fatalf("external_plugins = (%v, %v), want (%v, true)", gotList, ok, want)
+	}
+	if !reflect.DeepEqual(plugin.Discovered(), want) {
+		t.Fatalf("Discovered() = %v, want %v", plugin.Discovered(), want)
 	}
 }

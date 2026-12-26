@@ -50,14 +50,7 @@ func NewKrew(name string, args []string) *KrewRuntime {
 			return nil
 		},
 		Plugins: []fwapp.Plugin{
-			fwapp.PluginFunc{
-				PluginName:    "krew-external-plugins",
-				PluginVersion: kiwver.VersionString(),
-				OnRegister: func(ap *fwapp.Application) error {
-					ap.Bind("plugin_dir", cli.PluginBinDir())
-					return nil
-				},
-			},
+			cli.NewExternalPlugin(kiwver.VersionString()),
 		},
 	})
 
