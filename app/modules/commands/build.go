@@ -60,6 +60,14 @@ func RegisterBuild(fs *flag.FlagSet) {
 // Progressive enhancement is preserved: when web pages or content docs coexist
 // in an app, worker, or service project, both the Go binary and web assets are built
 // into the shared output (.krewire/build).
+// buildEnvDir maps environment names to the build output subdirectory name.
+func buildEnvDir(envName string) string {
+	if strings.EqualFold(envName, "production") || strings.EqualFold(envName, "prod") {
+		return "prod"
+	}
+	return envName
+}
+
 func resolveBuildOutput(fs *flag.FlagSet, root string, cfg *config.Config) string {
 	explicitOut := firstNonEmpty(flagValue(fs, "output"), flagValue(fs, "o"))
 	if explicitOut == "" && cfg != nil && cfg.Output != "" && cfg.Output != config.DefaultOutput {
@@ -68,7 +76,7 @@ func resolveBuildOutput(fs *flag.FlagSet, root string, cfg *config.Config) strin
 	defaultOut := config.DefaultOutput
 	if explicitOut == "" {
 		envName := strings.TrimSpace(firstNonEmpty(flagValue(fs, "env"), os.Getenv("APP_ENV"), os.Getenv("KREWIRE_ENV"), DefaultEnv))
-		defaultOut = filepath.Join(config.DefaultOutput, envName)
+		defaultOut = filepath.Join(config.DefaultOutput, buildEnvDir(envName))
 	}
 	return joinRoot(root, explicitOut, defaultOut)
 }

@@ -394,7 +394,7 @@ func TestBuild_SeparatesOutputByEnv(t *testing.T) {
 		t.Fatalf("expected default local env output: %v", err)
 	}
 
-	for _, env := range []string{"staging", "testing", "production", "qa"} {
+	for _, env := range []string{"staging", "testing", "production", "prod", "qa"} {
 		fs := flag.NewFlagSet("build", flag.ContinueOnError)
 		RegisterBuild(fs)
 		if err := fs.Parse([]string{"--env", env}); err != nil {
@@ -405,11 +405,14 @@ func TestBuild_SeparatesOutputByEnv(t *testing.T) {
 		}
 	}
 
-	for _, env := range []string{"local", "staging", "testing", "production", "qa"} {
-		p := filepath.Join(dir, ".krewire", "build", env, "index.html")
+	for _, envDir := range []string{"local", "staging", "testing", "prod", "qa"} {
+		p := filepath.Join(dir, ".krewire", "build", envDir, "index.html")
 		if _, err := os.Stat(p); err != nil {
 			t.Fatalf("expected isolated env output at %s: %v", p, err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".krewire", "build", "production")); err == nil {
+		t.Fatalf("expected production build output to use .krewire/build/prod, not .krewire/build/production")
 	}
 }
 
@@ -437,7 +440,7 @@ func TestBuild_ViewsPagesWithoutGoMod(t *testing.T) {
 	if code := RunBuild(fs); code != errs.ExitCodeSuccess {
 		t.Fatalf("RunBuild(views/pages without go.mod) failed: %v", code)
 	}
-	out := filepath.Join(dir, ".krewire", "build", "production", "index.html")
+	out := filepath.Join(dir, ".krewire", "build", "prod", "index.html")
 	data, err := os.ReadFile(out)
 	if err != nil {
 		t.Fatalf("expected built output at %s: %v", out, err)
