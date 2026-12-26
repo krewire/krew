@@ -107,6 +107,51 @@ func DoWork(id string, ctx context.Context) error {
 	}
 }
 
+func TestLintKiwNaming_EnforcesPascalAndKebabCase(t *testing.T) {
+	dir := t.TempDir()
+	mustWrite := func(rel string) string {
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("<div>ok</div>\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return full
+	}
+
+	okFiles := []string{
+		mustWrite("components/Button.kiw"),
+		mustWrite("layouts/App.kiw"),
+		mustWrite("templates/Console.kiw"),
+		mustWrite("pages/index.kiw"),
+		mustWrite("pages/404.kiw"),
+		mustWrite("pages/device-login.kiw"),
+	}
+	for _, f := range okFiles {
+		if diags := lintKiwNaming(f); len(diags) != 0 {
+			t.Errorf("expected no naming warning for %s, got %+v", f, diags)
+		}
+	}
+
+	badComp := mustWrite("components/my-card.kiw")
+	if diags := lintKiwNaming(badComp); len(diags) != 1 || !contains(diags[0].Message, "KIW-NAME-001") {
+		t.Errorf("expected KIW-NAME-001 for %s, got %+v", badComp, diags)
+	}
+	badLayout := mustWrite("layouts/app.kiw")
+	if diags := lintKiwNaming(badLayout); len(diags) != 1 || !contains(diags[0].Message, "KIW-NAME-001") {
+		t.Errorf("expected KIW-NAME-001 for %s, got %+v", badLayout, diags)
+	}
+	badPagePascal := mustWrite("pages/DeviceLogin.kiw")
+	if diags := lintKiwNaming(badPagePascal); len(diags) != 1 || !contains(diags[0].Message, "KIW-NAME-002") {
+		t.Errorf("expected KIW-NAME-002 for %s, got %+v", badPagePascal, diags)
+	}
+	badPageSnake := mustWrite("pages/admin_dashboard.kiw")
+	if diags := lintKiwNaming(badPageSnake); len(diags) != 1 || !contains(diags[0].Message, "KIW-NAME-002") {
+		t.Errorf("expected KIW-NAME-002 for %s, got %+v", badPageSnake, diags)
+	}
+}
+
 func contains(s, sub string) bool {
 	return len(s) >= len(sub) && (s == sub || len(sub) == 0 || indexString(s, sub) >= 0)
 }

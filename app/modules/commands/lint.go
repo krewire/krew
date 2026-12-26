@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -22,7 +23,7 @@ func RegisterLint(fs *flag.FlagSet) {
 	tui.RegisterOutputFlags(fs)
 	fs.Bool("go", true, "lint Go source files for formatting and authoring style")
 	fs.Bool("kiw", true, "lint .kiw templates for syntax, balance, deprecations, and authoring style")
-	fs.Bool("deprecated", true, "report deprecated .kiw template syntax ({{if}}, {{range}}, {#if}, {#each})")
+	fs.Bool("deprecated", true, "report deprecated .kiw template syntax ({{if}}, {{range}}, {#if}, {#each}, {#for})")
 	fs.Bool("quality", true, "report .kiw authoring and accessibility style issues (alt, button type, duplicate id)")
 	fs.Bool("strict", false, "exit with non-zero status on warnings")
 }
@@ -221,7 +222,44 @@ func lintKiwRootsOpts(roots []string, checkDeprecated, checkQuality bool) (LintR
 		}
 		if checkQuality {
 			res.Warnings = append(res.Warnings, kiw.LintQuality(p, src)...)
+			res.Warnings = append(res.Warnings, lintKiwNaming(p)...)
 		}
 	}
 	return res, nil
+}
+
+var (
+	kiwPascalRe = regexp.MustCompile(`^[A-Z][A-Za-z0-9]*$`)
+	kiwKebabRe  = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
+)
+
+// lintKiwNaming enforces the canonical .kiw filename convention:
+//   - components/, layouts/, templates/: PascalCase (e.g. Button.kiw, App.kiw)
+//   - pages/: kebab-case (e.g. index.kiw, device-login.kiw)
+func lintKiwNaming(p string) []kiw.Diagnostic {
+	dir := filepath.Base(filepath.Dir(p))
+	stem := strings.TrimSuffix(filepath.Base(p), ".kiw")
+	switch dir {
+	case "components", "layouts", "templates":
+		if !kiwPascalRe.MatchString(stem) {
+			return []kiw.Diagnostic{{
+				File:    p,
+				Line:    1,
+				Col:     1,
+				Message: fmt.Sprintf("KIW-NAME-001: %s/%s.kiw must use PascalCase", dir, stem),
+				Hint:    fmt.Sprintf("rename %s.kiw to PascalCase (e.g. Button.kiw, App.kiw) because %s/ defines reusable symbol names", stem, dir),
+			}}
+		}
+	case "pages":
+		if !kiwKebabRe.MatchString(stem) {
+			return []kiw.Diagnostic{{
+				File:    p,
+				Line:    1,
+				Col:     1,
+				Message: fmt.Sprintf("KIW-NAME-002: pages/%s.kiw must use kebab-case", stem),
+				Hint:    fmt.Sprintf("rename %s.kiw to kebab-case (e.g. index.kiw, device-login.kiw) because pages/ maps to URL routes", stem),
+			}}
+		}
+	}
+	return nil
 }
