@@ -212,31 +212,68 @@ func TestRunBuild_InfraPlan(t *testing.T) {
 
 func TestRefreshBundleHashes(t *testing.T) {
 	dir := t.TempDir()
-	assetsDir := filepath.Join(dir, "assets")
+	assetsDir := filepath.Join(dir, "assets", "images")
 	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(assetsDir, "krewire.css"), []byte("body{color:red}"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "assets", "krewire.css"), []byte("body{color:red}"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(assetsDir, "krewire.js"), []byte("console.log(1)"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "assets", "krewire.js"), []byte("console.log(1)"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(assetsDir, "logo.svg"), []byte("<svg></svg>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "favicon.ico"), []byte("ico-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Extra fallback root simulating hybrid prod/ directory for book builds.
+	fallback := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(fallback, "assets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(fallback, "assets", "extra.js"), []byte("console.log(2)"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
 	htmlPath := filepath.Join(dir, "index.html")
-	if err := os.WriteFile(htmlPath, []byte(`<link rel="stylesheet" href="/assets/krewire.css?v=00000000"/><script src="/assets/krewire.js?v=11111111"></script>`), 0o644); err != nil {
+	input := strings.Join([]string{
+		`<link rel="stylesheet" href="/assets/krewire.css?v=00000000"/>`,
+		`<script src="/assets/krewire.js?v=11111111"></script>`,
+		`<img src="/assets/images/logo.svg" alt="">`,
+		`<link rel="icon" href="/favicon.ico?v=2">`,
+		`<script src="/assets/extra.js?foo=1&v=old"></script>`,
+		`<img src="/assets/missing.png" alt="">`,
+		`<a href="https://example.com/app.js">ext</a>`,
+	}, "")
+	if err := os.WriteFile(htmlPath, []byte(input), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	applyAssetContentHashes(dir)
+	applyAssetContentHashes(dir, fallback)
 	gotBytes, err := os.ReadFile(htmlPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := string(gotBytes)
-	if strings.Contains(got, "00000000") || strings.Contains(got, "11111111") {
-		t.Fatalf("expected ?v= hashes to be refreshed, got: %s", got)
+	for _, stale := range []string{"00000000", "11111111", "v=2", "v=old"} {
+		if strings.Contains(got, stale) {
+			t.Fatalf("expected stale token %q to be replaced, got: %s", stale, got)
+		}
 	}
-	if !strings.Contains(got, "/assets/krewire.css?v=") || !strings.Contains(got, "/assets/krewire.js?v=") {
-		t.Fatalf("expected versioned asset links, got: %s", got)
+	for _, want := range []string{
+		"/assets/krewire.css?v=",
+		"/assets/krewire.js?v=",
+		"/assets/images/logo.svg?v=",
+		"/favicon.ico?v=",
+		"/assets/extra.js?foo=1&v=",
+		`src="/assets/missing.png"`,
+		`href="https://example.com/app.js"`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("expected %q in output, got: %s", want, got)
+		}
 	}
 }
 

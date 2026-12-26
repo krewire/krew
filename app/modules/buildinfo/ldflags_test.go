@@ -7,8 +7,8 @@ import (
 
 func TestLDFlags(t *testing.T) {
 	flags := LDFlags(false)
-	if !strings.Contains(flags, "build with krewire") {
-		t.Errorf("LDFlags(false) = %q, want containing 'build with krewire'", flags)
+	if !strings.Contains(flags, "Built with Krewire") {
+		t.Errorf("LDFlags(false) = %q, want containing 'Built with Krewire'", flags)
 	}
 	if strings.Contains(flags, "-s -w") {
 		t.Errorf("LDFlags(false) should not contain -s -w, got %q", flags)

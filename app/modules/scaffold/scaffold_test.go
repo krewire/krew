@@ -114,7 +114,7 @@ func TestEquipApp(t *testing.T) {
 	assertFileContains(t, filepath.Join(dir, "go.mod"), "module example.com/demo")
 	assertFileContains(t, filepath.Join(dir, "krewire.yaml"), "kind: app")
 	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "config.Load")
-	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "var Signature = \"build with krewire\"")
+	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "var Signature = \"Built with Krewire\"")
 	assertFileNotContains(t, filepath.Join(dir, "cmd/demo/main.go"), "cfg.yaml")
 	if _, err := os.Stat(filepath.Join(dir, "main.go")); !os.IsNotExist(err) {
 		t.Error("bootstrap root main.go should be removed for canonical single-app layout")
@@ -243,7 +243,7 @@ func TestEquipCLI(t *testing.T) {
 	}
 	assertFileContains(t, filepath.Join(dir, "go.mod"), "module example.com/demo")
 	assertFileContains(t, filepath.Join(dir, "krewire.yaml"), "name: demo")
-	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "var Signature = \"build with krewire\"")
+	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "var Signature = \"Built with Krewire\"")
 	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "Target: string(app.TargetCLI)")
 	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "TermRouter()")
 	assertFileContains(t, filepath.Join(dir, "cmd/demo/main.go"), "app/modules/commands")

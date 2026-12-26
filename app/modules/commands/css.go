@@ -51,26 +51,46 @@ func optimizeKrewireCSS(root, outDir string) error {
 }
 
 var (
-	reCSSVersionQuery = regexp.MustCompile(`(/assets/krewire\.css)(?:\?v=[^"'\s>]*)?`)
-	reJSVersionQuery  = regexp.MustCompile(`(/assets/krewire\.js)(?:\?v=[^"'\s>]*)?`)
+	reAssetAttrURL = regexp.MustCompile(`((?:href|src)=["'])(/[^"'?#\s>]+\.(?:css|js|mjs|svg|png|ico|jpe?g|webp|gif|woff2?|ttf|eot|webmanifest))(\?[^"'\s>]*)?(["'])`)
+	reVersionParam = regexp.MustCompile(`(^|&)v=[^&]*`)
 )
 
-// applyAssetContentHashes replaces ?v=<version> on krewire.css and krewire.js
-// links across all HTML files in outDir with an 8-char SHA-256 content hash so
-// browsers and CDNs bust cache automatically without manual version bumps.
-func applyAssetContentHashes(outDir string) {
-	shortHash := func(rel string) string {
-		data, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(rel)))
-		if err != nil || len(data) == 0 {
-			return ""
-		}
-		sum := sha256.Sum256(data)
-		return hex.EncodeToString(sum[:])[:8]
+// applyAssetContentHashes stamps an 8-char SHA-256 content hash (?v=<hash>) onto
+// every local root-relative static asset URL referenced in HTML files under outDir,
+// eliminating manual cache-busting query bumps across CSS, JS, images, and icons.
+// extraRoots are searched as fallbacks when assets live outside outDir (for example,
+// hybrid book builds whose static assets are emitted into prod/ or public/).
+func applyAssetContentHashes(outDir string, extraRoots ...string) {
+	roots := make([]string, 0, 1+len(extraRoots))
+	if outDir != "" {
+		roots = append(roots, outDir)
 	}
-	cssHash := shortHash("assets/krewire.css")
-	jsHash := shortHash("assets/krewire.js")
-	if cssHash == "" && jsHash == "" {
+	for _, r := range extraRoots {
+		if r != "" && r != outDir {
+			roots = append(roots, r)
+		}
+	}
+	if len(roots) == 0 {
 		return
+	}
+
+	hashCache := make(map[string]string)
+	shortHash := func(urlPath string) string {
+		if h, ok := hashCache[urlPath]; ok {
+			return h
+		}
+		rel := filepath.FromSlash(strings.TrimPrefix(urlPath, "/"))
+		for _, root := range roots {
+			data, err := os.ReadFile(filepath.Join(root, rel))
+			if err == nil && len(data) > 0 {
+				sum := sha256.Sum256(data)
+				h := hex.EncodeToString(sum[:])[:8]
+				hashCache[urlPath] = h
+				return h
+			}
+		}
+		hashCache[urlPath] = ""
+		return ""
 	}
 
 	_ = filepath.WalkDir(outDir, func(path string, d fs.DirEntry, err error) error {
@@ -81,13 +101,29 @@ func applyAssetContentHashes(outDir string) {
 		if readErr != nil {
 			return nil
 		}
-		updated := string(raw)
-		if cssHash != "" {
-			updated = reCSSVersionQuery.ReplaceAllString(updated, "$1?v="+cssHash)
-		}
-		if jsHash != "" {
-			updated = reJSVersionQuery.ReplaceAllString(updated, "$1?v="+jsHash)
-		}
+		updated := reAssetAttrURL.ReplaceAllStringFunc(string(raw), func(match string) string {
+			m := reAssetAttrURL.FindStringSubmatch(match)
+			if len(m) != 5 {
+				return match
+			}
+			prefix, urlPath, query, quote := m[1], m[2], m[3], m[4]
+			h := shortHash(urlPath)
+			if h == "" {
+				return match
+			}
+			// Drop any existing v= param while preserving unrelated query parameters.
+			var kept []string
+			if strings.HasPrefix(query, "?") {
+				for _, part := range strings.Split(query[1:], "&") {
+					if part == "" || reVersionParam.MatchString(part) {
+						continue
+					}
+					kept = append(kept, part)
+				}
+			}
+			kept = append(kept, "v="+h)
+			return prefix + urlPath + "?" + strings.Join(kept, "&") + quote
+		})
 		if updated != string(raw) {
 			_ = os.WriteFile(path, []byte(updated), 0o644)
 		}

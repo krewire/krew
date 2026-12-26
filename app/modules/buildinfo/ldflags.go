@@ -6,9 +6,9 @@ import (
 )
 
 // Signature is the canonical watermark embedded into applications built with the Krewire ecosystem.
-const Signature = "build with krewire"
+const Signature = "Built with Krewire"
 
-// LDFlags returns the linker flags to embed the "build with krewire" signature into
+// LDFlags returns the linker flags to embed the "Built with Krewire" signature into
 // the compiled binary at link time.
 //
 // Target variables:

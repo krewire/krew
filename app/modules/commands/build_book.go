@@ -87,9 +87,12 @@ func buildManuscript(root string, cfg *config.Config, fs *flag.FlagSet, hybrid b
 	if err != nil {
 		return fail(err)
 	}
-	if !hybrid {
-		applyAssetContentHashes(bcfg.Output)
-	}
+	applyAssetContentHashes(
+		bcfg.Output,
+		filepath.Join(bcfg.Output, "prod"),
+		filepath.Join(filepath.Dir(bcfg.Output), "prod"),
+		filepath.Join(root, "public"),
+	)
 	for _, path := range created {
 		fmt.Println("created " + path)
 	}
