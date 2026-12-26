@@ -15,7 +15,7 @@ Global rules, 6-layer architecture, and Git invariants live in root `../AGENTS.m
 
 - **Layer 3 Devtool**: Depends strictly downward on L4/L5 libraries; never import sibling products (`cloud`, `auth`, `dash`).
 - **Go-First (`CGO_ENABLED=0`)**: Including `.ts` → `.js` compilation in `krew build`.
-- **No Hardcoding**: Derive asset ordering, versions, and UI/TS outputs from `pkg.krewire.com/go/ui/styles`, `pkg.krewire.com/go/ui/ts`, and `pkg.krewire.com/go/web/assets`.
+- **No Hardcoding**: Derive asset ordering, versions, and UI/TS outputs from `github.com/krewire/ui/css`, `github.com/krewire/ui/ts`, and `pkg.krewire.com/go/web/assets`.
 
 ## Local Verification
 
