@@ -73,6 +73,7 @@ func buildManuscript(root string, cfg *config.Config, fs *flag.FlagSet, hybrid b
 		Lang:         lang,
 		BrandLogo:    discoverBrandLogo(root),
 		TemplatesDir: discoverTemplatesDir(root),
+		HideProgress: strings.EqualFold(strings.TrimSpace(cfg.Book.Mode), "docs"),
 	}
 	slog.Info("building book workload", "input", bcfg.Input, "output", bcfg.Output)
 	if hybrid {
