@@ -96,6 +96,7 @@ The `krew` CLI is the unified entry point:
 | `krew new <name>` | Scaffold a new project (fullstack `app` by default) | any |
 | `krew init [<variant>]` | Equip a pre-init bootstrap project with layout (see `krew init --help`) | any |
 | `krew build` | Compile binary or build static output (`.krewire/build`) | all |
+| `krew asset` | Manage, categorize, fingerprint, and verify static/media/3D assets (`.krewire/dist/assets/`) | all |
 | `krew serve` | Start local server or preview output | all |
 | `krew run [args...]` | Build and run application binary | app, cli, worker, service |
 | `krew dev` | Live rebuild and reload development server | app, cli, worker, service |

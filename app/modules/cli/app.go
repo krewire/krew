@@ -3,10 +3,10 @@ package cli
 import (
 	"github.com/krewire/krew/app/modules/commands"
 	kiwver "github.com/krewire/krew/app/modules/version"
+	"github.com/krewire/ui/tui/core"
 	_ "pkg.krewire.com/go/data/db/mysql"
 	_ "pkg.krewire.com/go/data/db/postgres"
 	_ "pkg.krewire.com/go/data/db/sqlite"
-	"pkg.krewire.com/go/tui/core"
 )
 
 // BuildApp builds the unified TUI CLI application with all developer toolchain commands.
@@ -70,6 +70,8 @@ func registerDevelopCommands(app *tui.App) {
 	app.
 		Command(tui.NewCommand("dev", "live development server: watches files, rebuilds, and hot-reloads sites/books or restarts apps and services", commands.RegisterDev, commands.RunDev).WithGroup("develop").WithCore().WithExample("krew dev")).
 		Command(tui.NewCommand("build", "build the project for production (site, book, app, cli, worker, service, gateway, infra)", commands.RegisterBuild, commands.RunBuild).WithGroup("build").WithCore().WithExample("krew build")).
+		Command(tui.NewCommand("asset", "manage, categorize, fingerprint, and manifest static, media, document, and 3D assets (default: .krewire/dist/assets/)", commands.RegisterAsset, commands.RunAsset).WithGroup("build").WithExample("krew asset --hash --group")).
+		Command(tui.NewCommand("assets", "alias for krew asset", commands.RegisterAsset, commands.RunAsset).WithGroup("build").WithHidden(true).WithExample("krew assets list --type 3d")).
 		Command(tui.NewCommand("bundle", "bundle static CSS and JS into assets/krewire.css and assets/krewire.js", commands.RegisterBundle, commands.RunBundle).WithGroup("build").WithExample("krew bundle --minify")).
 		Command(tui.NewCommand("serve", "preview production output without watching: serves the built site/book from .krewire/build (run 'krew build' first); apps and CLIs run as with 'krew run'", commands.RegisterServe, commands.RunServe).WithGroup("build").WithExample("krew serve --port 8080")).
 		Command(tui.NewCommand("run", "execute a runnable target or run an arbitrary Go file with framework runtime support", commands.RegisterRun, commands.RunRun).WithGroup("develop").WithCore().WithExample("krew run [task|path/to/file.go] [-- args]")).
