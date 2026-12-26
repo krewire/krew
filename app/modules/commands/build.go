@@ -322,6 +322,9 @@ func buildBookWorkload(root string, cfg *config.Config, fs *flag.FlagSet, hybrid
 		if !hasDir(root, localeInput) {
 			localeInput = filepath.Join("content", "docs", locale)
 		}
+		if !hasDir(root, localeInput) {
+			localeInput = filepath.Join("content", locale)
+		}
 		if !hasDir(root, localeInput) && cfg.Input != "" {
 			localeInput = filepath.Join(cfg.Input, locale)
 			if !hasDir(root, localeInput) {

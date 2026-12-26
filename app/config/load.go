@@ -157,7 +157,11 @@ func applyZeroConfigDefaults(dir string, c *Config) {
 				Locales:        locales,
 			}
 			if c.Input == "" {
-				c.Input = filepath.ToSlash(filepath.Join("content", def, "docs"))
+				cand := filepath.Join("content", def, "docs")
+				if !isDir(filepath.Join(dir, cand)) {
+					cand = filepath.Join("content", def)
+				}
+				c.Input = filepath.ToSlash(cand)
 			}
 		}
 	}
@@ -262,6 +266,13 @@ func inferProjectName(dir string) string {
 	return filepath.Base(dir)
 }
 
+var knownLocaleDirs = map[string]bool{
+	"en": true, "id": true, "es": true, "fr": true, "de": true,
+	"ja": true, "zh": true, "ko": true, "pt": true, "ar": true,
+	"ru": true, "nl": true, "it": true, "vi": true, "th": true,
+	"ms": true, "hi": true, "tr": true, "pl": true, "sv": true,
+}
+
 func discoverContentLocales(contentDir string) []string {
 	entries, err := os.ReadDir(contentDir)
 	if err != nil {
@@ -273,7 +284,7 @@ func discoverContentLocales(contentDir string) []string {
 			continue
 		}
 		name := e.Name()
-		if isDir(filepath.Join(contentDir, name, "docs")) {
+		if isDir(filepath.Join(contentDir, name, "docs")) || knownLocaleDirs[name] {
 			locales = append(locales, name)
 		}
 	}
