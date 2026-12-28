@@ -6,7 +6,7 @@ import (
 
 var rawVersion = ""
 
-var Version = ver.MustParseVersion("0.3.0")
+var Version = ver.MustParseVersion("0.4.4")
 
 func VersionString() string {
 	if rawVersion != "" {

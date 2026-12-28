@@ -7,7 +7,7 @@ Welcome to the **Krew** repository documentation. This repository (`github.com/k
 - [Architecture & Design](architecture.md): Single-module domain-first layout (`cmd/krew`, `app/config`, `app/modules/*`, `tests/conformance`).
 - [Getting Started](getting-started.md): Installation, local setup, building the `krew` CLI, project scaffolding, database migrations, and developer authentication.
 - [Module Reference](modules/index.md): Technical reference for `github.com/krewire/krew` packages.
-- [Releases](releases.md): Release ledger, version ordering (`v0.4.3` vs `v0.3.0`), supported installation, and the release and pkg.go.dev publication path.
+- [Releases](releases.md): Release ledger, release order `v0.1.N`–`v0.4.N`, status of `v0.4.3` and `v0.3.0`, next release `v0.4.4`, supported installation, and the release and pkg.go.dev publication path.
 - [Contributing Guide](../CONTRIBUTING.md): Contribution guidelines, testing requirements, quality gates, and code standards.
 
 ## Module Reference
