@@ -4,11 +4,14 @@ Unified developer toolchain, CLI driver, scaffolding engine, dev server, build o
 
 The repository is a **single Go module** (`github.com/krewire/krew`, root `go.mod`, no `go.work`) built on the platform-agnostic `pkg.krewire.com/go/app` runtime (`TargetCLI`, `AppProvider`, `Plugin`, `Container`, `AppPhase`, and `Runner`) from [`krewire/go`](https://github.com/krewire/go), with UI and TypeScript tooling from [`krewire/ui`](https://github.com/krewire/ui).
 
+Krew is the developer CLI and toolchain only. It is not an AI agent runtime and does not embed one; the Agent assistant is a separate product with its own boundary and is not part of this repository. Releases up to `v0.2.2` were cut from an earlier agent-engine codebase, which is why older package pages (including pkg.go.dev, see [Releases](docs/releases.md)) still describe an "autonomous AI agent".
+
 ## Architecture & Modules
 
 ```text
 krew/
 ├── go.mod                  # The only module; replace directives point at ../go/* and ../ui/*
+├── doc.go                  # Package documentation shown on pkg.go.dev
 ├── cmd/krew/main.go        # Thin composition root -> app/providers.NewKrew("krew", os.Args[1:])
 ├── app/
 │   ├── config/             # Typed configuration (defaults < krewire.yaml < ENV)
@@ -38,7 +41,15 @@ krew/
 
 - **Canonical Executable**: The canonical CLI executable is named `krew` (built from `github.com/krewire/krew/cmd/krew`).
 - **Compatibility Alias**: The command `kiw` is maintained as a permanent compatibility alias. In POSIX environments, `kiw` is symlinked to `krew`.
-- **Release Artifacts**: All stable, prerelease, and nightly pipelines build and publish canonical `krew-<os>-<arch>` binaries alongside matching `krew-<os>-<arch>` binaries in both release assets and checksum manifests (`checksums.txt`), ensuring backward compatibility with legacy installation scripts and downstream workflow automation.
+- **Release Artifacts**: Releases publish `krew-<os>-<arch>` binaries (`linux`/`darwin`, `amd64`/`arm64`) and a `SHA256SUMS` manifest, built by `krew release --dist`; earlier releases used `checksums.txt`, which the installer still accepts. See [Releases](docs/releases.md) for the release ledger and current version ordering.
+
+## Installation
+
+- **Prebuilt binary** (latest stable GitHub release with binaries):
+  ```bash
+  curl -fsSL https://krewire.com/scripts/install.sh | sh
+  ```
+- **From source**: see [Local Development](#local-development). `go install github.com/krewire/krew/cmd/krew@<version>` is not supported because `go.mod` uses local `replace` directives.
 
 ## Prerequisites
 
