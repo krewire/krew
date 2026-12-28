@@ -10,26 +10,28 @@ This guide explains how to install, build, and run **Krew** locally as the devel
 
 ## Local Setup
 
-1. **Clone the repository** (or navigate to `krew/` in the workspace root):
+`krew/go.mod` replaces the `pkg.krewire.com/go/*` modules with `../go/*` and the `github.com/krewire/ui/*` modules with `../ui/*`, so clone `krewire/go` and `krewire/ui` next to `krew`. No other repository is needed, and the repository has no `go.work`.
+
+1. **Clone the repositories side by side**:
    ```bash
+   mkdir krewire && cd krewire
+   git clone https://github.com/krewire/go.git
+   git clone https://github.com/krewire/ui.git
    git clone https://github.com/krewire/krew.git
    cd krew
    ```
 
-2. **Synchronize Go dependencies**:
+2. **Build the `krew` CLI** (`GOWORK=off` keeps the build on krew's own `go.mod` even inside a directory that has a `go.work`):
    ```bash
-   go mod tidy
+   GOWORK=off CGO_ENABLED=0 go build -o bin/krew ./cmd/krew
    ```
 
-3. **Build the `krew` CLI**:
-   ```bash
-   go build -o bin/krew ./cmd/krew
-   ```
-
-4. **Verify the installation**:
+3. **Verify the installation**:
    ```bash
    ./bin/krew version
    ```
+
+To install a prebuilt release binary instead, use `curl -fsSL https://krewire.com/scripts/install.sh | sh`; see [Releases](releases.md) for which release that installs.
 
 ## Common Workflows
 

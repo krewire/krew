@@ -2,12 +2,13 @@
 
 Unified developer toolchain, CLI driver, scaffolding engine, dev server, build orchestrator, and Model Context Protocol (MCP) server for the [Krewire](https://krewire.com) digital SDLC ecosystem.
 
-The repository operates as a **unified single-module CLI application** built on the platform-agnostic `pkg.krewire.com/go/app` runtime (`TargetCLI`, `AppProvider`, `Plugin`, `Container`, `AppPhase`, and `Runner`).
+The repository is a **single Go module** (`github.com/krewire/krew`, root `go.mod`, no `go.work`) built on the platform-agnostic `pkg.krewire.com/go/app` runtime (`TargetCLI`, `AppProvider`, `Plugin`, `Container`, `AppPhase`, and `Runner`) from [`krewire/go`](https://github.com/krewire/go), with UI and TypeScript tooling from [`krewire/ui`](https://github.com/krewire/ui).
 
 ## Architecture & Modules
 
 ```text
 krew/
+├── go.mod                  # The only module; replace directives point at ../go/* and ../ui/*
 ├── cmd/krew/main.go        # Thin composition root -> app/providers.NewKrew("krew", os.Args[1:])
 ├── app/
 │   ├── config/             # Typed configuration (defaults < krewire.yaml < ENV)
@@ -19,7 +20,9 @@ krew/
 │       ├── dashboard/      # Embedded HTTP/SSE developer dashboard & /mcp endpoint
 │       ├── mcp/            # Model Context Protocol (2024-11-05) stdio & HTTP/SSE devtools server
 │       ├── release/        # Ecosystem qualification and release planner
-│       └── version/        # Semantic versioning and toolchain watermark signature
+│       ├── version/        # Semantic versioning and toolchain watermark signature
+│       └── ...             # audit, bench, context, gomod, kui, multirepo, resolver, shape, ...
+├── templates/              # Project scaffolding templates
 └── tests/conformance/      # CLI command-contract and cross-platform conformance tests
 ```
 
@@ -33,23 +36,43 @@ krew/
 
 ## Binary Identity & Compatibility Alias Policy
 
-- **Canonical Executable**: The canonical CLI executable is named `krew` (built from `github.com/krewire/krew/cli`).
+- **Canonical Executable**: The canonical CLI executable is named `krew` (built from `github.com/krewire/krew/cmd/krew`).
 - **Compatibility Alias**: The command `kiw` is maintained as a permanent compatibility alias. In POSIX environments, `kiw` is symlinked to `krew`.
 - **Release Artifacts**: All stable, prerelease, and nightly pipelines build and publish canonical `krew-<os>-<arch>` binaries alongside matching `krew-<os>-<arch>` binaries in both release assets and checksum manifests (`checksums.txt`), ensuring backward compatibility with legacy installation scripts and downstream workflow automation.
 
 ## Prerequisites
 
-- [Go](https://go.dev/) 1.27.3 or higher (CI and release workflows pin Go 1.27.5)
+- [Go](https://go.dev/) 1.27.3 or higher (the `go` directive in `go.mod`)
+- Git, to check out `krewire/go` and `krewire/ui` next to `krew`
+
+## Local Development
+
+`go.mod` replaces every `pkg.krewire.com/go/*` module with `../go/*` and every `github.com/krewire/ui/*` module with `../ui/*`, so a clean checkout needs those two repositories next to `krew` (the same layout the Krewire sites and Dockerfiles use):
+
+```bash
+mkdir krewire && cd krewire
+git clone https://github.com/krewire/go.git
+git clone https://github.com/krewire/ui.git
+git clone https://github.com/krewire/krew.git
+cd krew
+GOWORK=off CGO_ENABLED=0 go build -o bin/krew ./cmd/krew
+./bin/krew version
+```
+
+There is no `go.work` in this repository. `GOWORK=off` keeps the build on krew's own `go.mod` even when the checkout sits inside a larger directory that has a `go.work`.
 
 ## Quality Gates
 
-Before submitting changes:
+Before submitting changes, from the `krew` checkout above:
 ```bash
+export GOWORK=off
 gofmt -l .
-for mod in $(awk '/^\t\.\//{print $1"/..."}' go.work); do
-  go vet "$mod" && go test "$mod" && CGO_ENABLED=0 go build -o /dev/null "$mod"
-done
+go vet ./...
+go test -short ./...
+CGO_ENABLED=0 go build ./...
 ```
+
+`TestRunQualification_Success` (`app/modules/release`) runs the cross-repository release qualification whenever it finds a `go.work` (for example the one in `../go`). Several of its boundaries still expect the former workspace layout (such as `../go/css/src`), so it fails in the two-sibling layout above while every other package passes; treat that failure as known until the qualification matrix is updated.
 
 ## License
 

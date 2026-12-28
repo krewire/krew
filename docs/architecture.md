@@ -27,7 +27,7 @@ app/modules/commands   app/modules/dashboard    app/modules/mcp         app/conf
 
 ## Subsystem Domains
 
-- **`cmd/krew`**: Minimal composition root invoking `cli.BuildApp("krew")`.
+- **`cmd/krew`**: Minimal composition root invoking `app/providers.NewKrew("krew", os.Args[1:])`.
 - **`app/config`**: Typed CLI configuration and schema defaults.
 - **`app/modules/cli`**: Root command builder and command-group definitions.
 - **`app/modules/commands`**: CLI command handlers:

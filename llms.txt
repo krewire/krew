@@ -1,19 +1,19 @@
 # Krew CLI (`github.com/krewire/krew`)
 
-Layer 3 unified developer toolchain and build driver (`krew new/build/test/ui/tui/mcp/compact`).
+Layer 3 unified developer toolchain and build driver (`krew new/build/test/dev/ui/tui/mcp/compact`). Krew is the developer CLI only; the Agent assistant is a separate product.
 
 ## Key Paths
-- `go.work`: Coordinates 4 Go modules (`cli`, `core`, `conformance`, `version`).
-- `cli/`: Binary entrypoint (`main.go`).
-- `core/commands/`: CLI subcommands (`build`, `test`, `dev`, `mcp`, `ui`, `tui`, `compact`).
-- `core/dashboard/`: Local dev dashboard (`.kiw` + `.ts` transpiled via `github.com/krewire/ui/ts`).
-- `core/mcp/`: Local workspace MCP server (`krew mcp --stdio`).
-- `conformance/`: End-to-end command contract tests.
+- `go.mod`: The only module (`github.com/krewire/krew`); no `go.work`. Replace directives need `krewire/go` (`../go`) and `krewire/ui` (`../ui`) checked out next to `krew`.
+- `cmd/krew/`: Binary entrypoint (`main.go` -> `app/providers.NewKrew`).
+- `app/modules/commands/`: CLI subcommands (`new`, `build`, `test`, `dev`, `mcp`, `release`, ...).
+- `app/modules/dashboard/`: Local dev dashboard (`.kiw` + `.ts` transpiled via `github.com/krewire/ui/ts`).
+- `app/modules/mcp/`: Local workspace MCP server (`krew mcp --stdio`).
+- `tests/conformance/`: End-to-end command contract tests.
 
 ## Verify
-- `gofmt -l .`
-- `krew compact go-vet ./core && krew compact go-test ./core`
-- `CGO_ENABLED=0 go build -o ~/.local/bin/krew ./cli`
+- `export GOWORK=off`
+- `gofmt -l . && go vet ./... && go test -short ./...`
+- `CGO_ENABLED=0 go build -o ~/.local/bin/krew ./cmd/krew`
 
 ## Guides
 - Local rules: `AGENTS.md`
