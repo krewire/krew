@@ -54,3 +54,23 @@ func TestBuildDist_SingleTargetAndChecksums(t *testing.T) {
 		t.Fatalf("SHA256SUMS %q missing %q", string(sums), wantLine)
 	}
 }
+
+func TestPreviousReleaseTag(t *testing.T) {
+	tags := []string{
+		"v0.2.0", "v0.2.1", "v0.2.2", "v0.3.0", "v0.4.3",
+		"v0.3.0-nightly.20261216", "v0.3.1-nightly.20261230", "core/v9.0.0", "latest",
+	}
+	cases := map[string]string{
+		"v0.3.1": "v0.3.0", // predecessor, not the later-published but higher v0.4.3
+		"v0.3.0": "v0.2.2",
+		"v0.4.4": "v0.4.3",
+		"v0.5.0": "v0.4.3",
+		"v0.2.0": "",
+		"bogus":  "",
+	}
+	for tag, want := range cases {
+		if got := previousReleaseTag(tags, tag); got != want {
+			t.Errorf("previousReleaseTag(%q) = %q, want %q", tag, got, want)
+		}
+	}
+}

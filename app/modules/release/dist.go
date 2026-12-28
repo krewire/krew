@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"pkg.krewire.com/go/core/version"
 )
 
 // DistTarget describes one cross-compiled binary target for krew distribution.
@@ -88,12 +90,20 @@ func BuildDist(opts DistOptions) (*DistReport, error) {
 		ver, ver,
 	)
 
+	releaseCmd := fmt.Sprintf("gh release create %s %s/krew-* %s/SHA256SUMS --repo krewire/krew --title \"krew %s\" --generate-notes", tag, outDir, outDir, tag)
+	// Without an explicit start tag GitHub compares against the most recently
+	// published release, which reverses the changelog when releases are not
+	// published in semantic-version order (v0.4.3...v0.3.0).
+	if prev := previousReleaseTag(gitTags(opts.KrewDir), tag); prev != "" {
+		releaseCmd += " --notes-start-tag " + prev
+	}
+
 	rep := &DistReport{
 		Tag:          tag,
 		Version:      ver,
 		OutDir:       outDir,
 		Checksums:    filepath.Join(outDir, "SHA256SUMS"),
-		ReleaseNotes: fmt.Sprintf("gh release create %s %s/krew-* %s/SHA256SUMS --repo krewire/krew --title \"krew %s\" --generate-notes", tag, outDir, outDir, tag),
+		ReleaseNotes: releaseCmd,
 	}
 
 	var checksumLines []string
@@ -127,6 +137,41 @@ func BuildDist(opts DistOptions) (*DistReport, error) {
 		return nil, fmt.Errorf("write SHA256SUMS: %w", err)
 	}
 	return rep, nil
+}
+
+// gitTags lists the tags of the git repository at dir; it returns nil when dir
+// is not a git checkout or git is unavailable.
+func gitTags(dir string) []string {
+	out, err := exec.Command("git", "-C", dir, "tag", "--list").Output()
+	if err != nil {
+		return nil
+	}
+	return strings.Fields(string(out))
+}
+
+// previousReleaseTag returns the highest stable vX.Y.Z tag in tags that is
+// semantically lower than tag, skipping prereleases such as nightlies, or ""
+// when there is none. It is the predecessor a changelog for tag should start
+// from, whatever order the releases were published in.
+func previousReleaseTag(tags []string, tag string) string {
+	cur, err := version.ParseVersion(tag)
+	if err != nil {
+		return ""
+	}
+	best, bestTag := version.Version{}, ""
+	for _, t := range tags {
+		if !strings.HasPrefix(t, "v") {
+			continue
+		}
+		v, err := version.ParseVersion(t)
+		if err != nil || v.PreRelease != "" || !v.Less(cur) {
+			continue
+		}
+		if bestTag == "" || best.Less(v) {
+			best, bestTag = v, t
+		}
+	}
+	return bestTag
 }
 
 func fileSHA256(path string) (string, int64, error) {
