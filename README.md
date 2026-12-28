@@ -76,14 +76,15 @@ There is no `go.work` in this repository. `GOWORK=off` keeps the build on krew's
 
 Before submitting changes, from the `krew` checkout above:
 ```bash
-export GOWORK=off
 gofmt -l .
 go vet ./...
 go test -short ./...
 CGO_ENABLED=0 go build ./...
 ```
 
-`TestRunQualification_Success` (`app/modules/release`) runs the cross-repository release qualification whenever it finds a `go.work` (for example the one in `../go`). Several of its boundaries still expect the former workspace layout (such as `../go/css/src`), so it fails in the two-sibling layout above while every other package passes; treat that failure as known until the qualification matrix is updated.
+Do not export `GOWORK=off` for these commands: several tests create temporary `go.work` workspaces and fail when it is set. The layout above has no `go.work` above `krew`, so plain `go` commands already use krew's own `go.mod`.
+
+`TestRunQualification_Success` (`app/modules/release`) and `TestRunReleaseQualify` (`app/modules/commands`) run the cross-repository release qualification whenever they find a `go.work` (for example the one in `../go`). Several of its boundaries still expect the former workspace layout (such as `../go/css/src`), so they fail in the two-sibling layout above while every other test passes; treat those two failures as known until the qualification matrix is updated.
 
 ## License
 

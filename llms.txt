@@ -11,9 +11,8 @@ Layer 3 unified developer toolchain and build driver (`krew new/build/test/dev/u
 - `tests/conformance/`: End-to-end command contract tests.
 
 ## Verify
-- `export GOWORK=off`
 - `gofmt -l . && go vet ./... && go test -short ./...`
-- `CGO_ENABLED=0 go build -o ~/.local/bin/krew ./cmd/krew`
+- `GOWORK=off CGO_ENABLED=0 go build -o ~/.local/bin/krew ./cmd/krew` (do not set `GOWORK=off` for `go test`)
 
 ## Guides
 - Local rules: `AGENTS.md`
